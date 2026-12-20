@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- "Add this purchase?" notifications. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Purchase catching: shows the names of the apps whose notifications have amounts (Android hides other apps otherwise). -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" xmlns:tools="http://schemas.android.com/tools" tools:ignore="QueryAllPackagesPermission" />
 
     <application
         android:name=".App"
@@ -15,7 +17,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:theme="@style/Theme.PocketCofre">
+        android:theme="@style/Theme.PocketSafe">
         <activity
             android:name=".MainActivity"
             android:exported="true"

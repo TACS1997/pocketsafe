@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "PocketCofre"
+rootProject.name = "PocketSafe"
 include(":app")

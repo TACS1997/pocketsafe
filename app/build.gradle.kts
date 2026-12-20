@@ -13,11 +13,11 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.pocketcofre"
+    namespace = "com.pocketsafe"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.pocketcofre"
+        applicationId = "com.pocketsafe"
         minSdk = 30 // Android 11
         targetSdk = 36
         versionCode = 1
@@ -28,7 +28,7 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = rootProject.file(keystoreProps.getProperty("storeFile", "keystore/pocketcofre-release.jks"))
+            storeFile = rootProject.file(keystoreProps.getProperty("storeFile", "keystore/pocketsafe-release.jks"))
             storePassword = keystoreProps.getProperty("storePassword")
             keyAlias = keystoreProps.getProperty("keyAlias")
             keyPassword = keystoreProps.getProperty("keyPassword")

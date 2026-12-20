@@ -1,10 +1,10 @@
-# PocketCofre (Android, Kotlin + Compose)
+# PocketSafe (Android, Kotlin + Compose)
 
 Free, open-source budget app in the spirit of Cashew, but less cumbersome. Main reasons it exists: bank statement import
-and catching phone purchases from notifications. Design: `docs/superpowers/specs/2026-12-20-pocketcofre-design.md`;
+and catching phone purchases from notifications. Design: `docs/superpowers/specs/2026-12-20-pocketsafe-design.md`;
 current plan: `docs/superpowers/plans/`.
 
-- Start every session by reading `handoff.md` → "0. START HERE", `git pull`, and `gh issue list -R TACS1997/pocketcofre --state open` (tell the owner what is there).
+- Start every session by reading `handoff.md` → "0. START HERE", `git pull`, and `gh issue list -R TACS1997/pocketsafe --state open` (tell the owner what is there).
 - Owner rules (same as Imaganizer/CavyLife): ask ALL questions first with question boards, then build without stopping.
   App is for the owner and friends (no Play Store). Publish every change as a release (steps in handoff.md) without asking.
   EN + PT strings (values/ + values-pt/). Open-licence or free-to-use parts only, each credited in Settings → About → Licences.

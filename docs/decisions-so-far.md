@@ -1,4 +1,4 @@
-# PocketCofre — decisions so far (brainstorm, 2026-12-20)
+# PocketSafe — decisions so far (brainstorm, 2026-12-20)
 
 Status: still asking questions. NOTHING built yet (no repo, no code). Next: finish the open questions below,
 lay out approaches, write the design doc, get owner approval, then the plan.
@@ -18,7 +18,7 @@ For owner + friends (each their own data), no Play Store.
 Cashew is GPL-3: ideas only, our own Kotlin code.
 
 ## Chosen
-- Name: **PocketCofre**. Currencies: € + others (free daily exchange rates).
+- Name: **PocketSafe** (first PocketCofre; renamed by the owner 2026-12-20 before the first release). Currencies: € + others (free daily exchange rates).
 - Backups: Google Drive auto-save, dated backup files on the phone, CSV export.
 - Transactions: categories + subcategories (icon/colour), notes + receipt photo, title remembers category, paid/planned status, tags,
   exclude from totals, pinned quick transactions, calculator in amount field, quick-add from text ("jantar 25 ontem", offline rules, no paid AI).

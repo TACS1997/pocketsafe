@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Built-in category names are looked up by name (cat_<key>), so the resource shrinker must keep them. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/cat_*" />
