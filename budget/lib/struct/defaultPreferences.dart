@@ -172,7 +172,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "showPastSpendingTrajectory": false,
     "lastSynced": null,
     "font": "DMSans",
-    "forceSmallHeader": false,
+    "forceSmallHeader": true, // PocketSafe: less empty space above page titles
     "animationSpeed": 1.0,
     "logging": false,
     "sharedBudgets": false,

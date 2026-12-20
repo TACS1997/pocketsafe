@@ -2,6 +2,7 @@
 // confirmed ones (Add / Edit) become transactions. Nothing is added without the user's tap.
 import 'package:budget/main.dart';
 import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:budget/widgets/util/appLinks.dart';
 import 'package:budget/pocketsafe/native.dart';
@@ -9,7 +10,16 @@ import 'package:flutter/material.dart';
 
 bool _syncing = false;
 
+/** PocketSafe defaults that also apply to phones that already have saved settings (once each). */
+void applyPocketSafeDefaults() {
+  if (appStateSettings["psDefaults1"] != true) {
+    updateSettings("forceSmallHeader", true, updateGlobalState: true);
+    updateSettings("psDefaults1", true, updateGlobalState: false);
+  }
+}
+
 void initPocketSafeCatching() {
+  applyPocketSafeDefaults();
   pocketSafeChannel.setMethodCallHandler((call) async {
     if (call.method == "caughtChanged") syncCaught();
   });
