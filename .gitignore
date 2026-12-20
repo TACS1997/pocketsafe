@@ -1,0 +1,23 @@
+# Build output (rebuilt from the code)
+build/
+app/build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+
+
+# Knowledge graph (regenerated with graphify)
+graphify-out/
+
+# This PC only
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+replay_pid*.log
+
+# Real bank statements / receipts used to build the readers: private, never in git
+samples/
