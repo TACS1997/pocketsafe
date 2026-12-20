@@ -64,4 +64,6 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0") // reads bank statement PDFs (Apache 2.0)
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517") // real org.json; Android's is a stub in unit tests
+    testImplementation("org.apache.pdfbox:pdfbox:2.0.32") // same text extraction as PdfBox-Android, runs on the PC
 }
