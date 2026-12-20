@@ -1,0 +1,164 @@
+// PocketSafe: Settings → Purchase catching (replaces Cashew's template-based notification scanning).
+import 'package:budget/pocketsafe/catching.dart';
+import 'package:budget/pocketsafe/feedback.dart';
+import 'package:budget/pocketsafe/native.dart';
+import 'package:budget/struct/settings.dart';
+import 'package:budget/widgets/framework/pageFramework.dart';
+import 'package:budget/widgets/globalSnackbar.dart';
+import 'package:budget/widgets/openSnackbar.dart';
+import 'package:budget/widgets/settingsContainers.dart';
+import 'package:budget/widgets/textWidgets.dart';
+import 'package:budget/widgets/util/onAppResume.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' as intl;
+
+String caughtMoney(BuildContext context, int cents) =>
+    intl.NumberFormat.simpleCurrency(name: "EUR", locale: context.locale.toString()).format(cents / 100);
+
+class PurchaseCatchingPage extends StatefulWidget {
+  const PurchaseCatchingPage({super.key});
+  @override
+  State<PurchaseCatchingPage> createState() => _PurchaseCatchingPageState();
+}
+
+class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
+  bool enabled = false;
+  List<Caught> caught = [];
+  List<CatchApp> apps = [];
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future load() async {
+    final e = await catchEnabled();
+    final c = await nativeCaught();
+    final a = await catchApps();
+    if (mounted) setState(() { enabled = e; caught = c; apps = a; });
+  }
+
+  Future act(Caught c, String state) async {
+    await setCaughtState(c.id, state);
+    if (state == "add") await syncCaught();
+    await load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final waiting = caught.where((c) => c.state == "new").toList();
+    final unknown = caught.where((c) => c.state == "unknown").toList();
+    final outlined = appStateSettings["outlinedIcons"] == true;
+    return OnAppResume(
+      onAppResume: load,
+      child: PageFramework(
+        title: "ps-catch-title".tr(),
+        dragDownToDismiss: true,
+        listWidgets: [
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 8),
+            child: TextFont(text: "ps-catch-explain".tr(), fontSize: 15, maxLines: 10),
+          ),
+          if (enabled)
+            SettingsContainer(
+              title: "ps-catch-on".tr(),
+              icon: outlined ? Icons.notifications_active_outlined : Icons.notifications_active_rounded,
+            )
+          else ...[
+            SettingsContainer(
+              title: "ps-catch-enable".tr(),
+              description: "ps-catch-restricted".tr(),
+              icon: outlined ? Icons.notification_add_outlined : Icons.notification_add_rounded,
+              onTap: () => pocketSafeChannel.invokeMethod("openCatchSettings"),
+            ),
+            SettingsContainer(
+              title: "ps-app-info".tr(),
+              icon: outlined ? Icons.info_outlined : Icons.info_rounded,
+              onTap: () => pocketSafeChannel.invokeMethod("openAppInfo"),
+            ),
+          ],
+          if (waiting.isNotEmpty) SettingsHeader(title: "ps-caught-waiting".tr()),
+          for (final c in waiting)
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 4),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    TextFont(text: c.merchant, fontSize: 16, fontWeight: FontWeight.bold),
+                    TextFont(text: caughtMoney(context, c.cents) + " · " + intl.DateFormat.MMMd(context.locale.toString()).add_Hm().format(c.time), fontSize: 13),
+                  ]),
+                ),
+                TextButton(onPressed: () => act(c, "ignored"), child: Text("ps-ignore".tr())),
+                TextButton(onPressed: () async { await processEdit(c); await load(); }, child: Text("edit".tr())),
+                FilledButton.tonal(onPressed: () => act(c, "add"), child: Text("add".tr())),
+              ]),
+            ),
+          SettingsHeader(title: "ps-catch-apps".tr()),
+          if (apps.isEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 8),
+              child: TextFont(text: "ps-catch-apps-none".tr(), fontSize: 14, maxLines: 6),
+            ),
+          for (final a in apps)
+            SettingsContainerSwitch(
+              key: ValueKey(a.pkg),
+              title: a.label,
+              description: a.known ? null : "ps-catch-seen".tr(),
+              initialValue: a.on,
+              icon: outlined ? Icons.apps_outlined : Icons.apps_rounded,
+              onSwitched: (v) => setCatchApp(a.pkg, v),
+            ),
+          if (unknown.isNotEmpty) ...[
+            SettingsHeader(title: "ps-catch-unknown".tr(namedArgs: {"count": unknown.length.toString()})),
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 4),
+              child: TextFont(text: "ps-catch-unknown-sub".tr(), fontSize: 14, maxLines: 6),
+            ),
+            for (final u in unknown.take(10))
+              Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 4),
+                child: TextFont(text: u.text.replaceAll("\n", " · "), fontSize: 13, maxLines: 4),
+              ),
+            SettingsContainer(
+              title: "ps-report".tr(),
+              description: "ps-report-sub".tr(),
+              icon: outlined ? Icons.bug_report_outlined : Icons.bug_report_rounded,
+              onTap: () => reportUnknown(context, unknown),
+            ),
+          ],
+          SizedBox(height: 50),
+        ],
+      ),
+    );
+  }
+}
+
+Future processEdit(Caught c) async {
+  await setCaughtState(c.id, "done");
+  await syncEdit(c);
+}
+
+/** Sends the texts it couldn't read (with an optional note) as a bug report, so the reader can learn them. */
+Future reportUnknown(BuildContext context, List<Caught> unknown) async {
+  final note = TextEditingController();
+  final bool? send = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text("ps-report".tr()),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text("ps-report-privacy".tr()),
+        TextField(controller: note, maxLines: 3, decoration: InputDecoration(hintText: "ps-report-hint".tr())),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text("cancel".tr())),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text("ps-send".tr())),
+      ],
+    ),
+  );
+  if (send != true) return;
+  final ok = await sendFeedback(note.text.trim().isEmpty ? "Notifications not understood" : note.text.trim(),
+      bug: true, extra: unknown.map((u) => "${u.pkg}\n${u.text}").join("\n\n"));
+  openSnackbar(SnackbarMessage(title: (ok ? "ps-sent" : (feedbackReady ? "ps-send-failed" : "ps-feedback-not-ready")).tr()));
+}

@@ -171,7 +171,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "allSpendingSummaryAllWallets": true,
     "showPastSpendingTrajectory": false,
     "lastSynced": null,
-    "font": "Avenir",
+    "font": "DMSans",
     "forceSmallHeader": false,
     "animationSpeed": 1.0,
     "logging": false,

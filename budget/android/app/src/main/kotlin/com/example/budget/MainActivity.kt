@@ -1,6 +1,81 @@
 package com.budget.tracker_app
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 
-class MainActivity: FlutterFragmentActivity() {
+/** Lets native code (notification listener, buttons) tell the Flutter side that caught payments changed. */
+object Bridge {
+    var channel: MethodChannel? = null
+    fun changed() = Handler(Looper.getMainLooper()).post { channel?.invokeMethod("caughtChanged", null) }
+}
+
+class MainActivity : FlutterFragmentActivity() {
+    private var editId: Long? = null
+
+    override fun configureFlutterEngine(engine: FlutterEngine) {
+        super.configureFlutterEngine(engine)
+        editId = intent?.getLongExtra("caughtEdit", -1)?.takeIf { it > 0 }
+        val ch = MethodChannel(engine.dartExecutor.binaryMessenger, "pocketsafe/native")
+        Bridge.channel = ch
+        ch.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "caught" -> result.success(JSONArray(CatchStore.all(this)).toString())
+                "setCaught" -> { val id = call.argument<Number>("id")!!.toLong()
+                    CatchStore.setState(this, id, call.argument<String>("state")!!); Notify.cancel(this, id); result.success(null) }
+                "catchEnabled" -> result.success(NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName))
+                "openCatchSettings" -> { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); result.success(null) }
+                "openAppInfo" -> { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))); result.success(null) }
+                "apps" -> result.success(apps())
+                "setApp" -> { val pkg = call.argument<String>("pkg")!!; val on = call.argument<Boolean>("on")!!
+                    if (pkg in KNOWN_APPS) CatchStore.toggle(this, "muted", pkg, !on) else CatchStore.toggle(this, "watched", pkg, on)
+                    result.success(null) }
+                "takeEdit" -> { result.success(editId); editId = null }
+                "is64" -> result.success(android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty())
+                "installApk" -> result.success(install(call.argument<String>("path")!!))
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getLongExtra("caughtEdit", -1).takeIf { it > 0 }?.let { editId = it; Bridge.changed() }
+    }
+
+    override fun onDestroy() { Bridge.channel = null; super.onDestroy() }
+
+    /** Known payment apps that are installed, plus apps that showed € amounts or were turned on, with names. */
+    private fun apps(): String {
+        val pm = packageManager
+        fun label(p: String) = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrNull()
+        val out = JSONArray()
+        (KNOWN_APPS + CatchStore.set(this, "seen") + CatchStore.set(this, "watched")).forEach { p ->
+            val name = label(p) ?: if (p in KNOWN_APPS) return@forEach else p
+            out.put(JSONObject().put("pkg", p).put("label", name).put("known", p in KNOWN_APPS).put("on", CatchStore.watched(this, p)))
+        }
+        return out.toString()
+    }
+
+    /** In-app update: opens Android's installer for the downloaded APK (asks once to allow installs from PocketSafe). */
+    private fun install(path: String): Boolean {
+        if (!packageManager.canRequestPackageInstalls()) {
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return false
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", File(path))
+        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        return true
+    }
 }

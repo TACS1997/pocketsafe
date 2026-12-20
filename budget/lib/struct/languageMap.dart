@@ -5,7 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-String globalAppName = "Cashew";
+String globalAppName = "PocketSafe";
 
 Map<String, dynamic> languageNamesJSON = {};
 loadLanguageNamesJSON() async {
@@ -21,8 +21,8 @@ Map<String, Locale> supportedLocales = {
   "zh_Hant": Locale.fromSubtags(languageCode: "zh", scriptCode: "Hant"),
   "hi": Locale("hi"),
   "ar": Locale("ar"),
+  // PocketSafe: Portuguese is always Portugal Portuguese (pt.json holds the pt-PT texts); no Brazilian option.
   "pt": Locale("pt"),
-  "pt_PT": Locale.fromSubtags(languageCode: "pt", countryCode: "PT"),
   "ru": Locale("ru"),
   "ja": Locale("ja"),
   "de": Locale("de"),

@@ -46,4 +46,8 @@ for lang in languages:
 
     current_lang_index += 1
 
+# PocketSafe: Portuguese is always Portugal Portuguese, so pt.json is a copy of the pt-PT texts.
+import shutil
+shutil.copyfile(dir_path + "generated/pt-PT.json", dir_path + "generated/pt.json")
+
 print("Done!")

@@ -1,0 +1,62 @@
+// PocketSafe purchase catching (not in Cashew): the native listener reads payment notifications; here the
+// confirmed ones (Add / Edit) become transactions. Nothing is added without the user's tap.
+import 'package:budget/main.dart';
+import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/widgets/navigationFramework.dart';
+import 'package:budget/widgets/util/appLinks.dart';
+import 'package:budget/pocketsafe/native.dart';
+import 'package:flutter/material.dart';
+
+bool _syncing = false;
+
+void initPocketSafeCatching() {
+  pocketSafeChannel.setMethodCallHandler((call) async {
+    if (call.method == "caughtChanged") syncCaught();
+  });
+  syncCaught();
+}
+
+/** Params for Cashew's app-link "add transaction" code, with the category you used last time for this shop. */
+Future<Map<String, String?>> caughtParams(Caught c) async {
+  final similar = await database.getSimilarAssociatedTitles(title: c.merchant, limit: 1);
+  return {
+    "title": c.merchant,
+    "amount": (c.cents / 100).toString(),
+    "date": c.time.toIso8601String(),
+    if (similar.isNotEmpty) "categoryPk": similar.first.category.categoryPk,
+  };
+}
+
+/** Adds the ones you tapped Add on, and opens the one you tapped Edit on (once the app has fully loaded). */
+Future syncCaught() async {
+  if (_syncing) return;
+  _syncing = true;
+  try {
+    for (int i = 0; i < 40 && (!entireAppLoaded || navigatorKey.currentContext == null); i++) {
+      await Future.delayed(Duration(milliseconds: 250));
+    }
+    final BuildContext? context = navigatorKey.currentContext;
+    if (context == null) return;
+    final List<Caught> all = await nativeCaught();
+    for (final Caught c in all.where((c) => c.state == "add")) {
+      final result = await processAddTransactionFromParams(context, await caughtParams(c));
+      // No category chosen (new shop and the user closed the picker): it stays waiting in Purchase catching.
+      await setCaughtState(c.id, result != null ? "done" : "new");
+    }
+    final int? editId = await takeCaughtEdit();
+    final Caught? edit = all.where((c) => c.id == editId).firstOrNull;
+    if (edit != null) {
+      await setCaughtState(edit.id, "done");
+      await syncEdit(edit);
+    }
+  } finally {
+    _syncing = false;
+  }
+}
+
+/** Opens Cashew's add-transaction page filled in with the caught payment, to check or change it before saving. */
+Future syncEdit(Caught c) async {
+  final BuildContext? context = navigatorKey.currentContext;
+  if (context == null) return;
+  await processAddTransactionRouteFromParams(context, await caughtParams(c));
+}

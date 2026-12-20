@@ -351,7 +351,7 @@ class AccountsPageState extends State<AccountsPage> {
                                 borderRadius: 15,
                                 onTap: () {
                                   openUrl(
-                                      "https://cashewapp.web.app/policy.html");
+                                      "https://github.com/TACS1997/pocketsafe-releases/blob/main/PRIVACY.md");
                                 },
                                 child: Padding(
                                   padding:

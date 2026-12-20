@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/updateUi.dart';
 import 'dart:math';
 import 'package:budget/functions.dart';
 import 'package:budget/main.dart';
@@ -211,6 +212,15 @@ class AboutPageState extends State<AboutPage> {
       AboutInfoBox(
         title: "pch-vector-credit".tr(),
         link: "https://www.freepik.com/author/pch-vector",
+      ),
+      // PocketSafe: the bundled fonts (SIL Open Font License; Roboto Condensed: Apache 2.0).
+      AboutInfoBox(
+        title: "DM Sans, Inter, Metropolis, Inconsolata (SIL OFL 1.1) · Roboto Condensed (Apache 2.0)",
+        link: "https://openfontlicense.org/",
+      ),
+      AboutInfoBox(
+        title: "PocketSafe icon (CC0, made for PocketSafe)",
+        link: "https://github.com/TACS1997/pocketsafe/tree/main/budget/assets/icon/src",
       ),
     ];
 
@@ -852,12 +862,29 @@ class AboutLinks extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // PocketSafe: our source, the app it's built on (GPL-3.0 asks to say so), and updates.
+            _buildTappable(
+              context: context,
+              isExternalLink: true,
+              onTap: () => openUrl("https://github.com/TACS1997/pocketsafe"),
+              icon: MoreIcons.github,
+              text: "app-is-open-source".tr(namedArgs: {"app": globalAppName}),
+            ),
+            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
             _buildTappable(
               context: context,
               isExternalLink: true,
               onTap: () => openUrl("https://github.com/jameskokoska/Cashew"),
-              icon: MoreIcons.github,
-              text: "app-is-open-source".tr(namedArgs: {"app": globalAppName}),
+              icon: appStateSettings["outlinedIcons"] ? Icons.favorite_outline : Icons.favorite_rounded,
+              text: "ps-based-on-cashew".tr(),
+            ),
+            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
+            _buildTappable(
+              context: context,
+              isExternalLink: false,
+              onTap: () => checkUpdateNow(),
+              icon: appStateSettings["outlinedIcons"] ? Icons.system_update_outlined : Icons.system_update_rounded,
+              text: "ps-check-updates".tr(),
             ),
             const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
             _buildTappable(
@@ -904,7 +931,7 @@ class AboutLinks extends StatelessWidget {
             _buildTappable(
               context: context,
               isExternalLink: true,
-              onTap: () => openUrl("http://cashewapp.web.app/policy.html"),
+              onTap: () => openUrl("https://github.com/TACS1997/pocketsafe-releases/blob/main/PRIVACY.md"),
               icon: appStateSettings["outlinedIcons"]
                   ? Icons.policy_outlined
                   : Icons.policy_rounded,

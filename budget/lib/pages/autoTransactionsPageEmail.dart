@@ -1,3 +1,5 @@
+import 'package:budget/pocketsafe/catching.dart';
+import 'package:budget/pocketsafe/updateUi.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:budget/colors.dart';
@@ -78,7 +80,9 @@ class _InitializeNotificationServiceState
   void initState() {
     super.initState();
     Future.delayed(Duration.zero, () async {
-      initNotificationScanning();
+      // PocketSafe: our own catching (native listener, no templates) instead of Cashew's notification scanning.
+      initPocketSafeCatching();
+      checkUpdateOnStart();
     });
   }
 

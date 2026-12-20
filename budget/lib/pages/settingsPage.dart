@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/catchingPage.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart' hide AppSettings;
 import 'package:budget/pages/aboutPage.dart';
@@ -114,10 +115,6 @@ class MoreActionsPageState extends State<MoreActionsPage> {
           ),
         ],
         listWidgets: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(bottom: 8.0),
-            child: PremiumBanner(),
-          ),
           MorePages()
         ],
       );
@@ -579,11 +576,11 @@ class SettingsPageContent extends StatelessWidget {
               )
             : SizedBox.shrink(),
 
-        appStateSettings["notificationScanningDebug"] &&
-                getPlatform(ignoreEmulation: true) == PlatformOS.isAndroid
+        getPlatform(ignoreEmulation: true) == PlatformOS.isAndroid
             ? SettingsContainerOpenPage(
-                title: "Notification Transactions",
-                openPage: AutoTransactionsPageNotifications(),
+                title: "ps-catch-title".tr(),
+                description: "ps-catch-sub".tr(),
+                openPage: PurchaseCatchingPage(),
                 icon: appStateSettings["outlinedIcons"]
                     ? Icons.edit_notifications_outlined
                     : Icons.edit_notifications_rounded,
@@ -1107,7 +1104,6 @@ void openFontPicker(BuildContext context) {
         itemsAreFonts: true,
         items: [
           // These values match that of pubspec font family
-          "Avenir",
           "DMSans",
           "Metropolis",
           // SF Pro removed - users on iOS can just select Platform font
@@ -1129,12 +1125,10 @@ void openFontPicker(BuildContext context) {
 }
 
 String fontNameDisplayFilter(String value) {
-  if (value == "Avenir") {
-    return "default".tr().capitalizeFirst;
+  if (value == "DMSans") {
+    return "DM Sans (" + "default".tr() + ")";
   } else if (value == "(Platform)") {
     return "platform".tr().capitalizeFirst;
-  } else if (value == "DMSans") {
-    return "DM Sans";
   } else if (value == "RobotoCondensed") {
     return "Roboto Condensed";
   } else if (value == "Inconsolata") {

@@ -1,0 +1,56 @@
+package com.budget.tracker_app
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import java.text.NumberFormat
+import java.util.Currency
+import java.util.Locale
+
+/** The "€12.40 at Continente · Add it to PocketSafe?" notification and its Add / Edit / Ignore buttons. */
+object Notify {
+    private const val CHANNEL = "caught"
+    const val ADD = "add"; const val IGNORE = "ignore"
+
+    private fun pt() = Locale.getDefault().language == "pt"
+
+    fun money(cents: Long): String = NumberFormat.getCurrencyInstance(Locale.getDefault()).apply {
+        currency = Currency.getInstance("EUR") }.format(kotlin.math.abs(cents) / 100.0)
+
+    fun ask(ctx: Context, id: Long, c: Catch) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, if (pt()) "Compras apanhadas" else "Caught purchases", NotificationManager.IMPORTANCE_DEFAULT))
+        fun action(a: String) = PendingIntent.getBroadcast(ctx, (id * 3 + a.length).toInt(),
+            Intent(ctx, CatchActions::class.java).setAction(a).putExtra("id", id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val edit = PendingIntent.getActivity(ctx, id.toInt(), Intent(ctx, MainActivity::class.java).putExtra("caughtEdit", id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val title = if (c.cents < 0) (if (pt()) "${money(c.cents)} em ${c.merchant}" else "${money(c.cents)} at ${c.merchant}")
+        else (if (pt()) "+${money(c.cents)} de ${c.merchant}" else "+${money(c.cents)} from ${c.merchant}")
+        val n = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.notification_icon_android2)
+            .setContentTitle(title)
+            .setContentText(if (pt()) "Adicionar ao PocketSafe?" else "Add it to PocketSafe?")
+            .setContentIntent(edit).setAutoCancel(true)
+            .addAction(0, if (pt()) "Adicionar" else "Add", action(ADD))
+            .addAction(0, if (pt()) "Editar" else "Edit", edit)
+            .addAction(0, if (pt()) "Ignorar" else "Ignore", action(IGNORE))
+            .build()
+        runCatching { nm.notify(NOTIFY_BASE + id.toInt(), n) } // no permission: it still waits in the app
+    }
+
+    fun cancel(ctx: Context, id: Long) = ctx.getSystemService(NotificationManager::class.java).cancel(NOTIFY_BASE + id.toInt())
+    private const val NOTIFY_BASE = 70_000 // away from Cashew's own reminder ids
+}
+
+class CatchActions : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val id = intent.getLongExtra("id", -1).takeIf { it >= 0 } ?: return
+        CatchStore.setState(ctx, id, if (intent.action == Notify.ADD) "add" else "ignored")
+        Notify.cancel(ctx, id)
+        Bridge.changed()
+    }
+}

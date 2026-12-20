@@ -395,7 +395,7 @@ class DebugPage extends StatelessWidget {
               // Disable iOS font for now... Avenir looks better
               // updateSettings("font", "SFProText", updateGlobalState: false);
             } else {
-              updateSettings("font", "Avenir", updateGlobalState: false);
+              updateSettings("font", "DMSans", updateGlobalState: false);
             }
             updateSettings("iOSEmulate", value,
                 pagesNeedingRefresh: [], updateGlobalState: true);

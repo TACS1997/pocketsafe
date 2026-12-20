@@ -1219,7 +1219,7 @@ String getDevicesDefaultCurrencyCode() {
   } catch (e) {
     print("Error getting default currency " + e.toString());
   }
-  return popularCurrencies[0];
+  return "eur"; // PocketSafe: users are in Europe (Cashew: US dollar)
 }
 
 void copyToClipboard(String text,
