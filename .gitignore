@@ -1,2 +1,7 @@
 # Miscellaneous
 /.vscode/
+
+# PocketSafe
+samples/
+/*.apk
+/local.properties
