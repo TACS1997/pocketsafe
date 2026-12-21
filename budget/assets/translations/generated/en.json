@@ -1240,5 +1240,6 @@
   "ps-statement-which-account": "Which account is this statement from?",
   "ps-statement-added": "Added {added} of {total} from the statement",
   "ps-sort": "Sort",
-  "ps-beneficiary": "Beneficiary"
+  "ps-beneficiary": "Beneficiary",
+  "ps-saved": "Changes saved"
 }

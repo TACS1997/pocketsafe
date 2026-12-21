@@ -517,7 +517,7 @@ class PageFrameworkState extends State<PageFramework>
                             // PocketSafe: a little air between the title bar and the first item
                             if (widget.enableHeader &&
                                 appStateSettings["forceSmallHeader"] == true)
-                              SliverToBoxAdapter(child: SizedBox(height: 10)),
+                              SliverToBoxAdapter(child: SizedBox(height: 18)),
                             ...allSliversContent
                           ],
                         ),

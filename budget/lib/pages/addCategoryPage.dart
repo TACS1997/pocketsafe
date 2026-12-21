@@ -172,6 +172,13 @@ class _AddCategoryPageState extends State<AddCategoryPage>
         ),
       );
     }
+    // PocketSafe: saving changes said nothing before, so it looked like the button didn't work
+    if (widget.category != null)
+      openSnackbar(SnackbarMessage(
+        title: "ps-saved".tr(),
+        description: selectedTitle ?? widget.category!.name,
+        icon: Icons.check_circle_rounded,
+      ));
     savingHapticFeedback();
     popRoute(context);
   }

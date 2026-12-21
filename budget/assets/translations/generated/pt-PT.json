@@ -1240,5 +1240,6 @@
   "ps-statement-which-account": "De que conta é este extrato?",
   "ps-statement-added": "Adicionados {added} de {total} do extrato",
   "ps-sort": "Ordenar",
-  "ps-beneficiary": "Beneficiário"
+  "ps-beneficiary": "Beneficiário",
+  "ps-saved": "Alterações guardadas"
 }

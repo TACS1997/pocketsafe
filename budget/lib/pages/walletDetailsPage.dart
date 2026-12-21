@@ -1437,6 +1437,9 @@ class WalletDetailsPageState extends State<WalletDetailsPage>
                                 ),
                               ),
                             ),
+                          // PocketSafe: space under the title bar (this page builds its own scroll view)
+                          if (widget.wallet == null)
+                            SliverToBoxAdapter(child: SizedBox(height: 14)),
                           if (widget.wallet == null)
                             SliverToBoxAdapter(
                                 child: tabDateFilterSelectorHeader),
