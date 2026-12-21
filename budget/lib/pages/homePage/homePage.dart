@@ -16,6 +16,7 @@ import 'package:budget/pages/homePage/homePageUpcomingTransactions.dart';
 import 'package:budget/pages/homePage/homePageAllSpendingSummary.dart';
 import 'package:budget/pages/editHomePage.dart';
 import 'package:budget/pages/settingsPage.dart';
+import 'package:budget/struct/navBarIconsData.dart';
 import 'package:budget/pages/homePage/homePageCreditDebts.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/animatedExpanded.dart';
@@ -217,8 +218,10 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
           : null,
       "transactionsList": homePageTransactionsList ?? SizedBox.shrink(),
     };
+    // PocketSafe: small header = title on the same row as the buttons, at the very top
     bool showWelcomeBanner =
-        isHomeScreenSectionEnabled(context, "showUsernameWelcomeBanner");
+        isHomeScreenSectionEnabled(context, "showUsernameWelcomeBanner") &&
+            appStateSettings["forceSmallHeader"] != true;
     bool useSmallBanner = showWelcomeBanner == false;
 
     List<String> homePageSectionsFullScreenCenter = [];
@@ -273,6 +276,15 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 ),
                               )
                             : SizedBox.shrink(),
+                        // PocketSafe: Settings lives here; the "More" tab only lists pages
+                        if (!getIsFullScreen(context))
+                          IconButton(
+                            padding: EdgeInsetsDirectional.all(15),
+                            tooltip: navBarIconsData["settings"]!.labelLong.tr(),
+                            onPressed: () => pushRoute(context,
+                                SettingsPageFramework(key: settingsPageFrameworkStateKey)),
+                            icon: Icon(navBarIconsData["settings"]!.iconData),
+                          ),
                         Tooltip(
                           message: "edit-home".tr(),
                           child: IconButton(

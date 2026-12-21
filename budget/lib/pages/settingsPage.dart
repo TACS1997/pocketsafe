@@ -42,6 +42,7 @@ import 'package:budget/widgets/ratingPopup.dart';
 import 'package:budget/widgets/restartApp.dart';
 import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/selectColor.dart';
+import 'package:budget/widgets/bottomNavBar.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/pages/walletDetailsPage.dart';
 import 'package:budget/struct/initializeBiometrics.dart';
@@ -133,27 +134,6 @@ class MorePages extends StatelessWidget {
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
       child: Column(
         children: [
-          if (hasSideNavigation == false)
-            Row(
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: SettingsContainerOpenPage(
-                    openPage: SettingsPageFramework(
-                      key: settingsPageFrameworkStateKey,
-                    ),
-                    title: navBarIconsData["settings"]!.labelLong.tr(),
-                    icon: navBarIconsData["settings"]!.iconData,
-                    description: appStateSettings["showExtraInfoText"] == false
-                        ? null
-                        : "settings-and-customization-description".tr(),
-                    isOutlined: true,
-                    // description: "Theme, Language, CSV Import",
-                    isWideOutlined: true,
-                  ),
-                ),
-              ],
-            ),
           if (hasSideNavigation == false)
             Row(
               children: [
@@ -488,6 +468,19 @@ class SettingsPageContent extends StatelessWidget {
                   : Icons.color_lens_rounded,
             );
           },
+        ),
+        SettingsContainer(
+          title: "ps-bottom-bar".tr(),
+          description: "ps-bottom-bar-desc".tr(),
+          icon: Icons.space_dashboard_rounded,
+          onTap: () => openBottomSheet(
+            context,
+            PopupFramework(
+              title: "select-shortcut".tr(),
+              child: SelectNavBarShortcutPopup(
+                  shortcutAppSettingKey: "customNavBarShortcut2"),
+            ),
+          ),
         ),
         getPlatform() == PlatformOS.isIOS
             ? SizedBox.shrink()

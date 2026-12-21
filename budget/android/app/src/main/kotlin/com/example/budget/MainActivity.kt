@@ -33,7 +33,8 @@ class MainActivity : FlutterFragmentActivity() {
                 "caught" -> result.success(JSONArray(CatchStore.all(this)).toString())
                 "setCaught" -> { val id = call.argument<Number>("id")!!.toLong()
                     CatchStore.setState(this, id, call.argument<String>("state")!!); Notify.cancel(this, id); result.success(null) }
-                "catchEnabled" -> result.success(NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName))
+                "catchEnabled" -> result.success((Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: "")
+                    .split(':').contains(android.content.ComponentName(this, PaymentListener::class.java).flattenToString()))
                 "openCatchSettings" -> { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); result.success(null) }
                 "openAppInfo" -> { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))); result.success(null) }
                 "apps" -> result.success(apps())

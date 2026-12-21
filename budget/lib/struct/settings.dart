@@ -346,6 +346,8 @@ class TranslationsHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return SizedBox.shrink(); // PocketSafe: was "help translate", mailing Cashew's developer
+    // ignore: dead_code
     return Tappable(
       onTap: () {
         openUrl('mailto:dapperappdeveloper@gmail.com');

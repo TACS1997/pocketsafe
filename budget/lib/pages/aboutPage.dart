@@ -113,12 +113,7 @@ class AboutPageState extends State<AboutPage> {
         padding:
             const EdgeInsetsDirectional.symmetric(horizontal: 15, vertical: 5),
         child: Tappable(
-          onTap: () {
-            openUrl('mailto:dapperappdeveloper@gmail.com');
-          },
-          onLongPress: () {
-            copyToClipboard("dapperappdeveloper@gmail.com");
-          },
+          onTap: () => openUrl("https://github.com/TACS1997/pocketsafe"),
           color: containerColor,
           borderRadius: getPlatform() == PlatformOS.isIOS ? 10 : 15,
           child: Padding(
@@ -134,7 +129,7 @@ class AboutPageState extends State<AboutPage> {
                   maxLines: 5,
                 ),
                 TextFont(
-                  text: "James",
+                  text: "TACS1997",
                   fontSize: 29,
                   fontWeight: FontWeight.bold,
                   textColor: Theme.of(context).colorScheme.onPrimaryContainer,
@@ -142,7 +137,7 @@ class AboutPageState extends State<AboutPage> {
                   maxLines: 5,
                 ),
                 TextFont(
-                  text: "dapperappdeveloper@gmail.com",
+                  text: "github.com/TACS1997/pocketsafe",
                   fontSize: 16,
                   textAlign: TextAlign.center,
                   maxLines: 5,
@@ -153,48 +148,17 @@ class AboutPageState extends State<AboutPage> {
           ),
         ),
       ),
-      Padding(
-        padding:
-            const EdgeInsetsDirectional.symmetric(horizontal: 15, vertical: 5),
-        child: Tappable(
-          onTap: () {},
-          color: containerColor,
-          borderRadius: getPlatform() == PlatformOS.isIOS ? 10 : 15,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: 13, vertical: 15),
-            child: Column(
-              children: [
-                TextFont(
-                  text: "database-designer".tr(),
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  textAlign: TextAlign.center,
-                  maxLines: 5,
-                ),
-                TextFont(
-                  text: "YuYing",
-                  fontSize: 29,
-                  fontWeight: FontWeight.bold,
-                  textColor: Theme.of(context).colorScheme.onPrimaryContainer,
-                  textAlign: TextAlign.center,
-                  maxLines: 5,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      SizedBox(height: 10),
+      // GPL-3: credit the original author
       Padding(
         padding:
             const EdgeInsetsDirectional.symmetric(horizontal: 15, vertical: 7),
         child: Center(
           child: TextFont(
-            text: "made-in-canada".tr() + " " + "🍁",
+            text: "Based on Cashew by James Kokoska (GPL-3.0)",
             fontSize: 14,
             textAlign: TextAlign.center,
             maxLines: 5,
+            textColor: getColor(context, "textLight"),
           ),
         ),
       ),
@@ -889,16 +853,6 @@ class AboutLinks extends StatelessWidget {
             const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
             _buildTappable(
               context: context,
-              isExternalLink: true,
-              onTap: () => openUrl("https://cashewapp.web.app/faq.html"),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.live_help_outlined
-                  : Icons.live_help_rounded,
-              text: "guide-and-faq".tr(),
-            ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
               isExternalLink: false,
               onTap: () =>
                   openBottomSheet(context, RatingPopup(), fullSnap: true),
@@ -1020,7 +974,7 @@ class AboutDeepLinking extends StatelessWidget {
       title: "deep-linking".tr(),
       showLink: false,
       link:
-          "https://github.com/jameskokoska/Cashew?tab=readme-ov-file#app-links",
+          "https://github.com/TACS1997/pocketsafe/blob/main/README-Cashew.md#app-links",
       list: [
         "deep-linking-description".tr(),
       ],

@@ -16,6 +16,11 @@ void applyPocketSafeDefaults() {
     updateSettings("forceSmallHeader", true, updateGlobalState: true);
     updateSettings("psDefaults1", true, updateGlobalState: false);
   }
+  if (appStateSettings["psDefaults2"] != true) {
+    updateSettings("showFAQAndHelpLink", false, updateGlobalState: false);
+    updateSettings("showBillSplitterShortcut", true, updateGlobalState: false);
+    updateSettings("psDefaults2", true, updateGlobalState: false);
+  }
 }
 
 void initPocketSafeCatching() {

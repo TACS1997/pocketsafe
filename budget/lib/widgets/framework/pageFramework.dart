@@ -1307,6 +1307,8 @@ double getExpandedHeaderHeight(
     BuildContext context, double? expandedHeightPassed,
     {bool? isHomePageSpace}) {
   if (expandedHeightPassed != null) return expandedHeightPassed;
+  // PocketSafe: small header = title in the top bar itself, no empty space above it
+  if (appStateSettings["forceSmallHeader"] == true) return 56;
   double height = MediaQuery.sizeOf(context).height;
 
   double minHeaderHeight = getPlatform() == PlatformOS.isIOS

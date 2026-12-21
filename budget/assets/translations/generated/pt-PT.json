@@ -1212,5 +1212,7 @@
   "ps-update-failed": "Não foi possível transferir ou instalar a atualização. Se pedir, permita instalações a partir do PocketSafe e tente outra vez.",
   "ps-up-to-date": "Tem a versão mais recente",
   "ps-check-updates": "Procurar atualizações",
-  "ps-based-on-cashew": "Baseado no Cashew de James Kokoska (GPL-3.0)"
+  "ps-based-on-cashew": "Baseado no Cashew de James Kokoska (GPL-3.0)",
+  "ps-bottom-bar": "Botão da barra inferior",
+  "ps-bottom-bar-desc": "Página mostrada em vez de Orçamentos (também pode manter premido um botão da barra inferior)"
 }

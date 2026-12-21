@@ -25,7 +25,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "use24HourFormat": "system", //system, 12-hour, 24-hour
     "numberCountUpAnimation": true,
     "appAnimations": AppAnimations.all.index,
-    "showFAQAndHelpLink": true,
+    "showFAQAndHelpLink": false, // PocketSafe: Cashew's FAQ site
     "showExtraInfoText": true,
     "selectedWalletPk": "0",
     "selectedSubscriptionType": 0,
@@ -193,7 +193,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "locale": "System", // the locale code or "System"
     "firstDayOfWeek": -1, // -1: Locale/System, 0: Sunday, 1: Monday,
     "disableShadows": false,
-    "showBillSplitterShortcut": false,
+    "showBillSplitterShortcut": true, // PocketSafe: show "Partilha de despesas" in More
     "showTransactionPk": false,
     "showMethodAdded": false,
     "showBackupLimit": false,

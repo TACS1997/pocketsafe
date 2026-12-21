@@ -38,6 +38,9 @@ S = {
                       "Não foi possível transferir ou instalar a atualização. Se pedir, permita instalações a partir do PocketSafe e tente outra vez."),
  "ps-up-to-date": ("You have the latest version", "Tem a versão mais recente"),
  "ps-check-updates": ("Check for updates", "Procurar atualizações"),
+ "ps-bottom-bar": ("Bottom bar button", "Botão da barra inferior"),
+ "ps-bottom-bar-desc": ("Page shown instead of Budgets (you can also long-press a bottom-bar button)",
+                        "Página mostrada em vez de Orçamentos (também pode manter premido um botão da barra inferior)"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

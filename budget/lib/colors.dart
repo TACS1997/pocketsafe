@@ -397,12 +397,23 @@ ColorScheme getColorScheme(Brightness brightness) {
           ? lightenPastel(getSettingConstants(appStateSettings)["accentColor"],
               amount: 0.91)
           : Colors.white,
+      surface: appStateSettings["materialYou"]
+          ? lightenPastel(getSettingConstants(appStateSettings)["accentColor"],
+              amount: 0.91)
+          : Colors.white,
     );
   } else {
     return ColorScheme.fromSeed(
       seedColor: getSettingConstants(appStateSettings)["accentColor"],
       brightness: Brightness.dark,
       background: appStateSettings["forceFullDarkBackground"] == true
+          ? Colors.black
+          : appStateSettings["materialYou"]
+              ? darkenPastel(
+                  getSettingConstants(appStateSettings)["accentColor"],
+                  amount: 0.92)
+              : Colors.black,
+      surface: appStateSettings["forceFullDarkBackground"] == true
           ? Colors.black
           : appStateSettings["materialYou"]
               ? darkenPastel(
