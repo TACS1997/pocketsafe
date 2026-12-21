@@ -1208,7 +1208,7 @@
   "ps-whats-new": "What's new in {version}",
   "ps-update": "Update",
   "ps-later": "Later",
-  "ps-downloading": "Downloading the update…",
+  "ps-downloading": "Downloading the update (about 45 MB, can take a minute)…",
   "ps-update-failed": "The update couldn't be downloaded or installed. If asked, allow installs from PocketSafe and try again.",
   "ps-up-to-date": "You have the latest version",
   "ps-check-updates": "Check for updates",

@@ -1208,7 +1208,7 @@
   "ps-whats-new": "Novidades da {version}",
   "ps-update": "Atualizar",
   "ps-later": "Depois",
-  "ps-downloading": "A transferir a atualização…",
+  "ps-downloading": "A transferir a atualização (cerca de 45 MB, pode demorar um minuto)…",
   "ps-update-failed": "Não foi possível transferir ou instalar a atualização. Se pedir, permita instalações a partir do PocketSafe e tente outra vez.",
   "ps-up-to-date": "Tem a versão mais recente",
   "ps-check-updates": "Procurar atualizações",

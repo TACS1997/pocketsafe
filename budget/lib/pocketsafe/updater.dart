@@ -1,3 +1,4 @@
+import 'package:budget/widgets/navigationFramework.dart';
 // PocketSafe: updates from the public GitHub releases (like Imaganizer/CavyLife). Nothing about the user is sent:
 // a plain GET of the latest release of TACS1997/pocketsafe-releases.
 import 'dart:convert';
@@ -63,11 +64,23 @@ Future<bool> installUpdate(Release r) async {
   try {
     final dir = Directory("${(await getTemporaryDirectory()).path}/updates")..createSync(recursive: true);
     final f = File("${dir.path}/PocketSafe.apk");
-    final res = await http.get(Uri.parse(r.apkUrl)).timeout(Duration(minutes: 5));
+    // Streamed, so the progress bar moves (about 45 MB: it can take a while on mobile data)
+    final res = await http.Client().send(http.Request("GET", Uri.parse(r.apkUrl))).timeout(Duration(minutes: 1));
     if (res.statusCode != 200) return false;
-    await f.writeAsBytes(res.bodyBytes);
+    final int total = res.contentLength ?? 0;
+    int got = 0;
+    final sink = f.openWrite();
+    await for (final chunk in res.stream.timeout(Duration(minutes: 1))) {
+      sink.add(chunk);
+      got += chunk.length;
+      if (total > 0) loadingProgressKey.currentState?.setProgressPercentage(got / total);
+    }
+    await sink.close();
+    loadingProgressKey.currentState?.setProgressPercentage(0);
+    if (total > 0 && got != total) return false;
     return (await pocketSafeChannel.invokeMethod<bool>("installApk", {"path": f.path})) ?? false;
   } catch (e) {
+    loadingProgressKey.currentState?.setProgressPercentage(0);
     return false;
   }
 }

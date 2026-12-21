@@ -33,7 +33,7 @@ S = {
  "ps-whats-new": ("What's new in {version}", "Novidades da {version}"),
  "ps-update": ("Update", "Atualizar"),
  "ps-later": ("Later", "Depois"),
- "ps-downloading": ("Downloading the update…", "A transferir a atualização…"),
+ "ps-downloading": ("Downloading the update (about 45 MB, can take a minute)…", "A transferir a atualização (cerca de 45 MB, pode demorar um minuto)…"),
  "ps-update-failed": ("The update couldn't be downloaded or installed. If asked, allow installs from PocketSafe and try again.",
                       "Não foi possível transferir ou instalar a atualização. Se pedir, permita instalações a partir do PocketSafe e tente outra vez."),
  "ps-up-to-date": ("You have the latest version", "Tem a versão mais recente"),
