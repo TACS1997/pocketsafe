@@ -1236,5 +1236,9 @@
   "ps-statement-fix": "Fix",
   "ps-statement-add-all": "Add all",
   "ps-crop": "Crop",
-  "ps-receipt": "Receipt"
+  "ps-receipt": "Receipt",
+  "ps-statement-which-account": "Which account is this statement from?",
+  "ps-statement-added": "Added {added} of {total} from the statement",
+  "ps-sort": "Sort",
+  "ps-beneficiary": "Beneficiary"
 }

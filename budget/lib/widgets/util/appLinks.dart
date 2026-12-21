@@ -124,8 +124,11 @@ class _AppLinksNativeState extends State<AppLinksNative> {
 //
 // Don't forget to update the README if this changed
 
+/// PocketSafe: [quiet] = no "added" message and no account line (the statement check asked the account once
+/// and shows one summary at the end).
 Future<Transaction?> processAddTransactionFromParams(
-    BuildContext context, Map<String, String?> params) async {
+    BuildContext context, Map<String, String?> params,
+    {bool quiet = false}) async {
   MainAndSubcategory mainAndSubCategory =
       await getMainAndSubcategoryFromParams(params);
   TransactionWallet? wallet = await getWalletFromParams(params);
@@ -147,6 +150,7 @@ Future<Transaction?> processAddTransactionFromParams(
       setSelectedSubCategory: (_) {},
       selectedIncomeInitial: null,
       allowReorder: false,
+      fullSnap: quiet,
       extraWidgetBefore: Padding(
         padding: const EdgeInsetsDirectional.only(bottom: 18),
         child: Row(
@@ -155,24 +159,28 @@ Future<Transaction?> processAddTransactionFromParams(
             Expanded(
               child: TableEntry(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 18),
+                // PocketSafe: who it was with first, the date last
                 firstEntry: [
+                  if (title != "") title,
                   convertToMoney(
                       Provider.of<AllWallets>(context, listen: false), amount,
                       currencyKey:
                           Provider.of<AllWallets>(context, listen: false)
                               .indexedByPk[walletPk]
                               ?.currency),
-                  if (dateCreated != null) getWordedDate(dateCreated),
-                  if (title != "") title,
                   if (note != "") note,
-                  if (wallet != null) wallet.name,
+                  if (wallet != null && !quiet) wallet.name,
+                  if (dateCreated != null)
+                    quiet
+                        ? DateFormat.MMMd(context.locale.toString()).format(dateCreated)
+                        : getWordedDate(dateCreated),
                 ],
                 headers: [
-                  "amount".tr(),
-                  if (dateCreated != null) "date".tr(),
                   if (title != "") "title".tr(),
+                  "amount".tr(),
                   if (note != "") "note".tr(),
-                  if (wallet != null) "account".tr(),
+                  if (wallet != null && !quiet) "account".tr(),
+                  if (dateCreated != null) "date".tr(),
                 ],
               ),
             ),
@@ -182,7 +190,7 @@ Future<Transaction?> processAddTransactionFromParams(
     );
   }
   if (mainAndSubCategory.main?.categoryPk == null) {
-    openSnackbar(SnackbarMessage(
+    if (!quiet) openSnackbar(SnackbarMessage(
       title: "category-not-selected".tr(),
       description: "all-transactions-require-a-category".tr(),
       icon: appStateSettings["outlinedIcons"]
@@ -217,7 +225,7 @@ Future<Transaction?> processAddTransactionFromParams(
     final Transaction transactionJustAdded =
         await database.getTransactionFromRowId(rowId);
     flashTransaction(transactionJustAdded.transactionPk);
-    openSnackbar(SnackbarMessage(
+    if (!quiet) openSnackbar(SnackbarMessage(
       title: "added-transaction".tr(),
       description: await getTransactionLabel(transactionJustAdded),
       icon: appStateSettings["outlinedIcons"]

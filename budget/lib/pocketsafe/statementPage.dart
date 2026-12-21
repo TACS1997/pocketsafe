@@ -11,6 +11,10 @@ import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/util/appLinks.dart';
 import 'package:budget/functions.dart';
+import 'package:budget/database/tables.dart' show AllWallets;
+import 'package:budget/widgets/framework/popupFramework.dart';
+import 'package:budget/widgets/openBottomSheet.dart';
+import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -45,7 +49,8 @@ class StatementCheckPage extends StatefulWidget {
 
 class _StatementCheckPageState extends State<StatementCheckPage> {
   StatementCheck<Transaction>? check;
-  final String walletPk = appStateSettings["selectedWalletPk"];
+  String walletPk = appStateSettings["selectedWalletPk"];
+  String sortBy = "date"; // date | title | amount
 
   @override
   void initState() {
@@ -87,13 +92,48 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     await load();
   }
 
-  Future addAll(List<RowCheck<Transaction>> missing) async {
-    // Shops with a known category are added straight away; for the others Cashew asks the category.
+  /// Asks which account the statement is from (the matching is redone for it), then adds what's still missing
+  /// quietly and says once at the end how many went in.
+  Future addAll() async {
+    final wallets = Provider.of<AllWallets>(context, listen: false).list;
+    final String? picked = wallets.length < 2
+        ? walletPk
+        : await openBottomSheet(
+            context,
+            PopupFramework(
+              title: "ps-statement-which-account".tr(),
+              child: Column(children: [
+                for (final w in wallets)
+                  SettingsContainer(
+                    title: w.name,
+                    icon: w.walletPk == walletPk ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                    onTap: () => Navigator.pop(context, w.walletPk),
+                  ),
+              ]),
+            ),
+          );
+    if (picked == null) return;
+    walletPk = picked;
+    await load();
+    final missing = sorted(check!.rows.where((r) => r.state == RowState.missing).toList());
+    int added = 0;
+    // Shops with a known category go straight in; for the others the category is asked.
     for (final r in missing) {
-      await processAddTransactionFromParams(context, await params(r.row));
+      if (await processAddTransactionFromParams(context, await params(r.row), quiet: true) != null) added++;
     }
     await load();
+    openSnackbar(SnackbarMessage(
+      title: "ps-statement-added".tr(namedArgs: {"added": added.toString(), "total": missing.length.toString()}),
+      icon: Icons.fact_check_rounded,
+    ));
   }
+
+  List<RowCheck<Transaction>> sorted(List<RowCheck<Transaction>> list) => list
+    ..sort((a, b) => sortBy == "title"
+        ? a.row.title.toLowerCase().compareTo(b.row.title.toLowerCase())
+        : sortBy == "amount"
+            ? a.row.cents.compareTo(b.row.cents)
+            : a.row.date.compareTo(b.row.date));
 
   String day(DateTime d) => intl.DateFormat.MMMd(context.locale.toString()).format(d);
 
@@ -113,12 +153,25 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   @override
   Widget build(BuildContext context) {
     final c = check;
-    final missing = c?.rows.where((r) => r.state == RowState.missing).toList() ?? [];
-    final differs = c?.rows.where((r) => r.state == RowState.differs).toList() ?? [];
+    final missing = sorted(c?.rows.where((r) => r.state == RowState.missing).toList() ?? []);
+    final differs = sorted(c?.rows.where((r) => r.state == RowState.differs).toList() ?? []);
     final ok = c?.rows.where((r) => r.state == RowState.ok).length ?? 0;
     return PageFramework(
       title: "ps-statement-title".tr(),
       dragDownToDismiss: true,
+      actions: [
+        PopupMenuButton<String>(
+          tooltip: "ps-sort".tr(),
+          icon: Icon(Icons.sort_rounded),
+          initialValue: sortBy,
+          onSelected: (v) => setState(() => sortBy = v),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: "date", child: Text("date".tr())),
+            PopupMenuItem(value: "title", child: Text("ps-beneficiary".tr())),
+            PopupMenuItem(value: "amount", child: Text("amount".tr())),
+          ],
+        ),
+      ],
       listWidgets: [
         Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 8),
@@ -137,8 +190,8 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
           line(
             r.row.title,
             "ps-statement-bank".tr() + ": " + caughtMoney(context, r.row.cents) + " · " + day(r.row.date) + "\n" +
-                "ps-statement-app".tr() + ": " + caughtMoney(context, r.entry!.cents) + " · " + day(r.entry!.date) +
-                " · " + r.entry!.title,
+                "ps-statement-app".tr() + ": " + r.entry!.title + " · " + caughtMoney(context, r.entry!.cents) +
+                " · " + day(r.entry!.date),
             [FilledButton.tonal(onPressed: () => fix(r), child: Text("ps-statement-fix".tr()))],
           ),
         if (missing.isNotEmpty) SettingsHeader(title: "ps-statement-missing".tr()),
@@ -147,7 +200,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 18),
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(onPressed: () => addAll(missing), child: Text("ps-statement-add-all".tr())),
+              child: TextButton(onPressed: addAll, child: Text("ps-statement-add-all".tr())),
             ),
           ),
         for (final r in missing)

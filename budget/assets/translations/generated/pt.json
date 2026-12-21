@@ -1236,5 +1236,9 @@
   "ps-statement-fix": "Corrigir",
   "ps-statement-add-all": "Adicionar todos",
   "ps-crop": "Recortar",
-  "ps-receipt": "Recibo"
+  "ps-receipt": "Recibo",
+  "ps-statement-which-account": "De que conta é este extrato?",
+  "ps-statement-added": "Adicionados {added} de {total} do extrato",
+  "ps-sort": "Ordenar",
+  "ps-beneficiary": "Beneficiário"
 }

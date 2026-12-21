@@ -81,6 +81,10 @@ S = {
  "add-attachment-description": ("Kept on your phone, and on your Google Drive when you're signed in",
                                 "Fica no telemóvel e no seu Google Drive quando tem sessão iniciada"),
  "remove-link-description": ("Note: the copy on your Google Drive is *not* deleted", "Nota: a cópia no seu Google Drive *não* é apagada"),
+ "ps-statement-which-account": ("Which account is this statement from?", "De que conta é este extrato?"),
+ "ps-statement-added": ("Added {added} of {total} from the statement", "Adicionados {added} de {total} do extrato"),
+ "ps-sort": ("Sort", "Ordenar"),
+ "ps-beneficiary": ("Beneficiary", "Beneficiário"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

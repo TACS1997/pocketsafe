@@ -3874,10 +3874,12 @@ Future<MainAndSubcategory> selectCategorySequence(
       selectedIncomeInitial, // if this is null, always show all categories
   String? subtitle,
   bool allowReorder = true,
+  bool fullSnap = false, // PocketSafe: open at full height (no scrolling to reach the categories)
 }) async {
   MainAndSubcategory mainAndSubcategory = MainAndSubcategory();
   dynamic result = await openBottomSheet(
     context,
+    fullSnap: fullSnap,
     SelectCategoryWithIncomeExpenseSelector(
       subtitle: subtitle,
       extraWidgetAfter: extraWidgetAfter,
