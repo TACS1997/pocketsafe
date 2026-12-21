@@ -16,6 +16,7 @@ import 'package:budget/struct/navBarIconsData.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/upcomingTransactionsFunctions.dart';
 import 'package:budget/struct/uploadAttachment.dart';
+import 'package:budget/pocketsafe/receipts.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:flutter/scheduler.dart';
@@ -4532,11 +4533,15 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
                             copyToClipboard(link);
                           },
                           onTap: () async {
-                            openUrl(link);
+                            // PocketSafe: receipts open full screen in the app
+                            if (isReceiptLink(link))
+                              openReceipt(context, link);
+                            else
+                              openUrl(link);
                           },
                           extraWidget: Row(
                             children: [
-                              if (link.contains("drive.google.com"))
+                              if (isReceiptLink(link))
                                 Padding(
                                   padding: const EdgeInsetsDirectional.only(
                                       end: 3, start: 5),
@@ -4546,40 +4551,7 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
                                         : Icons.photo_rounded,
                                     iconSize: 16,
                                     scale: 1.6,
-                                    onTap: () async {
-                                      List<int>? result =
-                                          await getGoogleDriveFileImageData(
-                                              link);
-                                      if (result == null) {
-                                        openUrl(link);
-                                      } else {
-                                        openBottomSheet(
-                                          context,
-                                          PopupFramework(
-                                            child: ClipRRect(
-                                              borderRadius:
-                                                  BorderRadiusDirectional
-                                                      .circular(getPlatform() ==
-                                                              PlatformOS.isIOS
-                                                          ? 10
-                                                          : 15),
-                                              child: RenderImageData(
-                                                imageData: result,
-                                                openLinkOnError: () {
-                                                  openUrl(link);
-                                                },
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                        // Update the size of the bottom sheet
-                                        Future.delayed(
-                                            Duration(milliseconds: 300), () {
-                                          bottomSheetControllerGlobal
-                                              .snapToExtent(0);
-                                        });
-                                      }
-                                    },
+                                    onTap: () => openReceipt(context, link),
                                   ),
                                 ),
                               Padding(

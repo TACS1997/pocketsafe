@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/pocketsafe/receipts.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:budget/widgets/globalSnackbar.dart';
 import 'package:budget/widgets/openPopup.dart';
@@ -13,32 +14,26 @@ import 'package:image_picker/image_picker.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 
 Future<String?> getPhotoAndUpload({required ImageSource source}) async {
+  // PocketSafe: crop first, keep the receipt on the phone, and also put it on Drive when signed in
+  final XFile? photo = await ImagePicker().pickImage(source: source);
+  if (photo == null) return null;
+  final String path = await cropReceipt(photo.path) ?? photo.path;
   dynamic result = await openLoadingPopupTryCatch(() async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? photo = await picker.pickImage(source: source);
-    if (photo == null) {
-      if (source == ImageSource.camera) throw ("no-photo-taken".tr());
-      if (source == ImageSource.gallery) throw ("no-file-selected".tr());
-      throw ("error-getting-photo");
+    final Uint8List fileBytes = await File(path).readAsBytes();
+    String link = localReceiptPrefix + DateTime.now().millisecondsSinceEpoch.toString() + ".jpg";
+    if (googleUser != null) {
+      try {
+        link = await uploadFileToDrive(
+                fileBytes: fileBytes,
+                fileName: photo.name,
+                mediaStream: Stream.value(List<int>.from(fileBytes))) ??
+            link;
+      } catch (e) {
+        print("Receipt kept on the phone only, Drive upload failed: " + e.toString());
+      }
     }
-
-    var fileBytes;
-    late Stream<List<int>> mediaStream;
-    fileBytes = await photo.readAsBytes();
-    mediaStream = Stream.value(List<int>.from(fileBytes));
-
-    try {
-      return await uploadFileToDrive(
-          fileBytes: fileBytes, fileName: photo.name, mediaStream: mediaStream);
-    } catch (e) {
-      print(
-          "Error uploading file, trying again and requesting new permissions " +
-              e.toString());
-      await signOutGoogle();
-      await signInGoogle(drivePermissionsAttachments: true);
-      return await uploadFileToDrive(
-          fileBytes: fileBytes, fileName: photo.name, mediaStream: mediaStream);
-    }
+    await (await receiptFile(link)).writeAsBytes(fileBytes);
+    return link;
   }, onError: (e) {
     openSnackbar(
       SnackbarMessage(

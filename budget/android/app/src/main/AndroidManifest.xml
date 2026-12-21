@@ -34,6 +34,9 @@
         android:requestLegacyExternalStorage="true"
         android:label="PocketSafe"
         android:icon="@mipmap/ic_launcher">
+        <!-- image_cropper (receipt crop) -->
+        <activity android:name="com.yalantis.ucrop.UCropActivity" android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
         <!-- PocketSafe: Cashew shipped on Flutter's Skia renderer; Flutter 3.50 defaults to Impeller, which the owner
              found laggy on the phone. Keep Skia (Cashew's tested path). -->
         <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />

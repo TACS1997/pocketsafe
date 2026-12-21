@@ -1152,6 +1152,7 @@ List<String> extractLinks(String text) {
 }
 
 String getDomainNameFromURL(String text) {
+  if (text.startsWith("https://pocketsafe.local/r/")) return "ps-receipt".tr(); // PocketSafe: receipt kept on the phone
   RegExp regExp = RegExp(
       r'^(?:https?:\/\/)?(?:[^@\/\n]+@)?(?:www\.)?([^:\/?\n]+)',
       multiLine: true,

@@ -76,6 +76,11 @@ S = {
  "ps-statement-app": ("App", "App"),
  "ps-statement-fix": ("Fix", "Corrigir"),
  "ps-statement-add-all": ("Add all", "Adicionar todos"),
+ "ps-crop": ("Crop", "Recortar"),
+ "ps-receipt": ("Receipt", "Recibo"),
+ "add-attachment-description": ("Kept on your phone, and on your Google Drive when you're signed in",
+                                "Fica no telemóvel e no seu Google Drive quando tem sessão iniciada"),
+ "remove-link-description": ("Note: the copy on your Google Drive is *not* deleted", "Nota: a cópia no seu Google Drive *não* é apagada"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 
