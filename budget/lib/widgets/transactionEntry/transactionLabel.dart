@@ -37,6 +37,7 @@ class TransactionTitleNameLabel extends StatelessWidget {
     return TextFont(
       text: transaction.name,
       fontSize: fontSize,
+      marquee: true, // PocketSafe: long names slide instead of "..."
       maxLines:
           appStateSettings["fadeTransactionNameOverflows"] == false ? null : 1,
       overflow: appStateSettings["fadeTransactionNameOverflows"] == false

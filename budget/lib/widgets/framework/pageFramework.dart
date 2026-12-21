@@ -942,10 +942,8 @@ class PageFrameworkSliverAppBar extends StatelessWidget {
                     AnimatedSizeSwitcher(
                       child: TextFont(
                         key: ValueKey(titleString),
-                        text: getIsFullScreen(context) == false &&
-                                titleString.length > 20
-                            ? titleString.split(" ")[0]
-                            : titleString,
+                        text: titleString, // PocketSafe: full title, slides if long
+                        marquee: true,
                         fontSize: centeredTitleSmallWithDefault
                             ? (enableDoubleColumn(context) ? 19 : 16)
                             : 22,

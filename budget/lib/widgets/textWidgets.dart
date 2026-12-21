@@ -2,6 +2,7 @@ import 'package:budget/colors.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/util/contextMenu.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pocketsafe/autoScrollText.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 
 // Don't use Inter or the offset
@@ -29,6 +30,7 @@ class TextFont extends StatelessWidget {
   final List<TextSpan>? richTextSpan;
   final bool selectableText;
   final double? letterSpacing;
+  final bool marquee; // PocketSafe: slide sideways instead of cutting the text
 
   const TextFont({
     Key? key,
@@ -38,6 +40,7 @@ class TextFont extends StatelessWidget {
     this.textAlign = TextAlign.start,
     this.textColor,
     this.maxLines = null,
+    this.marquee = false,
     this.fixParagraphMargin = false,
     this.shadow = false,
     this.selectableText = false,
@@ -53,6 +56,21 @@ class TextFont extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (marquee)
+      return AutoScroll(
+        child: TextFont(
+          text: text,
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          textColor: textColor,
+          textAlign: textAlign,
+          letterSpacing: letterSpacing,
+          shadow: shadow,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.visible,
+        ),
+      );
     Color finalTextColor = textColor ?? getColor(context, "black");
     if (appStateSettings["increaseTextContrast"] == true) {
       double threshold =
