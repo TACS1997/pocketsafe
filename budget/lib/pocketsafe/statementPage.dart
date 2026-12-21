@@ -117,12 +117,15 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     await load();
     final missing = sorted(check!.rows.where((r) => r.state == RowState.missing).toList());
     int added = 0;
-    // Shops with a known category go straight in; for the others the category is asked.
+    // The full add screen for each one, filled in from the statement. Saved ones leave the list at once;
+    // going back without saving stops here, and the list shows only what's left.
     for (final r in missing) {
-      if (await processAddTransactionFromParams(context, await params(r.row), quiet: true) != null) added++;
+      await processAddTransactionRouteFromParams(context, await params(r.row));
+      await load();
+      if (!mounted || check!.rows.any((x) => identical(x.row, r.row) && x.state == RowState.missing)) break;
+      added++;
     }
-    await load();
-    openSnackbar(SnackbarMessage(
+    if (added > 0) openSnackbar(SnackbarMessage(
       title: "ps-statement-added".tr(namedArgs: {"added": added.toString(), "total": missing.length.toString()}),
       icon: Icons.fact_check_rounded,
     ));
