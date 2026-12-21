@@ -50,6 +50,16 @@ S = {
                           "Desligado: o empréstimo só fica registado aqui e nenhuma conta muda"),
  "ps-loan-still-have": ("How much of it I still have", "Quanto ainda tenho dele"),
  "ps-loan-offset": ("Loan not in the account: {loan}", "Empréstimo fora da conta: {loan}"),
+ # Cashew's pt-PT text was wrong for these
+ "correct-total-balance": ("Correct Total Balance", "Corrigir saldo total"),
+ "default-category-account-amount-balancing": ("Balance Correction", "Correção de saldo"),
+ "update-total-balance": ("Update Total Balance", "Atualizar o saldo total"),
+ "updated-total-balance": ("Updated Total Balance", "Saldo total atualizado"),
+ "transfer-balance": ("Transfer Balance", "Transferir saldo"),
+ "transferred-balance": ("Transferred Balance", "Saldo transferido"),
+ "update-both-transfers-question": ("Update Both Balance Transfers?", "Atualizar as duas partes da transferência?"),
+ "delete-both-transfers-question": ("Delete Both Balance Transfers?", "Eliminar as duas partes da transferência?"),
+ "correct-balance": ("Correct Balance", "Corrigir saldo"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 
