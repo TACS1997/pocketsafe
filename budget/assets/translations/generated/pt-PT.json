@@ -1222,5 +1222,17 @@
   "ps-loan-account": "Alterar o saldo de uma conta",
   "ps-loan-account-desc": "Desligado: o empréstimo só fica registado aqui e nenhuma conta muda",
   "ps-loan-still-have": "Quanto ainda tenho dele",
-  "ps-loan-offset": "Empréstimo fora da conta: {loan}"
+  "ps-loan-offset": "Empréstimo fora da conta: {loan}",
+  "ps-statement-title": "Verificar extrato bancário",
+  "ps-statement-desc": "Escolha o extrato em PDF do banco: corrige valores e datas e encontra o que falta (por agora Novo Banco)",
+  "ps-statement-unknown": "Este PDF ainda não é um extrato que o PocketSafe consiga ler (por agora só Novo Banco)",
+  "ps-statement-summary": "{rows} movimentos no extrato, {ok} já registados corretamente. Nada muda até tocar.",
+  "ps-statement-not-checked": "Atenção: os totais do extrato não batem certo, algumas linhas podem estar mal lidas.",
+  "ps-statement-differs": "Valor ou data diferente",
+  "ps-statement-missing": "Não está na app",
+  "ps-statement-app-only": "Na app mas não no extrato",
+  "ps-statement-bank": "Banco",
+  "ps-statement-app": "App",
+  "ps-statement-fix": "Corrigir",
+  "ps-statement-add-all": "Adicionar todos"
 }

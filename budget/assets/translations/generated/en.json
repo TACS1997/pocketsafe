@@ -1222,5 +1222,17 @@
   "ps-loan-account": "Change an account's balance",
   "ps-loan-account-desc": "Off: the loan is only tracked here and no account changes",
   "ps-loan-still-have": "How much of it I still have",
-  "ps-loan-offset": "Loan not in the account: {loan}"
+  "ps-loan-offset": "Loan not in the account: {loan}",
+  "ps-statement-title": "Check bank statement",
+  "ps-statement-desc": "Pick your bank's PDF statement: fixes amounts and dates and finds what's missing (Novo Banco for now)",
+  "ps-statement-unknown": "This PDF isn't a statement PocketSafe can read yet (Novo Banco only for now)",
+  "ps-statement-summary": "{rows} movements on the statement, {ok} already recorded correctly. Nothing changes until you tap.",
+  "ps-statement-not-checked": "Warning: the statement's totals didn't add up, some lines may be misread.",
+  "ps-statement-differs": "Different amount or date",
+  "ps-statement-missing": "Not in the app",
+  "ps-statement-app-only": "In the app but not on the statement",
+  "ps-statement-bank": "Bank",
+  "ps-statement-app": "App",
+  "ps-statement-fix": "Fix",
+  "ps-statement-add-all": "Add all"
 }

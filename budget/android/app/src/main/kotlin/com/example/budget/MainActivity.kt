@@ -33,6 +33,17 @@ class MainActivity : FlutterFragmentActivity() {
                 "caught" -> result.success(JSONArray(CatchStore.all(this)).toString())
                 "setCaught" -> { val id = call.argument<Number>("id")!!.toLong()
                     CatchStore.setState(this, id, call.argument<String>("state")!!); Notify.cancel(this, id); result.success(null) }
+                "readStatement" -> Thread {
+                    // PDF text extraction is slow: off the UI thread, answer back on it
+                    val out = runCatching {
+                        parseNovoBanco(statementLines(this, java.io.File(call.argument<String>("path")!!)))?.let { st ->
+                            mapOf("bank" to st.bank, "checked" to st.checked, "opening" to st.opening,
+                                "rows" to st.rows.map { mapOf("day" to it.date, "description" to it.description,
+                                    "title" to merchantOf(it.description), "cents" to it.cents) })
+                        }
+                    }
+                    runOnUiThread { out.fold({ result.success(it) }, { result.error("read", it.message, null) }) }
+                }.start()
                 "catchEnabled" -> result.success((Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: "")
                     .split(':').contains(android.content.ComponentName(this, PaymentListener::class.java).flattenToString()))
                 "openCatchSettings" -> { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); result.success(null) }

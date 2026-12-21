@@ -418,7 +418,7 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
 
       await initializeNotificationsPlatform();
 
-      bool isChangelogShown = showChangelog(context);
+      bool isChangelogShown = false; // PocketSafe: Cashew's changelog is not ours; release notes come with the update
       bool isRatingPopupShown = false;
       if (isChangelogShown == false) {
         isRatingPopupShown = openRatingPopupCheck(context);

@@ -64,6 +64,8 @@ flutter {
 }
 
 dependencies {
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") // PocketSafe: reads bank statement PDFs (Apache 2.0)
+    testImplementation("org.apache.pdfbox:pdfbox:2.0.32") // same text extraction, runs on the PC
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("androidx.window:window:1.5.1")
     implementation("androidx.window:window-java:1.5.1")

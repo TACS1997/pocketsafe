@@ -43,6 +43,7 @@ import 'package:budget/widgets/restartApp.dart';
 import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/selectColor.dart';
 import 'package:budget/widgets/bottomNavBar.dart';
+import 'package:budget/pocketsafe/statementPage.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/pages/walletDetailsPage.dart';
 import 'package:budget/struct/initializeBiometrics.dart';
@@ -134,6 +135,22 @@ class MorePages extends StatelessWidget {
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
       child: Column(
         children: [
+          // PocketSafe: check last month's statement against what's recorded
+          if (getPlatform() == PlatformOS.isAndroid)
+            Row(
+              children: [
+                Expanded(
+                  child: SettingsContainer(
+                    title: "ps-statement-title".tr(),
+                    description: "ps-statement-desc".tr(),
+                    icon: Icons.fact_check_rounded,
+                    onTap: () => openStatementCheck(context),
+                    isOutlined: true,
+                    isWideOutlined: true,
+                  ),
+                ),
+              ],
+            ),
           if (hasSideNavigation == false)
             Row(
               children: [
