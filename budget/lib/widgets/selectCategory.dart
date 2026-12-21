@@ -1,3 +1,5 @@
+import 'package:budget/widgets/settingsContainers.dart';
+import 'package:budget/widgets/framework/popupFramework.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -82,9 +84,64 @@ class _SelectCategoryState extends State<SelectCategory> {
   bool updatedInitial = false;
   late ScrollController _scrollController;
 
+  // PocketSafe: subcategory → main category, so a main shows as chosen when one of its subcategories is
+  Map<String, String> subToMain = {};
+
+  /// Categories with subcategories ask what to include: all of it, or some subcategories (tap again to remove).
+  Future pickWithSubcategories(TransactionCategory category) async {
+    final subs = await database.getAllSubCategoriesOfMainCategory(category.categoryPk);
+    if (subs.isEmpty) {
+      setState(() => selectedCategories.contains(category.categoryPk)
+          ? selectedCategories.remove(category.categoryPk)
+          : selectedCategories.add(category.categoryPk));
+      widget.setSelectedCategories!(selectedCategories);
+      return;
+    }
+    Widget option(String pk, String title) => SettingsContainer(
+          title: title,
+          icon: selectedCategories.contains(pk)
+              ? Icons.check_box_rounded
+              : Icons.check_box_outline_blank_rounded,
+          onTap: () => Navigator.pop(context, pk),
+        );
+    final String? pick = await openBottomSheet(
+      context,
+      PopupFramework(
+        title: category.name,
+        child: Column(children: [
+          option(category.categoryPk, "ps-all-of".tr(namedArgs: {"category": category.name})),
+          for (final sub in subs) option(sub.categoryPk, sub.name),
+        ]),
+      ),
+    );
+    if (pick == null) return;
+    setState(() {
+      if (selectedCategories.contains(pick)) {
+        selectedCategories.remove(pick);
+      } else if (pick == category.categoryPk) {
+        selectedCategories.removeWhere((pk) => subs.any((sub) => sub.categoryPk == pk));
+        selectedCategories.add(pick);
+      } else {
+        selectedCategories.remove(category.categoryPk);
+        selectedCategories.add(pick);
+      }
+    });
+    widget.setSelectedCategories!(selectedCategories);
+  }
+
+  bool isChosen(String pk) =>
+      selectedCategories.contains(pk) || selectedCategories.any((s) => subToMain[s] == pk);
+
   @override
   void initState() {
     super.initState();
+    database.getAllCategories().then((all) {
+      if (mounted)
+        setState(() => subToMain = {
+              for (final c in all)
+                if (c.mainCategoryPk != null) c.categoryPk: c.mainCategoryPk!
+            });
+    });
     Future.delayed(Duration(milliseconds: 0), () {
       if (widget.selectedCategory != null && widget.skipIfSet == true) {
         if (widget.popRoute) popRoute(context, widget.selectedCategory);
@@ -197,22 +254,10 @@ class _SelectCategoryState extends State<SelectCategory> {
                             }
                           });
                         } else if (widget.setSelectedCategories != null) {
-                          // print(selectedCategories);
-                          if (selectedCategories
-                              .contains(category.categoryPk)) {
-                            setState(() {
-                              selectedCategories.remove(category.categoryPk);
-                            });
-                            widget.setSelectedCategories!(selectedCategories);
-                          } else {
-                            setState(() {
-                              selectedCategories.add(category.categoryPk);
-                            });
-                            widget.setSelectedCategories!(selectedCategories);
-                          }
+                          pickWithSubcategories(category);
                         }
                       },
-                      outline: selectedCategories.contains(category.categoryPk),
+                      outline: isChosen(category.categoryPk),
                     ),
                   );
                 }),

@@ -1241,5 +1241,6 @@
   "ps-statement-added": "Added {added} of {total} from the statement",
   "ps-sort": "Sort",
   "ps-beneficiary": "Beneficiary",
-  "ps-saved": "Changes saved"
+  "ps-saved": "Changes saved",
+  "ps-all-of": "All of {category}"
 }

@@ -1241,5 +1241,6 @@
   "ps-statement-added": "Adicionados {added} de {total} do extrato",
   "ps-sort": "Ordenar",
   "ps-beneficiary": "Beneficiário",
-  "ps-saved": "Alterações guardadas"
+  "ps-saved": "Alterações guardadas",
+  "ps-all-of": "Todo: {category}"
 }

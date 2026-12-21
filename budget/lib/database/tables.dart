@@ -6218,14 +6218,20 @@ class FinanceDatabase extends _$FinanceDatabase {
       tbl, List<String>? categoryFks, List<String>? categoryFksExclude) {
     if ((categoryFks ?? []).length <= 0) categoryFks = null;
     if ((categoryFksExclude ?? []).length <= 0) categoryFksExclude = null;
+    // PocketSafe: a budget's list can hold subcategories too ("only Restaurants", not all of Dining)
+    Expression<bool> inList(List<String> pks) =>
+        tbl.categoryFk.isIn(pks) | tbl.subCategoryFk.isIn(pks);
+    Expression<bool> notExcluded(List<String> pks) =>
+        tbl.categoryFk.isNotIn(pks) &
+        (tbl.subCategoryFk.isNull() | tbl.subCategoryFk.isNotIn(pks));
     return categoryFks == null && categoryFksExclude == null
         ? tbl.categoryFk.isNotNull()
         : categoryFks != null && categoryFksExclude == null
-            ? tbl.categoryFk.isIn(categoryFks)
+            ? inList(categoryFks)
             : categoryFks == null && categoryFksExclude != null
-                ? tbl.categoryFk.isNotIn(categoryFksExclude)
-                : tbl.categoryFk.isIn(categoryFks ?? []) &
-                    tbl.categoryFk.isNotIn(categoryFksExclude ?? []);
+                ? notExcluded(categoryFksExclude)
+                : inList(categoryFks ?? []) &
+                    notExcluded(categoryFksExclude ?? []);
   }
 
   bool isInCategoryCheck(String categoryFk, List<String>? categoryFks,
@@ -7331,7 +7337,9 @@ class FinanceDatabase extends _$FinanceDatabase {
               cycleSettingsExtension: cycleSettingsExtension,
               forcedDateTimeRange: forcedDateTimeRange,
             ) &
-            evaluateIfNull(transactions.categoryFk.isIn(categoryFks),
+            evaluateIfNull(
+                transactions.categoryFk.isIn(categoryFks) |
+                    transactions.subCategoryFk.isIn(categoryFks),
                 categoryFks.length <= 0 ? null : true, true) &
             onlyShowIfFollowsFilters(transactions,
                 budget: budget,

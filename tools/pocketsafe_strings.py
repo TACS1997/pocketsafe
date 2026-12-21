@@ -86,6 +86,7 @@ S = {
  "ps-sort": ("Sort", "Ordenar"),
  "ps-beneficiary": ("Beneficiary", "Beneficiário"),
  "ps-saved": ("Changes saved", "Alterações guardadas"),
+ "ps-all-of": ("All of {category}", "Todo: {category}"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 
