@@ -16,6 +16,7 @@ import 'package:budget/pages/homePage/homePageUpcomingTransactions.dart';
 import 'package:budget/pages/homePage/homePageAllSpendingSummary.dart';
 import 'package:budget/pages/editHomePage.dart';
 import 'package:budget/pages/settingsPage.dart';
+import 'package:budget/pages/billSplitter.dart';
 import 'package:budget/struct/navBarIconsData.dart';
 import 'package:budget/pages/homePage/homePageCreditDebts.dart';
 import 'package:budget/struct/settings.dart';
@@ -276,6 +277,13 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 ),
                               )
                             : SizedBox.shrink(),
+                        if (appStateSettings["psBillSplitterOnHome"] == true)
+                          IconButton(
+                            padding: EdgeInsetsDirectional.all(15),
+                            tooltip: "bill-splitter".tr(),
+                            onPressed: () => pushRoute(context, BillSplitter()),
+                            icon: Icon(Icons.call_split_rounded),
+                          ),
                         // PocketSafe: Settings lives here; the "More" tab only lists pages
                         if (!getIsFullScreen(context))
                           IconButton(

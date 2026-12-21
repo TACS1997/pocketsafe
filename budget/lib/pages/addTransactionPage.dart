@@ -2620,7 +2620,9 @@ class _SelectTitleState extends State<SelectTitle> {
                       TransactionAssociatedTitleWithCategory?
                           selectedTitleLocal =
                           (await database.getSimilarAssociatedTitles(
-                                  title: text, limit: 1))
+                                  title: text,
+                                  limit: 1,
+                                  tryToCompleteSearch: true)) // PocketSafe: "CONTINENTE MODELO" finds "Continente"
                               .firstOrNull;
 
                       if (selectedTitleLocal != null) {

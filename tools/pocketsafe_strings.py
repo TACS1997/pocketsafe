@@ -41,6 +41,15 @@ S = {
  "ps-bottom-bar": ("Bottom bar button", "Botão da barra inferior"),
  "ps-bottom-bar-desc": ("Page shown instead of Budgets (you can also long-press a bottom-bar button)",
                         "Página mostrada em vez de Orçamentos (também pode manter premido um botão da barra inferior)"),
+ "ps-cat-health": ("Health", "Saúde"),
+ "ps-cat-pets": ("Pets", "Animais"),
+ "ps-the-rest": ("The rest", "O resto"),
+ "ps-bill-splitter-home": ("Bill splitter button on Home", "Botão de partilha de despesas no Início"),
+ "ps-loan-account": ("Change an account's balance", "Alterar o saldo de uma conta"),
+ "ps-loan-account-desc": ("Off: the loan is only tracked here and no account changes",
+                          "Desligado: o empréstimo só fica registado aqui e nenhuma conta muda"),
+ "ps-loan-still-have": ("How much of it I still have", "Quanto ainda tenho dele"),
+ "ps-loan-offset": ("Loan not in the account: {loan}", "Empréstimo fora da conta: {loan}"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

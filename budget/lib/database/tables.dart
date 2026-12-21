@@ -4344,10 +4344,11 @@ class FinanceDatabase extends _$FinanceDatabase {
           ..where((c) => ((mainCategoryPks == null
                   ? onlyShowMainCategoryListing(c)
                   : c.mainCategoryPk.isIn(mainCategoryPks)) &
+              // PocketSafe: Balance correction ("0") can be picked for income and expenses
               (selectedIncome == true
-                  ? c.income.equals(true) & c.categoryPk.equals("0").not()
+                  ? (c.income.equals(true) | c.categoryPk.equals("0"))
                   : selectedIncome == false
-                      ? c.income.equals(false) & c.categoryPk.equals("0").not()
+                      ? (c.income.equals(false) | c.categoryPk.equals("0"))
                       : Constant(true)) &
               (searchFor == null
                   ? Constant(true)

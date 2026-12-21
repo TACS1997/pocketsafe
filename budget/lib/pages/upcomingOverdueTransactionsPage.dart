@@ -72,13 +72,17 @@ class UpcomingOverdueTransactionsState
       child: PageFramework(
         key: pageState,
         resizeToAvoidBottomInset: true,
+        // PocketSafe: also on Upcoming (dated tomorrow) and Overdue (dated yesterday, still unpaid)
         floatingActionButton: AnimateFABDelayed(
-          enabled: overdueTransactions == null,
+          enabled: true,
           fab: AnimateFABDelayed(
             fab: AddFAB(
               tooltip: "add-upcoming".tr(),
               openPage: AddTransactionPage(
                 selectedType: TransactionSpecialType.upcoming,
+                selectedDate: overdueTransactions == null
+                    ? null
+                    : DateTime.now().add(Duration(days: overdueTransactions! ? -1 : 1)),
                 routesToPopAfterDelete: RoutesToPopAfterDelete.None,
               ),
             ),

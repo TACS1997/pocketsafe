@@ -21,6 +21,7 @@ import 'package:budget/widgets/outlinedButtonStacked.dart';
 import 'package:budget/widgets/saveBottomButton.dart';
 import 'package:budget/widgets/selectCategory.dart';
 import 'package:budget/widgets/selectCategoryImage.dart';
+import 'package:budget/pocketsafe/iconSearch.dart';
 import 'package:budget/widgets/selectColor.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/tappable.dart';
@@ -85,6 +86,8 @@ class _AddCategoryPageState extends State<AddCategoryPage>
     determineBottomButton();
     return;
   }
+
+  bool iconWasSuggested = false;
 
   void setSelectedImage(String? image) {
     setState(() {
@@ -519,7 +522,10 @@ class _AddCategoryPageState extends State<AddCategoryPage>
                           PopupFramework(
                             title: "select-icon".tr(),
                             child: SelectCategoryImage(
-                              setSelectedImage: setSelectedImage,
+                              setSelectedImage: (String? image) {
+                                iconWasSuggested = false; // picked by hand
+                                setSelectedImage(image);
+                              },
                               setSelectedEmoji: setSelectedEmoji,
                               selectedImage: "assets/categories/" +
                                   selectedImage.toString(),
@@ -561,6 +567,15 @@ class _AddCategoryPageState extends State<AddCategoryPage>
                                   onChanged: (text) {
                                     setSelectedTitle(text,
                                         userAttemptedToChangeTitlePassed: true);
+                                    // PocketSafe: suggest an icon from the name until one is picked by hand
+                                    if (widget.category == null &&
+                                        (selectedImage == "image.png" || iconWasSuggested)) {
+                                      final found = searchIcons(text).firstOrNull;
+                                      if (found != null) {
+                                        setSelectedImage(found.icon);
+                                        iconWasSuggested = true;
+                                      }
+                                    }
                                   },
                                   padding: EdgeInsetsDirectional.zero,
                                   fontSize: getIsFullScreen(context) ? 34 : 27,

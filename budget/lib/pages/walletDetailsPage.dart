@@ -1256,6 +1256,17 @@ class WalletDetailsPageState extends State<WalletDetailsPage>
                 SizedBox(width: 20),
               ]
             : [
+                // PocketSafe: balance correction as a visible button, not only in the ⋮ menu
+                if (widget.wallet != null)
+                  IconButton(
+                    tooltip: "correct-total-balance".tr(),
+                    icon: Icon(Icons.library_add_rounded),
+                    onPressed: () => openBottomSheet(
+                      context,
+                      fullSnap: true,
+                      CorrectBalancePopup(wallet: widget.wallet!),
+                    ),
+                  ),
                 if (widget.wallet != null)
                   CustomPopupMenuButton(
                     showButtons: enableDoubleColumn(context),

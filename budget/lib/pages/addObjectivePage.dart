@@ -1,3 +1,4 @@
+import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addCategoryPage.dart';
@@ -24,6 +25,7 @@ import 'package:budget/widgets/framework/popupFramework.dart';
 import 'package:budget/widgets/openSnackbar.dart';
 import 'package:budget/widgets/saveBottomButton.dart';
 import 'package:budget/widgets/selectAmount.dart';
+import 'package:budget/pages/addWalletPage.dart';
 import 'package:budget/widgets/selectCategory.dart';
 import 'package:budget/widgets/selectCategoryImage.dart';
 import 'package:budget/widgets/selectColor.dart';
@@ -78,6 +80,9 @@ class _AddObjectivePageState extends State<AddObjectivePage>
   bool selectedPin = true;
   String selectedWalletPk = appStateSettings["selectedWalletPk"];
   bool isDifferenceOnlyLoan = false;
+  // PocketSafe: a new loan leaves accounts alone unless asked; if borrowed, only what's still left goes in
+  bool psLoanTouchesAccount = false;
+  double? psLoanStillHave; // null = all of it
 
   FocusNode _titleFocusNode = FocusNode();
   late TabController _incomeTabController =
@@ -263,6 +268,22 @@ class _AddObjectivePageState extends State<AddObjectivePage>
             objectiveLoanFk: objectiveJustAdded.objectivePk,
           ),
         );
+        // Cancel out what isn't (or is no longer) in the account. Category "0" = balance correction,
+        // which Cashew keeps out of spending; not linked to the loan, so the loan total is unchanged.
+        final double initial = selectedAmount.abs() * (!selectedIncome ? 1 : -1);
+        final double keep = !psLoanTouchesAccount
+            ? 0
+            : selectedIncome
+                ? initial
+                : (psLoanStillHave ?? selectedAmount).abs().clamp(0, selectedAmount.abs()).toDouble();
+        final double offset = keep - initial;
+        if (offset != 0) {
+          final TransactionWallet? wallet = Provider.of<AllWallets>(context, listen: false)
+              .indexedByPk[selectedWalletPk];
+          if (wallet != null)
+            await createCorrectionTransaction(offset, wallet,
+                title: "ps-loan-offset".tr(namedArgs: {"loan": selectedTitle ?? ""}));
+        }
       }
     }
     savingHapticFeedback();
@@ -501,6 +522,45 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                     ),
         ),
         slivers: [
+          if (objectiveType == ObjectiveType.loan &&
+              widget.objective == null &&
+              isDifferenceOnlyLoan == false)
+            SliverToBoxAdapter(
+              child: Column(children: [
+                SettingsContainerSwitch(
+                  title: "ps-loan-account".tr(),
+                  description: "ps-loan-account-desc".tr(),
+                  icon: Icons.account_balance_wallet_rounded,
+                  initialValue: psLoanTouchesAccount,
+                  onSwitched: (value) =>
+                      setState(() => psLoanTouchesAccount = value),
+                ),
+                if (psLoanTouchesAccount && selectedIncome == false)
+                  SettingsContainer(
+                    title: "ps-loan-still-have".tr(),
+                    description: convertToMoney(
+                        Provider.of<AllWallets>(context),
+                        psLoanStillHave ?? selectedAmount),
+                    icon: Icons.savings_rounded,
+                    onTap: () => openBottomSheet(
+                      context,
+                      PopupFramework(
+                        title: "ps-loan-still-have".tr(),
+                        child: SelectAmount(
+                          amountPassed:
+                              (psLoanStillHave ?? selectedAmount).toString(),
+                          allowZero: true,
+                          onlyShowCurrencyIcon: true,
+                          setSelectedAmount: (amount, _) =>
+                              setState(() => psLoanStillHave = amount.abs()),
+                          next: () => popRoute(context),
+                          nextLabel: "set-amount".tr(),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsetsDirectional.symmetric(horizontal: 13),

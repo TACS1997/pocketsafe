@@ -149,6 +149,7 @@ class App extends StatelessWidget {
           updateGlobalAppLifecycleState: true,
           onAppResume: () async {
             await setHighRefreshRate();
+            applyPocketSafeDefaults(); // PocketSafe: finishes first-run seeding once setup is done
             syncCaught(); // PocketSafe: purchases confirmed from notifications while the app was closed
           },
           child: InitializeBiometrics(

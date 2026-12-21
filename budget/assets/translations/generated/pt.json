@@ -1214,5 +1214,13 @@
   "ps-check-updates": "Procurar atualizações",
   "ps-based-on-cashew": "Baseado no Cashew de James Kokoska (GPL-3.0)",
   "ps-bottom-bar": "Botão da barra inferior",
-  "ps-bottom-bar-desc": "Página mostrada em vez de Orçamentos (também pode manter premido um botão da barra inferior)"
+  "ps-bottom-bar-desc": "Página mostrada em vez de Orçamentos (também pode manter premido um botão da barra inferior)",
+  "ps-cat-health": "Saúde",
+  "ps-cat-pets": "Animais",
+  "ps-the-rest": "O resto",
+  "ps-bill-splitter-home": "Botão de partilha de despesas no Início",
+  "ps-loan-account": "Alterar o saldo de uma conta",
+  "ps-loan-account-desc": "Desligado: o empréstimo só fica registado aqui e nenhuma conta muda",
+  "ps-loan-still-have": "Quanto ainda tenho dele",
+  "ps-loan-offset": "Empréstimo fora da conta: {loan}"
 }

@@ -469,6 +469,13 @@ class SettingsPageContent extends StatelessWidget {
             );
           },
         ),
+        SettingsContainerSwitch(
+          title: "ps-bill-splitter-home".tr(),
+          icon: Icons.call_split_rounded,
+          initialValue: appStateSettings["psBillSplitterOnHome"] == true,
+          onSwitched: (value) => updateSettings("psBillSplitterOnHome", value,
+              updateGlobalState: true),
+        ),
         SettingsContainer(
           title: "ps-bottom-bar".tr(),
           description: "ps-bottom-bar-desc".tr(),

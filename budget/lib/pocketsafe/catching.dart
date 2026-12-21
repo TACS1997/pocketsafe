@@ -3,6 +3,7 @@
 import 'package:budget/main.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/pocketsafe/shopCategories.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:budget/widgets/util/appLinks.dart';
 import 'package:budget/pocketsafe/native.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/material.dart';
 bool _syncing = false;
 
 /** PocketSafe defaults that also apply to phones that already have saved settings (once each). */
+bool _seeding = false;
 void applyPocketSafeDefaults() {
   if (appStateSettings["psDefaults1"] != true) {
     updateSettings("forceSmallHeader", true, updateGlobalState: true);
@@ -20,6 +22,12 @@ void applyPocketSafeDefaults() {
     updateSettings("showFAQAndHelpLink", false, updateGlobalState: false);
     updateSettings("showBillSplitterShortcut", true, updateGlobalState: false);
     updateSettings("psDefaults2", true, updateGlobalState: false);
+  }
+  if (appStateSettings["psDefaults3"] != true && !_seeding) {
+    _seeding = true;
+    seedShopCategories().then((done) {
+      if (done) updateSettings("psDefaults3", true, updateGlobalState: false);
+    }).catchError((e) => print("PocketSafe seeding: $e")).whenComplete(() => _seeding = false);
   }
 }
 
@@ -33,7 +41,7 @@ void initPocketSafeCatching() {
 
 /** Params for Cashew's app-link "add transaction" code, with the category you used last time for this shop. */
 Future<Map<String, String?>> caughtParams(Caught c) async {
-  final similar = await database.getSimilarAssociatedTitles(title: c.merchant, limit: 1);
+  final similar = await database.getSimilarAssociatedTitles(title: c.merchant, limit: 1, tryToCompleteSearch: true);
   return {
     "title": c.merchant,
     "amount": (c.cents / 100).toString(),

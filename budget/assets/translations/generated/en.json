@@ -1214,5 +1214,13 @@
   "ps-check-updates": "Check for updates",
   "ps-based-on-cashew": "Based on Cashew by James Kokoska (GPL-3.0)",
   "ps-bottom-bar": "Bottom bar button",
-  "ps-bottom-bar-desc": "Page shown instead of Budgets (you can also long-press a bottom-bar button)"
+  "ps-bottom-bar-desc": "Page shown instead of Budgets (you can also long-press a bottom-bar button)",
+  "ps-cat-health": "Health",
+  "ps-cat-pets": "Pets",
+  "ps-the-rest": "The rest",
+  "ps-bill-splitter-home": "Bill splitter button on Home",
+  "ps-loan-account": "Change an account's balance",
+  "ps-loan-account-desc": "Off: the loan is only tracked here and no account changes",
+  "ps-loan-still-have": "How much of it I still have",
+  "ps-loan-offset": "Loan not in the account: {loan}"
 }

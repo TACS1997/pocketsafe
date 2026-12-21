@@ -1,3 +1,4 @@
+import 'package:budget/widgets/button.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addBudgetPage.dart';
@@ -596,7 +597,19 @@ void enterCategoryLimitPopup(
       ),
       underTitleSpace: false,
       child: isAbsoluteSpendingLimit == false
-          ? SelectAmountValue(
+          ? Column(children: [
+              // PocketSafe: give this category whatever percentage is still unassigned
+              Builder(
+                builder: (context) => Button(
+                  label: "ps-the-rest".tr(),
+                  onTap: () async {
+                    amount = await percentLeftInBudget(budgetPk, category.categoryPk);
+                    popRoute(context);
+                  },
+                ),
+              ),
+              SizedBox(height: 10),
+              SelectAmountValue(
               setSelectedAmount: (selectedAmountPassed, _) async {
                 if (selectedAmountPassed > 1000) {
                   selectedAmountPassed = 1000;
@@ -612,7 +625,8 @@ void enterCategoryLimitPopup(
               nextLabel: "set-limit".tr(),
               allowZero: true,
               suffix: "%",
-            )
+            ),
+            ])
           : SelectAmount(
               amountPassed: amount.toString(),
               allowZero: true,
@@ -669,4 +683,17 @@ void enterCategoryLimitPopup(
       ),
     );
   }
+}
+
+
+/// 100% minus the percentages already given to the other main categories of this budget (never below 0).
+Future<double> percentLeftInBudget(String budgetPk, String categoryPk) async {
+  final Set<String> subcategories = (await database.getAllCategories())
+      .where((c) => c.mainCategoryPk != null)
+      .map((c) => c.categoryPk)
+      .toSet();
+  final double others = (await database.getAllCategorySpendingLimitsInBudget(budgetPk))
+      .where((l) => l.categoryFk != categoryPk && !subcategories.contains(l.categoryFk))
+      .fold(0.0, (sum, l) => sum + l.amount);
+  return (100 - others).clamp(0, 100).toDouble();
 }

@@ -7,6 +7,7 @@ import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/ratingPopup.dart';
 import 'package:budget/widgets/tappable.dart';
 import 'package:budget/struct/iconObjects.dart';
+import 'package:budget/pocketsafe/iconSearch.dart';
 import 'package:budget/widgets/textInput.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -96,13 +97,13 @@ class _SelectCategoryImageState extends State<SelectCategoryImage> {
       padding: const EdgeInsetsDirectional.only(bottom: 8.0),
       child: Column(
         children: [
-          context.locale.toString() != "en"
+          false // PocketSafe: search works in Portuguese too
               ? UseEmoji(onTap: () {
                   popRoute(context);
                   openEmojiSelectorPopup();
                 })
               : SizedBox.shrink(),
-          context.locale.toString() == "en"
+          true
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -158,19 +159,7 @@ class _SelectCategoryImageState extends State<SelectCategoryImage> {
             child: Wrap(
               alignment: WrapAlignment.center,
               children: iconObjects.map((IconForCategory image) {
-                bool show = false;
-                if (searchTerm != "") {
-                  for (int i = 0; i < image.tags.length; i++) {
-                    if (image.tags[i]
-                        .toLowerCase()
-                        .contains(searchTerm.toLowerCase())) {
-                      show = true;
-                      break;
-                    }
-                  }
-                } else {
-                  show = true;
-                }
+                bool show = searchTerm == "" || searchIcons(searchTerm).contains(image);
                 if (show)
                   return ImageIcon(
                     sizePadding: 8,
