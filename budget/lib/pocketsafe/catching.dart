@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/sharing.dart';
 import 'package:budget/pocketsafe/splitLoans.dart';
 import 'package:budget/struct/iconObjects.dart';
 import 'package:flutter/scheduler.dart';
@@ -67,6 +68,7 @@ void initPocketSafeCatching() {
   watchLowBalances();
   watchDebtLoans();
   migrateOldSplits();
+  startSharingSync();
   precacheCategoryIcons();
   pocketSafeChannel.setMethodCallHandler((call) async {
     if (call.method == "caughtChanged") syncCaught();

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/catchingPage.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart' hide AppSettings;
@@ -397,6 +398,11 @@ class SettingsPageContent extends StatelessWidget {
           openPage: AboutPage(),
           title: "about-app".tr(namedArgs: {"app": globalAppName}),
           icon: navBarIconsData["about"]!.iconData,
+        ),
+        SettingsContainerOpenPage(
+          openPage: SharingPage(),
+          title: "ps-share-title".tr(),
+          icon: Icons.people_alt_rounded,
         ),
         SettingsContainer(
           onTap: () => openBottomSheet(context, RatingPopup(), fullSnap: true),

@@ -7,6 +7,7 @@ import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/firebaseAuthGlobal.dart';
 import 'package:budget/pocketsafe/debts.dart';
 import 'package:budget/pocketsafe/splitLoans.dart';
+import 'package:budget/pocketsafe/sharing.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/shareBudget.dart';
 import 'package:budget/struct/syncClient.dart';
@@ -3434,6 +3435,8 @@ class FinanceDatabase extends _$FinanceDatabase {
   }) async {
     if (updateSharedEntry == true && appStateSettings["sharedBudgets"] == false)
       updateSharedEntry = false;
+    // PocketSafe: transactions of a shared account get an item id (and are uploaded after saving)
+    transaction = psTagSharedTransaction(transaction);
     // PocketSafe: a friend paying back a split goes back into its category like a refund (income false, amount
     // positive: money in, Dining ends at your share), not as income.
     // shortcut: every line with a category on a split loan is treated as a repayment; lending more goes through a new split.
@@ -3595,8 +3598,10 @@ class FinanceDatabase extends _$FinanceDatabase {
       companionToInsert = companionToInsert.copyWith(methodAdded: Value(null));
     }
 
-    return into(transactions)
+    final int rowId = await into(transactions)
         .insert((companionToInsert), mode: InsertMode.insertOrReplace);
+    psAfterTransactionSaved(transaction); // PocketSafe: shared accounts
+    return rowId;
   }
 
   // ************************************************************
@@ -4887,6 +4892,7 @@ class FinanceDatabase extends _$FinanceDatabase {
   //delete transaction given key
   Future deleteTransaction(String transactionPk,
       {bool updateSharedEntry = true}) async {
+    await psBeforeTransactionsDeleted([transactionPk]); // PocketSafe: shared accounts
     if (updateSharedEntry == true && appStateSettings["sharedBudgets"] == false)
       updateSharedEntry = false;
     // Send the delete log to the server
@@ -4908,6 +4914,7 @@ class FinanceDatabase extends _$FinanceDatabase {
 
   Future deleteTransactions(List<String> transactionPks,
       {bool updateSharedEntry = true}) async {
+    await psBeforeTransactionsDeleted(transactionPks); // PocketSafe: shared accounts
     if (updateSharedEntry == true && appStateSettings["sharedBudgets"] == false)
       updateSharedEntry = false;
     // Send the delete log to the server

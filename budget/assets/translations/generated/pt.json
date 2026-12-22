@@ -1311,5 +1311,20 @@
   "ps-card-colour": "Cor do cartão",
   "ps-card-colour-default": "Predefinida",
   "ps-negative-red": "Valores negativos a vermelho",
-  "ps-negative-red-desc": "Saldos, totais, orçamentos ultrapassados e empréstimos/objetivos abaixo de zero"
+  "ps-negative-red-desc": "Saldos, totais, orçamentos ultrapassados e empréstimos/objetivos abaixo de zero",
+  "ps-share-title": "Partilha",
+  "ps-share-intro": "Partilhe uma conta com alguém (ex.: o seu par): o que qualquer um adicionar, alterar ou apagar nela aparece nos dois telemóveis. Ambos precisam do PocketSafe e de uma conta Google.",
+  "ps-share-signed-in": "Sessão iniciada como {email}",
+  "ps-share-account": "Partilhar uma conta",
+  "ps-share-which": "Que conta?",
+  "ps-share-email": "O Gmail da outra pessoa",
+  "ps-share-done": "Partilhada. A outra pessoa vê-a em Definições → Partilha.",
+  "ps-share-failed": "Não foi possível partilhar: confirme a internet e a sessão Google",
+  "ps-share-invited-by": "Partilhada consigo por {email}",
+  "ps-share-accept": "Aceitar",
+  "ps-share-accepted": "Adicionada às suas contas",
+  "ps-share-invite": "Convidar outra pessoa",
+  "ps-share-leave": "Deixar de partilhar",
+  "ps-share-left": "Partilha terminada (a conta fica neste telemóvel)",
+  "ps-share-not-signed": "Ainda sem sessão Google: toque em Partilhar uma conta para iniciar sessão."
 }

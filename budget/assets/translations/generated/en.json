@@ -1311,5 +1311,20 @@
   "ps-card-colour": "Card colour",
   "ps-card-colour-default": "Default",
   "ps-negative-red": "Negative amounts in red",
-  "ps-negative-red-desc": "Balances, totals, budgets gone over and loans/goals below zero"
+  "ps-negative-red-desc": "Balances, totals, budgets gone over and loans/goals below zero",
+  "ps-share-title": "Sharing",
+  "ps-share-intro": "Share an account with someone (e.g. your partner): what either of you adds, edits or deletes in it appears on both phones. Both need PocketSafe and a Google account.",
+  "ps-share-signed-in": "Signed in as {email}",
+  "ps-share-account": "Share an account",
+  "ps-share-which": "Which account?",
+  "ps-share-email": "Their Gmail address",
+  "ps-share-done": "Shared. They'll see it in Settings → Sharing.",
+  "ps-share-failed": "Couldn't share: check you're online and signed in with Google",
+  "ps-share-invited-by": "Shared with you by {email}",
+  "ps-share-accept": "Accept",
+  "ps-share-accepted": "Added to your accounts",
+  "ps-share-invite": "Invite someone else",
+  "ps-share-leave": "Stop sharing",
+  "ps-share-left": "Stopped sharing (the account stays on this phone)",
+  "ps-share-not-signed": "Not signed in with Google yet: tap Share an account to sign in."
 }
