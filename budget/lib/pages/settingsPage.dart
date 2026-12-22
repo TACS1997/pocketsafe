@@ -44,6 +44,7 @@ import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/selectColor.dart';
 import 'package:budget/widgets/bottomNavBar.dart';
 import 'package:budget/pocketsafe/statementPage.dart';
+import 'package:budget/pocketsafe/splitPage.dart';
 import 'package:budget/pocketsafe/shopCategories.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/pages/walletDetailsPage.dart';
@@ -144,6 +145,21 @@ class MorePages extends StatelessWidget {
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
       child: Column(
         children: [
+          // PocketSafe: friends & splits (Splitwise-like)
+          Row(
+            children: [
+              Expanded(
+                child: SettingsContainer(
+                  title: "ps-split-title".tr(),
+                  description: "ps-split-desc".tr(),
+                  icon: Icons.groups_rounded,
+                  onTap: () => pushRoute(context, SplitHomePage()),
+                  isOutlined: true,
+                  isWideOutlined: true,
+                ),
+              ),
+            ],
+          ),
           // PocketSafe: check last month's statement against what's recorded
           if (getPlatform() == PlatformOS.isAndroid)
             Row(

@@ -17,6 +17,7 @@ import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/upcomingTransactionsFunctions.dart';
 import 'package:budget/struct/uploadAttachment.dart';
 import 'package:budget/pocketsafe/receipts.dart';
+import 'package:budget/pocketsafe/splitPage.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:flutter/scheduler.dart';
@@ -2082,6 +2083,25 @@ class _AddTransactionPageState extends State<AddTransactionPage>
           }
         },
         actions: [
+          // PocketSafe: split this expense with friends instead of adding it alone
+          if (widget.transaction == null)
+            IconButton(
+              padding: EdgeInsetsDirectional.all(15),
+              tooltip: "ps-split-this".tr(),
+              icon: Icon(Icons.call_split_rounded),
+              onPressed: () async {
+                final saved = await pushRoute(
+                  context,
+                  SplitEntryPage(
+                    title: selectedTitle,
+                    amount: selectedAmount,
+                    categoryPk: selectedCategory?.categoryPk,
+                    walletPk: selectedWalletPk,
+                  ),
+                );
+                if (saved == true) popRoute(context);
+              },
+            ),
           widget.transaction != null
               ? IconButton(
                   padding: EdgeInsetsDirectional.all(15),
