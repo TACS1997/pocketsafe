@@ -25,6 +25,12 @@ class CatcherTest {
         assertEquals(Catch(-2500, "MB WAY"), catchPayment("x", "MB WAY", "O valor de 25,00€ já está disponível na conta de destino"))
     }
 
+    /** Owner's notifications, 2026-12-22. */
+    @Test fun novoBancoCardMovementAndTransferIn() {
+        assertEquals(Catch(-101, "novobanco"), catchPayment("pt.novobanco.nbsmarter", "novobanco", "Movimento de 1,01 EUR no Cartão 4261 50** **** 9772 em 2026-12-22 08:46."))
+        assertEquals(Catch(2852, "MB WAY"), catchPayment(MBWAY, "MB WAY", "Recebeu uma transferência de 28.52€"))
+    }
+
     @Test fun notPayments() {
         assertNull(catchPayment("x.shop", "Promo", "Ganhe 10€ de desconto na próxima compra"))
         assertNull(catchPayment("x.bank", "Login", "Código de verificação 123456"))

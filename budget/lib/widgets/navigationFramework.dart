@@ -239,7 +239,20 @@ class HandleWillPopScope extends StatelessWidget {
         // Allow the back button to exit the app when on home
         if (notEmpty <= 0) {
           if (pageNavigationFrameworkKey.currentState?.currentPage == 0) {
-            return true;
+            // PocketSafe: ask before the back button closes the app
+            final BuildContext? c = navigatorKey.currentContext;
+            if (c == null) return true;
+            return await showDialog<bool>(
+                  context: c,
+                  builder: (d) => AlertDialog(
+                    title: Text("ps-exit-question".tr()),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(d, false), child: Text("cancel".tr())),
+                      FilledButton.tonal(onPressed: () => Navigator.pop(d, true), child: Text("ps-exit".tr())),
+                    ],
+                  ),
+                ) ==
+                true;
           } else {
             // Allow back button deselect a selected category first on All Spending page
             if (pageNavigationFrameworkKey.currentState?.currentPage == 7 &&

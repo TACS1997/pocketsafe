@@ -172,8 +172,9 @@ class _AddCategoryPageState extends State<AddCategoryPage>
         ),
       );
     }
-    // PocketSafe: saving changes said nothing before, so it looked like the button didn't work
-    if (widget.category != null)
+    // PocketSafe: every save says so (it used to be silent except for one subcategory path)
+    if (!(canSelectIfSubCategoryOrMainCategory() &&
+        mainCategoryPkForSubcategoryWhenCreating != null))
       openSnackbar(SnackbarMessage(
         title: "ps-saved".tr(),
         description: selectedTitle ?? widget.category!.name,

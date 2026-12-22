@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:budget/pocketsafe/statementCsv.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pocketsafe/catchingPage.dart';
 import 'package:budget/pocketsafe/native.dart';
@@ -22,9 +25,26 @@ import 'package:intl/intl.dart' as intl;
 
 /// Picks a bank statement PDF, reads it on the phone and opens the check page. Nothing is changed without a tap.
 Future openStatementCheck(BuildContext context) async {
-  final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ["pdf"]);
+  final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ["pdf", "csv"]);
   final String? path = picked?.files.single.path;
   if (path == null) return;
+  if (path.toLowerCase().endsWith(".csv")) {
+    // Bank CSV exports: UTF-8, or Windows-1252 from older bank sites
+    final bytes = await File(path).readAsBytes();
+    String text;
+    try {
+      text = utf8.decode(bytes);
+    } catch (e) {
+      text = latin1.decode(bytes);
+    }
+    final rows = parseStatementCsv(text);
+    if (rows == null || rows.isEmpty) {
+      openSnackbar(SnackbarMessage(title: "ps-statement-unknown".tr(), icon: Icons.error_outline_rounded));
+      return;
+    }
+    await pushRoute(context, StatementCheckPage(rows: rows, addsUp: true));
+    return;
+  }
   Map? read;
   try {
     read = await pocketSafeChannel.invokeMethod("readStatement", {"path": path});

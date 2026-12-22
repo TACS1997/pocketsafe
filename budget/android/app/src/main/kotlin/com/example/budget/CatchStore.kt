@@ -25,8 +25,17 @@ object CatchStore {
 
     @Synchronized fun add(ctx: Context, pkg: String, text: String, c: Catch?, time: Long): Long? {
         val list = all(ctx)
-        // Apps often post the same payment twice within a minute or two.
-        if (c != null && list.any { it.optLong("cents") == c.cents && it.optString("merchant") == c.merchant && time - it.optLong("time") < 120_000 }) return null
+        // The same payment often comes twice: from one app, or from MB WAY and the bank at once. Ask once;
+        // the bank's version wins over MB WAY's (it names the account), replacing the question already shown.
+        val dup = if (c == null) null else list.firstOrNull { it.optLong("cents") == c.cents && kotlin.math.abs(time - it.optLong("time")) < 180_000 }
+        if (dup != null) {
+            if (dup.optString("pkg") == MBWAY && pkg != MBWAY && dup.optString("state") == "new") {
+                dup.put("pkg", pkg).put("text", text).put("merchant", c!!.merchant)
+                save(ctx, list)
+                return dup.optLong("id")
+            }
+            return null
+        }
         val id = (list.maxOfOrNull { it.optLong("id") } ?: 0) + 1
         list += JSONObject().put("id", id).put("pkg", pkg).put("text", text).put("cents", c?.cents ?: 0)
             .put("merchant", c?.merchant ?: "").put("time", time).put("state", if (c == null) "unknown" else "new")

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:budget/struct/settings.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/pages/addWalletPage.dart';
 import 'package:budget/database/tables.dart';
@@ -79,4 +82,35 @@ Future<bool> seedShopCategories() async {
     }
   }
   return true;
+}
+
+/// Default category names (Cashew's and PocketSafe's), by translation key.
+const List<String> _defaultCategoryKeys = [
+  "default-category-dining", "default-category-groceries", "default-category-shopping", "default-category-transit",
+  "default-category-entertainment", "default-category-bills-fees", "default-category-gifts", "default-category-beauty",
+  "default-category-work", "default-category-travel", "default-category-income", "default-category-account-amount-balancing",
+  "ps-cat-health", "ps-cat-pets",
+];
+
+/// Categories still called by a default name in another language ("Groceries" in Portuguese) get the name in the
+/// app's language. Names the user typed are left alone. Off with the "translate category names" setting.
+Future translateDefaultCategoryNames() async {
+  if (appStateSettings["psTranslateCategories"] == false) return;
+  final Map<String, Set<String>> known = {for (final k in _defaultCategoryKeys) k: {}};
+  for (final lang in ["en", "pt-PT"]) {
+    final Map data = jsonDecode(await rootBundle.loadString("assets/translations/generated/$lang.json"));
+    for (final k in _defaultCategoryKeys) {
+      if (data[k] is String) known[k]!.add((data[k] as String).trim().toLowerCase());
+    }
+  }
+  for (final c in await database.getAllCategories()) {
+    final String name = c.name.trim().toLowerCase();
+    for (final k in _defaultCategoryKeys) {
+      final String wanted = k.tr();
+      if (known[k]!.contains(name) && wanted.trim().toLowerCase() != name && wanted != k) {
+        await database.createOrUpdateCategory(c.copyWith(name: wanted), updateSharedEntry: false);
+        break;
+      }
+    }
+  }
 }

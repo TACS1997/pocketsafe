@@ -17,6 +17,7 @@ import 'package:budget/pages/homePage/homePageAllSpendingSummary.dart';
 import 'package:budget/pages/editHomePage.dart';
 import 'package:budget/pages/settingsPage.dart';
 import 'package:budget/pages/billSplitter.dart';
+import 'package:budget/main.dart' show pageNavigationFrameworkKey;
 import 'package:budget/struct/navBarIconsData.dart';
 import 'package:budget/pages/homePage/homePageCreditDebts.dart';
 import 'package:budget/struct/settings.dart';
@@ -53,6 +54,11 @@ class HomePage extends StatefulWidget {
 }
 
 class HomePageState extends State<HomePage> with TickerProviderStateMixin {
+  // PocketSafe: sideways swipe → next page (only where nothing else scrolled sideways)
+  Offset? swipeStart;
+  DateTime? swipeStartTime;
+  bool swipeScrolledSideways = false;
+
   void refreshState() {
     setState(() {});
   }
@@ -246,7 +252,25 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
       }
     }
 
-    return SwipeToSelectTransactions(
+    // PocketSafe: a sideways swipe where nothing else scrolls moves to the next bottom-bar page
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.metrics.axis == Axis.horizontal) swipeScrolledSideways = true;
+        return false;
+      },
+      child: Listener(
+      onPointerDown: (e) {
+        swipeStart = e.position;
+        swipeStartTime = DateTime.now();
+        swipeScrolledSideways = false;
+      },
+      onPointerUp: (e) {
+        final Offset d = e.position - (swipeStart ?? e.position);
+        final int ms = DateTime.now().difference(swipeStartTime ?? DateTime.now()).inMilliseconds;
+        if (!swipeScrolledSideways && d.dx < -120 && d.dy.abs() < 60 && ms < 500)
+          pageNavigationFrameworkKey.currentState?.changePage(1, switchNavbar: true);
+      },
+      child: SwipeToSelectTransactions(
       listID: "0",
       child: PullDownToRefreshSync(
         scrollController: _scrollController,
@@ -433,6 +457,8 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
           ],
         ),
       ),
+    ),
+    ),
     );
   }
 }

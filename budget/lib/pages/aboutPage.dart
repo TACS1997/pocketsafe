@@ -851,6 +851,16 @@ class AboutLinks extends StatelessWidget {
               text: "ps-check-updates".tr(),
             ),
             const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
+            Builder(
+              builder: (c) => _buildTappable(
+                context: c,
+                isExternalLink: false,
+                onTap: () => shareToClipboard("ps-share-text".tr(), context: c),
+                icon: Icons.share_rounded,
+                text: "ps-share-app".tr(),
+              ),
+            ),
+            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
             _buildTappable(
               context: context,
               isExternalLink: false,

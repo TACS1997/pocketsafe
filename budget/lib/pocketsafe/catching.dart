@@ -14,6 +14,7 @@ bool _syncing = false;
 /** PocketSafe defaults that also apply to phones that already have saved settings (once each). */
 bool _seeding = false;
 void applyPocketSafeDefaults() {
+  translateDefaultCategoryNames().catchError((e) => print("PocketSafe category names: $e"));
   if (appStateSettings["psDefaults1"] != true) {
     updateSettings("forceSmallHeader", true, updateGlobalState: true);
     updateSettings("psDefaults1", true, updateGlobalState: false);

@@ -41,7 +41,9 @@ class HomeTransactions extends StatelessWidget {
       DateTime.now().justDay(dayOffset: numberOfFutureDays),
       dateDividerColor: Colors.transparent,
       useHorizontalPaddingConstrained: false,
-      pastDaysLimitToShow: 7,
+      // PocketSafe: only the last 10; "View All Transactions" below shows the rest
+      limit: 10,
+      pastDaysLimitToShow: 31,
       limitPerDay: 50,
       searchFilters: searchFilters,
       enableFutureTransactionsCollapse: false,

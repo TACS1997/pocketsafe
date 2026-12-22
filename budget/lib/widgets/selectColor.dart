@@ -330,7 +330,12 @@ class ColorIcon extends StatelessWidget {
         color: color,
         onTap: onTap,
         borderRadius: 500,
-        child: Container(),
+        // PocketSafe: a tick on the chosen colour, easier to see than the outline alone
+        child: outline
+            ? Center(
+                child: Icon(Icons.check_rounded,
+                    color: color.computeLuminance() > 0.5 ? Colors.black : Colors.white))
+            : Container(),
       ),
     );
   }

@@ -1224,8 +1224,8 @@
   "ps-loan-still-have": "How much of it I still have",
   "ps-loan-offset": "Loan not in the account: {loan}",
   "ps-statement-title": "Check bank statement",
-  "ps-statement-desc": "Pick your bank's PDF statement: fixes amounts and dates and finds what's missing (Novo Banco for now)",
-  "ps-statement-unknown": "This PDF isn't a statement PocketSafe can read yet (Novo Banco only for now)",
+  "ps-statement-desc": "Pick your bank's statement (CSV from any bank, or Novo Banco PDF): fixes amounts and dates and finds what's missing",
+  "ps-statement-unknown": "PocketSafe couldn't read this file as a statement (CSV needs date and amount columns; PDF: Novo Banco only for now)",
   "ps-statement-summary": "{rows} movements on the statement, {ok} already recorded correctly. Nothing changes until you tap.",
   "ps-statement-not-checked": "Warning: the statement's totals didn't add up, some lines may be misread.",
   "ps-statement-differs": "Different amount or date",
@@ -1242,5 +1242,11 @@
   "ps-sort": "Sort",
   "ps-beneficiary": "Beneficiary",
   "ps-saved": "Changes saved",
-  "ps-all-of": "All of {category}"
+  "ps-all-of": "All of {category}",
+  "ps-exit-question": "Close PocketSafe?",
+  "ps-exit": "Close",
+  "ps-share-app": "Share PocketSafe",
+  "ps-share-text": "PocketSafe: free budget app for Android that catches your card and MB WAY payments. Download: https://github.com/TACS1997/pocketsafe-releases/releases/latest (install PocketSafe.apk)",
+  "ps-translate-categories": "Category names in the app's language",
+  "ps-translate-categories-desc": "Default names like Groceries/Mercearia follow the language; names you typed stay as they are"
 }

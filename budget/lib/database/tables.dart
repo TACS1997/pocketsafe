@@ -6219,11 +6219,15 @@ class FinanceDatabase extends _$FinanceDatabase {
     if ((categoryFks ?? []).length <= 0) categoryFks = null;
     if ((categoryFksExclude ?? []).length <= 0) categoryFksExclude = null;
     // PocketSafe: a budget's list can hold subcategories too ("only Restaurants", not all of Dining)
-    Expression<bool> inList(List<String> pks) =>
-        tbl.categoryFk.isIn(pks) | tbl.subCategoryFk.isIn(pks);
-    Expression<bool> notExcluded(List<String> pks) =>
-        tbl.categoryFk.isNotIn(pks) &
-        (tbl.subCategoryFk.isNull() | tbl.subCategoryFk.isNotIn(pks));
+    // Only transactions have a subcategory column (this is also used on the spending-goals table)
+    final bool hasSub = tbl is $TransactionsTable;
+    Expression<bool> inList(List<String> pks) => hasSub
+        ? tbl.categoryFk.isIn(pks) | tbl.subCategoryFk.isIn(pks)
+        : tbl.categoryFk.isIn(pks);
+    Expression<bool> notExcluded(List<String> pks) => hasSub
+        ? tbl.categoryFk.isNotIn(pks) &
+            (tbl.subCategoryFk.isNull() | tbl.subCategoryFk.isNotIn(pks))
+        : tbl.categoryFk.isNotIn(pks);
     return categoryFks == null && categoryFksExclude == null
         ? tbl.categoryFk.isNotNull()
         : categoryFks != null && categoryFksExclude == null

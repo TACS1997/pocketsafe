@@ -144,16 +144,20 @@ Future updateWidgetColorsAndText(BuildContext context) async {
       colorToHex(widgetTheme.colorScheme.onSecondaryContainer),
     );
     await HomeWidget.updateWidget(
-      name: 'NetWorthWidgetProvider',
+      // PocketSafe: the classes keep Cashew's package; the app id is com.pocketsafe
+      qualifiedAndroidName: 'com.budget.tracker_app.NetWorthWidgetProvider',
     );
     await HomeWidget.updateWidget(
-      name: 'NetWorthPlusWidgetProvider',
+      // PocketSafe: the classes keep Cashew's package; the app id is com.pocketsafe
+      qualifiedAndroidName: 'com.budget.tracker_app.NetWorthPlusWidgetProvider',
     );
     await HomeWidget.updateWidget(
-      name: 'PlusWidgetProvider',
+      // PocketSafe: the classes keep Cashew's package; the app id is com.pocketsafe
+      qualifiedAndroidName: 'com.budget.tracker_app.PlusWidgetProvider',
     );
     await HomeWidget.updateWidget(
-      name: 'TransferWidgetProvider',
+      // PocketSafe: the classes keep Cashew's package; the app id is com.pocketsafe
+      qualifiedAndroidName: 'com.budget.tracker_app.TransferWidgetProvider',
     );
   });
 
@@ -213,11 +217,13 @@ class RenderHomePageWidgetsState extends State<RenderHomePageWidgets> {
                   netWorthTransactionsNumber,
                 );
                 await HomeWidget.updateWidget(
-                  name: 'NetWorthWidgetProvider',
-                );
+      // PocketSafe: the classes keep Cashew's package; the app id is com.pocketsafe
+      qualifiedAndroidName: 'com.budget.tracker_app.NetWorthWidgetProvider',
+    );
                 await HomeWidget.updateWidget(
-                  name: 'NetWorthPlusWidgetProvider',
-                );
+      // PocketSafe: the classes keep Cashew's package; the app id is com.pocketsafe
+      qualifiedAndroidName: 'com.budget.tracker_app.NetWorthPlusWidgetProvider',
+    );
               });
 
               return const SizedBox.shrink();

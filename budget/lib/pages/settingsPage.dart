@@ -44,6 +44,7 @@ import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/selectColor.dart';
 import 'package:budget/widgets/bottomNavBar.dart';
 import 'package:budget/pocketsafe/statementPage.dart';
+import 'package:budget/pocketsafe/shopCategories.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/pages/walletDetailsPage.dart';
 import 'package:budget/struct/initializeBiometrics.dart';
@@ -98,6 +99,14 @@ class MoreActionsPageState extends State<MoreActionsPage> {
         backButton: false,
         horizontalPaddingConstrained: true,
         actions: [
+          // PocketSafe: share the app with friends
+          Builder(
+            builder: (c) => IconButton(
+              tooltip: "ps-share-app".tr(),
+              icon: Icon(Icons.share_rounded),
+              onPressed: () => shareToClipboard("ps-share-text".tr(), context: c),
+            ),
+          ),
           CustomPopupMenuButton(
             showButtons: true,
             keepOutFirst: true,
@@ -484,6 +493,16 @@ class SettingsPageContent extends StatelessWidget {
                   ? Icons.color_lens_outlined
                   : Icons.color_lens_rounded,
             );
+          },
+        ),
+        SettingsContainerSwitch(
+          title: "ps-translate-categories".tr(),
+          description: "ps-translate-categories-desc".tr(),
+          icon: Icons.translate_rounded,
+          initialValue: appStateSettings["psTranslateCategories"] != false,
+          onSwitched: (value) {
+            updateSettings("psTranslateCategories", value, updateGlobalState: false);
+            if (value) translateDefaultCategoryNames();
           },
         ),
         SettingsContainerSwitch(
