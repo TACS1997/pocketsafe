@@ -222,9 +222,20 @@ class HandleWillPopScope extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
+    // PocketSafe: PopScope(canPop: false) tells Android 14+ (predictive back) up front that the app handles back;
+    // with the old WillPopScope, Android 17 closed the app without asking (no exit question, no "back to Home").
+    return PopScope(
+      canPop: false,
       child: child,
-      onWillPop: () async {
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await onBack()) SystemNavigator.pop();
+      },
+    );
+  }
+
+  Future<bool> onBack() async {
+    {
         bool popResult = await maybePopRoute(navigatorKey.currentContext);
         if (popResult == true) return false;
 
@@ -263,8 +274,7 @@ class HandleWillPopScope extends StatelessWidget {
           }
         }
         return false;
-      },
-    );
+    }
   }
 }
 

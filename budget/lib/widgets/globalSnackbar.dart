@@ -19,8 +19,11 @@ class SnackbarMessage {
   IconData? icon;
   Duration timeout;
   VoidCallback? onTap;
+  /// PocketSafe: a line that changes while shown (update download progress)
+  ValueNotifier<String>? live;
 
   SnackbarMessage({
+    this.live,
     this.title = "",
     this.description,
     this.icon,
@@ -229,6 +232,11 @@ class GlobalSnackbarState extends State<GlobalSnackbar>
                                       fontSize: 15,
                                       maxLines: 3,
                                     ),
+                                    if (currentMessage?.live != null)
+                                      ValueListenableBuilder<String>(
+                                        valueListenable: currentMessage!.live!,
+                                        builder: (_, v, __) => TextFont(text: v, fontSize: 13),
+                                      ),
                                     currentMessage?.description == null
                                         ? SizedBox.shrink()
                                         : TextFont(

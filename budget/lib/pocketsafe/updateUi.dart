@@ -49,8 +49,14 @@ Future showUpdateDialog(Release r) async {
     ),
   );
   if (go != true) return;
-  openSnackbar(SnackbarMessage(title: "ps-downloading".tr(), icon: Icons.downloading_rounded));
-  if (!await installUpdate(r)) {
+  // stays at the top until the download ends (swipe it up to hide it)
+  final live = ValueNotifier<String>("0%");
+  final msg = SnackbarMessage(
+      title: "ps-downloading".tr(), icon: Icons.downloading_rounded, live: live, timeout: Duration(hours: 1));
+  openSnackbar(msg);
+  final bool ok = await installUpdate(r, live: live);
+  if (snackbarKey.currentState?.currentMessage == msg) snackbarKey.currentState?.animateOut();
+  if (!ok) {
     openSnackbar(SnackbarMessage(title: "ps-update-failed".tr(), icon: Icons.warning_rounded));
   }
 }

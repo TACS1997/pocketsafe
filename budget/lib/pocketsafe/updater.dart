@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:budget/pocketsafe/native.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -60,7 +61,7 @@ Future<Release?> checkForUpdate() async {
 Future<bool> _is64Bit() async => (await pocketSafeChannel.invokeMethod<bool>("is64")) ?? true;
 
 /** Downloads the APK and opens Android's installer. False if the download failed (or installs from PocketSafe aren't allowed yet). */
-Future<bool> installUpdate(Release r) async {
+Future<bool> installUpdate(Release r, {ValueNotifier<String>? live}) async {
   try {
     final dir = Directory("${(await getTemporaryDirectory()).path}/updates")..createSync(recursive: true);
     final f = File("${dir.path}/PocketSafe.apk");
@@ -74,6 +75,7 @@ Future<bool> installUpdate(Release r) async {
       sink.add(chunk);
       got += chunk.length;
       if (total > 0) loadingProgressKey.currentState?.setProgressPercentage(got / total);
+      if (total > 0 && live != null) live.value = "${(got * 100 ~/ total)}% · ${got ~/ 1048576}/${total ~/ 1048576} MB";
     }
     await sink.close();
     loadingProgressKey.currentState?.setProgressPercentage(0);
