@@ -717,7 +717,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
-                child: CardColourSetting(storeKey: "objective:" + widget.objective!.objectivePk),
+                child: CardColourSetting(storeKey: "objective:" + widget.objective!.objectivePk, onChanged: () => setState(() => canAddObjective = true)),
               ),
             ),
           SliverToBoxAdapter(

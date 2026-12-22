@@ -17,6 +17,7 @@ import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/upcomingTransactionsFunctions.dart';
 import 'package:budget/struct/uploadAttachment.dart';
 import 'package:budget/pocketsafe/receipts.dart';
+import 'package:budget/pocketsafe/receiptScan.dart';
 import 'package:budget/pocketsafe/splitPage.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:budget/widgets/navigationFramework.dart';
@@ -2104,6 +2105,23 @@ class _AddTransactionPageState extends State<AddTransactionPage>
           }
         },
         actions: [
+          // PocketSafe: fill the amount, date, title and note from a receipt photo
+          if (widget.transaction == null)
+            IconButton(
+              padding: EdgeInsetsDirectional.all(15),
+              tooltip: "ps-scan-receipt".tr(),
+              icon: Icon(Icons.document_scanner_rounded),
+              onPressed: () async {
+                final ScannedReceipt? r = await scanReceipt(context);
+                if (r == null) return;
+                setSelectedAmount(r.amount, r.amount.toString());
+                if (r.title != null && (selectedTitle ?? "").isEmpty) setSelectedTitle(r.title!);
+                if (r.date != null) setState(() => selectedDate = r.date!);
+                if (r.note.isNotEmpty)
+                  setSelectedNoteController(
+                      [_noteInputController.text.trim(), r.note].where((x) => x.isNotEmpty).join("\n"));
+              },
+            ),
           // PocketSafe: split this expense with friends instead of adding it alone
           if (widget.transaction == null)
             IconButton(

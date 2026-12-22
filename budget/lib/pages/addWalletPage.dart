@@ -507,7 +507,7 @@ class _AddWalletPageState extends State<AddWalletPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
-                child: CardColourSetting(storeKey: "wallet:" + widget.wallet!.walletPk),
+                child: CardColourSetting(storeKey: "wallet:" + widget.wallet!.walletPk, onChanged: () => setState(() => canAddWallet = true)),
               ),
             ),
           // PocketSafe: low-balance alert for this account

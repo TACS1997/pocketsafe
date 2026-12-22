@@ -40,28 +40,39 @@ Future pickCardColour(BuildContext context, String key) => openBottomSheet(
       context,
       PopupFramework(
         title: "ps-card-colour".tr(),
-        child: Column(children: [
-          SelectColor(
-            selectedColor: psCardColour(key),
-            includeThemeColor: false,
-            setSelectedColor: (Color? picked) => setPsCardColour(key, picked),
-          ),
-          TextButton.icon(
-            onPressed: () {
-              setPsCardColour(key, null);
-              Navigator.pop(context);
-            },
-            icon: Icon(Icons.format_color_reset_rounded),
-            label: Text("ps-card-colour-default".tr()),
-          ),
-        ]),
+        child: Builder(builder: (sheetContext) {
+          final ModalRoute? sheet = ModalRoute.of(sheetContext);
+          return Column(children: [
+            SelectColor(
+              selectedColor: psCardColour(key),
+              includeThemeColor: false,
+              setSelectedColor: (Color? picked) {
+                setPsCardColour(key, picked);
+                // close this sheet once a colour is picked (else a tap on Save only closed the sheet);
+                // the delay lets the custom-colour popup close itself first
+                Future.delayed(Duration(milliseconds: 250), () {
+                  if (sheet?.isCurrent == true) Navigator.pop(sheetContext);
+                });
+              },
+            ),
+            TextButton.icon(
+              onPressed: () {
+                setPsCardColour(key, null);
+                Navigator.pop(context);
+              },
+              icon: Icon(Icons.format_color_reset_rounded),
+              label: Text("ps-card-colour-default".tr()),
+            ),
+          ]);
+        }),
       ),
     );
 
 /// "Card colour" row for edit pages.
 class CardColourSetting extends StatefulWidget {
-  const CardColourSetting({required this.storeKey, super.key});
+  const CardColourSetting({required this.storeKey, this.onChanged, super.key});
   final String storeKey;
+  final VoidCallback? onChanged; // lets the page enable its Save button
   @override
   State<CardColourSetting> createState() => _CardColourSettingState();
 }
@@ -80,6 +91,7 @@ class _CardColourSettingState extends State<CardColourSetting> {
       onTap: () async {
         await pickCardColour(context, widget.storeKey);
         if (mounted) setState(() {});
+        widget.onChanged?.call();
       },
     );
   }

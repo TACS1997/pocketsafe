@@ -2801,8 +2801,10 @@ class FinanceDatabase extends _$FinanceDatabase {
       // }
     }
 
-    return into(objectives)
+    final int rowId = await into(objectives)
         .insert((companionToInsert), mode: InsertMode.insertOrReplace);
+    psAfterObjectiveSaved(objective); // PocketSafe: shared goals/loans
+    return rowId;
   }
 
   //create or update a new wallet
@@ -4284,8 +4286,10 @@ class FinanceDatabase extends _$FinanceDatabase {
       // }
     }
 
-    return into(budgets)
+    final int rowId = await into(budgets)
         .insert((companionToInsert), mode: InsertMode.insertOrReplace);
+    psAfterBudgetSaved(budget); // PocketSafe: shared budgets
+    return rowId;
   }
 
   // get category given key

@@ -189,6 +189,14 @@ class AboutPageState extends State<AboutPage> {
     ];
 
     List<Widget> majorTools = [
+      // PocketSafe: receipt scan (google_mlkit_* plugins, MIT; ML Kit is free to use)
+      AboutInfoBox(
+        title: "Google ML Kit · google_mlkit plugins (MIT)",
+        link: "https://developers.google.com/ml-kit",
+        padding: fullScreenLayout
+            ? EdgeInsetsDirectional.symmetric(horizontal: 7.5, vertical: 5)
+            : null,
+      ),
       AboutInfoBox(
         title: "Flutter",
         link: "https://flutter.dev/",

@@ -40,7 +40,7 @@ class _SharingPageState extends State<SharingPage> {
     final String? err = await job();
     if (!mounted) return;
     setState(() => busy = false);
-    openSnackbar(SnackbarMessage(
+    if (err != "cancel") openSnackbar(SnackbarMessage(
       title: err == null ? done.tr() : "ps-share-failed".tr(),
       icon: err == null ? Icons.check_circle_rounded : Icons.warning_rounded,
     ));
@@ -51,28 +51,77 @@ class _SharingPageState extends State<SharingPage> {
 
   Future shareAnAccount() async {
     final wallets = await database.getAllWallets();
-    TransactionWallet? picked;
+    final goals = await database.getAllObjectives(objectiveType: ObjectiveType.goal);
+    final loans = await database.getAllObjectives(objectiveType: ObjectiveType.loan);
+    final budgets = await database.getAllBudgets();
+    Future<String?> Function(String email)? job;
+    Widget row(String title, IconData icon, Future<String?> Function(String email) j) => SettingsContainer(
+          title: title,
+          icon: icon,
+          onTap: () {
+            job = j;
+            Navigator.pop(context);
+          },
+        );
+    Widget header(String key) => Padding(
+          padding: const EdgeInsetsDirectional.only(start: 8, top: 12, bottom: 4),
+          child: TextFont(text: key.tr(), fontSize: 15, fontWeight: FontWeight.bold),
+        );
     await openBottomSheet(
       context,
       PopupFramework(
         title: "ps-share-which".tr(),
-        child: Column(children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          header("accounts"),
           for (final w in wallets)
+            row(w.name, Icons.account_balance_wallet_rounded, (e) => shareWallet(context, w, e)),
+          if (goals.isNotEmpty) header("goals"),
+          for (final o in goals) row(o.name, Icons.savings_rounded, (e) => shareObjective(o, "goal", false, e)),
+          if (loans.isNotEmpty) header("loans"),
+          for (final o in loans)
+            row(o.name, Icons.handshake_rounded, (e) async {
+              final bool? between = await askLoanMode();
+              if (between == null) return "cancel";
+              return shareObjective(o, "loan", between, e);
+            }),
+          if (budgets.isNotEmpty) header("budgets"),
+          for (final b in budgets)
+            row(b.name, Icons.donut_small_rounded, (e) => shareThing(context,
+                type: "budget", pk: b.budgetPk, name: b.name, colour: b.colour, meta: b.toJson(), email: e)),
+        ]),
+      ),
+    );
+    if (job == null) return;
+    final String? email = await askEmail();
+    if (email == null || !email.contains("@")) return;
+    await run(() => job!(email), "ps-share-done");
+  }
+
+  Future<String?> shareObjective(Objective o, String type, bool between, String email) => shareThing(context,
+      type: type, pk: o.objectivePk, name: o.name, colour: o.colour, meta: o.toJson(), between: between, email: email);
+
+  /// Between us (true) or joint debt (false); null if dismissed.
+  Future<bool?> askLoanMode() async {
+    bool? picked;
+    await openBottomSheet(
+      context,
+      PopupFramework(
+        title: "ps-share-loan-how".tr(),
+        child: Column(children: [
+          for (final between in [true, false])
             SettingsContainer(
-              title: w.name,
-              icon: Icons.account_balance_wallet_rounded,
+              title: (between ? "ps-share-between" : "ps-share-joint").tr(),
+              description: (between ? "ps-share-between-desc" : "ps-share-joint-desc").tr(),
+              icon: between ? Icons.swap_horiz_rounded : Icons.group_rounded,
               onTap: () {
-                picked = w;
+                picked = between;
                 Navigator.pop(context);
               },
             ),
         ]),
       ),
     );
-    if (picked == null) return;
-    final String? email = await askEmail();
-    if (email == null || !email.contains("@")) return;
-    await run(() => shareWallet(context, picked!, email), "ps-share-done");
+    return picked;
   }
 
   @override
@@ -112,15 +161,23 @@ class _SharingPageState extends State<SharingPage> {
             description: links.containsKey(s.id)
                 ? (List<String>.from(s.data()["members"] ?? [])..remove(myEmail)).join(", ")
                 : "ps-share-invited-by".tr(namedArgs: {"email": s.data()["owner"] ?? "?"}),
-            icon: Icons.people_alt_rounded,
+            icon: switch (s.data()["type"]) {
+              "goal" => Icons.savings_rounded,
+              "loan" => Icons.handshake_rounded,
+              "budget" => Icons.donut_small_rounded,
+              _ => Icons.account_balance_wallet_rounded,
+            },
             afterWidget: links.containsKey(s.id)
                 ? PopupMenuButton<String>(
                     onSelected: (v) async {
                       if (v == "invite") {
                         final String? email = await askEmail();
                         if (email == null || !email.contains("@")) return;
-                        final w = await database.getWalletInstance(links[s.id]!);
-                        await run(() => shareWallet(context, w, email), "ps-share-done");
+                        final d = s.data();
+                        await run(
+                            () => shareThing(context,
+                                type: d["type"] ?? "wallet", pk: links[s.id]!, name: d["name"] ?? "", email: email),
+                            "ps-share-done");
                       } else {
                         await run(() async {
                           await leaveShare(s.id);

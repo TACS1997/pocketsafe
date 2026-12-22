@@ -1,8 +1,11 @@
 // PocketSafe: sharing with another person through the owner's own Firebase project (pocketsafe-518317).
 // Firestore: shares/{id} = {type, name, colour, currency, decimals, owner, members[emails], created}
 //            shares/{id}/items/{itemId} = one transaction {title, note, amount, income, date, category{...}, by, updated, deleted}
-// Locally a shared account is a normal account linked in the setting psShareLinks {shareId: walletPk};
-// each of its transactions carries sharedKey = itemId (Cashew's shared-budget column, unused otherwise).
+// Share types: wallet (an account), goal, loan (mode "between": the partner sees it flipped, or "joint"), budget.
+// Goal/loan/budget shares keep their settings in shares/{id}.meta. Items are kept as the owner sees them.
+// Locally a share is linked in psShareLinks {shareId: localPk} and psShareTypes {shareId: wallet|goal|loan|loan-flip|budget};
+// each shared transaction carries sharedKey = itemId (Cashew's old shared-budget column, unused otherwise).
+// Lines that are only the other person's (their goal/loan/budget lines) go in a local "Shared" account.
 import 'dart:async';
 
 import 'package:budget/colors.dart';
@@ -11,6 +14,7 @@ import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
+import 'package:easy_localization/easy_localization.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -20,7 +24,49 @@ import 'package:uuid/uuid.dart';
 Map<String, String> shareLinks() => Map<String, String>.from(appStateSettings["psShareLinks"] ?? {});
 Future saveShareLinks(Map<String, String> m) => updateSettings("psShareLinks", m, updateGlobalState: false);
 String? shareIdOfWallet(String walletPk) =>
-    shareLinks().entries.where((e) => e.value == walletPk).map((e) => e.key).firstOrNull;
+    shareLinks().entries.where((e) => e.value == walletPk && shareType(e.key) == "wallet").map((e) => e.key).firstOrNull;
+
+Map<String, String> shareTypes() => Map<String, String>.from(appStateSettings["psShareTypes"] ?? {});
+String shareType(String shareId) => shareTypes()[shareId] ?? "wallet"; // v1 shares were all accounts
+Future _link(String shareId, String localPk, String type) async {
+  await saveShareLinks({...shareLinks(), shareId: localPk});
+  await updateSettings("psShareTypes", {...shareTypes(), shareId: type}, updateGlobalState: false);
+}
+
+/// Whether [t] belongs to the share of [type] linked to [pk].
+bool _belongs(String type, String pk, Transaction t) => switch (type) {
+      "wallet" => t.walletFk == pk,
+      "goal" => t.objectiveFk == pk,
+      "loan" || "loan-flip" => t.objectiveLoanFk == pk,
+      "budget" => t.sharedReferenceBudgetPk == pk,
+      _ => false,
+    };
+
+/// Shares a transaction belongs to.
+List<String> _sharesOf(Transaction t) =>
+    shareLinks().entries.where((e) => _belongs(shareType(e.key), e.value, t)).map((e) => e.key).toList();
+
+/// Local account for lines that are only the other person's (their goal, loan or budget lines).
+Future<String> _partnerWallet() async {
+  final String? pk = appStateSettings["psPartnerWallet"];
+  if (pk != null && await database.getWalletInstanceOrNull(pk) != null) return pk;
+  final TransactionWallet? main = await database.getWalletInstanceOrNull(appStateSettings["selectedWalletPk"] ?? "0");
+  final int rowId = await database.createOrUpdateWallet(
+    insert: true,
+    TransactionWallet(
+      walletPk: "-1",
+      name: "ps-share-partner-wallet".tr(),
+      colour: null,
+      dateCreated: DateTime.now(),
+      order: await database.getAmountOfWallets(),
+      currency: main?.currency,
+      decimals: main?.decimals ?? 2,
+    ),
+  );
+  final w = await database.getWalletFromRowId(rowId);
+  await updateSettings("psPartnerWallet", w.walletPk, updateGlobalState: false);
+  return w.walletPk;
+}
 
 String? get myEmail =>
     Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser?.email?.toLowerCase();
@@ -49,13 +95,13 @@ Future<FirebaseFirestore?> shareDb({BuildContext? context, bool interactive = fa
 
 bool _applyingRemote = false;
 
-Future<Map<String, dynamic>> _itemOf(Transaction t) async {
+Future<Map<String, dynamic>> _itemOf(Transaction t, {bool flip = false}) async {
   final TransactionCategory? c = await database.getCategoryInstanceOrNull(t.categoryFk);
   return {
     "title": t.name,
     "note": t.note,
-    "amount": t.amount,
-    "income": t.income,
+    "amount": flip ? -t.amount : t.amount,
+    "income": flip ? !t.income : t.income,
     "date": t.dateCreated.millisecondsSinceEpoch,
     "category": c == null
         ? null
@@ -66,20 +112,24 @@ Future<Map<String, dynamic>> _itemOf(Transaction t) async {
   };
 }
 
-/// Called by the database before a transaction is written: gives transactions of shared accounts an item id.
+/// Called by the database before a transaction is written: gives shared transactions an item id.
 Transaction psTagSharedTransaction(Transaction t) {
-  if (_applyingRemote || t.sharedKey != null || shareIdOfWallet(t.walletFk) == null) return t;
+  if (_applyingRemote || t.sharedKey != null || _sharesOf(t).isEmpty) return t;
   return t.copyWith(
       sharedKey: Value(Uuid().v4()), transactionOwnerEmail: Value(myEmail));
 }
 
-/// Called by the database after a transaction was written: uploads it if its account is shared.
+/// Called by the database after a transaction was written: uploads it to every share it belongs to.
+// shortcut: a line taken out of a shared goal/budget stays on the other phone; mark it deleted there if that bites.
 Future psAfterTransactionSaved(Transaction t) async {
   if (_applyingRemote || t.sharedKey == null) return;
-  final String? shareId = shareIdOfWallet(t.walletFk);
-  if (shareId == null) return;
+  final shares = _sharesOf(t);
+  if (shares.isEmpty) return;
   final db = await shareDb();
-  await db?.collection("shares").doc(shareId).collection("items").doc(t.sharedKey).set(await _itemOf(t));
+  for (final shareId in shares) {
+    await db?.collection("shares").doc(shareId).collection("items").doc(t.sharedKey)
+        .set(await _itemOf(t, flip: shareType(shareId) == "loan-flip"));
+  }
 }
 
 /// Called by the database before transactions are deleted.
@@ -88,11 +138,12 @@ Future psBeforeTransactionsDeleted(List<String> pks) async {
   for (final pk in pks) {
     final Transaction? t = await (database.select(database.transactions)..where((x) => x.transactionPk.equals(pk)))
         .getSingleOrNull();
-    final String? shareId = t == null ? null : shareIdOfWallet(t.walletFk);
-    if (t?.sharedKey == null || shareId == null) continue;
-    final db = await shareDb();
-    await db?.collection("shares").doc(shareId).collection("items").doc(t!.sharedKey).set(
-        {"deleted": true, "updated": DateTime.now().millisecondsSinceEpoch, "by": myEmail}, SetOptions(merge: true));
+    if (t?.sharedKey == null) continue;
+    for (final shareId in _sharesOf(t!)) {
+      final db = await shareDb();
+      await db?.collection("shares").doc(shareId).collection("items").doc(t.sharedKey).set(
+          {"deleted": true, "updated": DateTime.now().millisecondsSinceEpoch, "by": myEmail}, SetOptions(merge: true));
+    }
   }
 }
 
@@ -118,7 +169,11 @@ Future<String> _categoryFor(Map? c, bool income) async {
   return (await database.getAllCategories()).firstWhere((x) => x.name == c["name"]).categoryPk;
 }
 
-Future _applyItem(String walletPk, String itemId, Map<String, dynamic> d) async {
+Future _applyItem(String shareId, String itemId, Map<String, dynamic> d) async {
+  final String type = shareType(shareId);
+  final String? pk = shareLinks()[shareId];
+  if (pk == null) return;
+  final bool flip = type == "loan-flip";
   final Transaction? local = await (database.select(database.transactions)..where((x) => x.sharedKey.equals(itemId)))
       .getSingleOrNull();
   _applyingRemote = true;
@@ -127,29 +182,45 @@ Future _applyItem(String walletPk, String itemId, Map<String, dynamic> d) async 
       if (local != null) await database.deleteTransaction(local.transactionPk);
       return;
     }
-    final double amount = (d["amount"] as num).toDouble();
+    final double amount = (d["amount"] as num).toDouble() * (flip ? -1 : 1);
+    final bool income = (d["income"] == true) != flip;
     final DateTime date = DateTime.fromMillisecondsSinceEpoch(d["date"]);
     if (local != null &&
+        _belongs(type, pk, local) &&
         local.name == d["title"] &&
         local.amount == amount &&
+        local.income == income &&
         local.note == (d["note"] ?? "") &&
         local.dateCreated.millisecondsSinceEpoch == date.millisecondsSinceEpoch) return; // our own echo
-    final String categoryPk = await _categoryFor(d["category"], d["income"] == true);
+    final String categoryPk = await _categoryFor(d["category"], income);
+    final base = local ??
+        Transaction(
+          transactionPk: "-1",
+          name: "",
+          note: "",
+          amount: 0,
+          categoryFk: categoryPk,
+          walletFk: type == "wallet" ? pk : await _partnerWallet(),
+          dateCreated: date,
+          income: income,
+          paid: true,
+          skipPaid: false,
+        );
     await database.createOrUpdateTransaction(
       insert: local == null,
-      Transaction(
-        transactionPk: local?.transactionPk ?? "-1",
+      base.copyWith(
         name: d["title"] ?? "",
         note: d["note"] ?? "",
         amount: amount,
         categoryFk: categoryPk,
-        walletFk: walletPk,
+        walletFk: type == "wallet" ? pk : base.walletFk,
         dateCreated: date,
-        income: d["income"] == true,
-        paid: true,
-        skipPaid: false,
-        sharedKey: itemId,
-        transactionOwnerEmail: d["by"],
+        income: income,
+        sharedKey: Value(itemId),
+        transactionOwnerEmail: Value(d["by"]),
+        objectiveFk: type == "goal" ? Value(pk) : Value(base.objectiveFk),
+        objectiveLoanFk: type.startsWith("loan") ? Value(pk) : Value(base.objectiveLoanFk),
+        sharedReferenceBudgetPk: type == "budget" ? Value(pk) : Value(base.sharedReferenceBudgetPk),
       ),
       updateSharedEntry: false,
     );
@@ -160,7 +231,7 @@ Future _applyItem(String walletPk, String itemId, Map<String, dynamic> d) async 
 
 // ---------- Live sync ----------
 
-final Map<String, StreamSubscription> _listeners = {};
+final Map<String, List<StreamSubscription>> _listeners = {};
 
 /// Starts listening to every linked share (app start/resume). Quiet if not signed in.
 Future startSharingSync() async {
@@ -169,38 +240,108 @@ Future startSharingSync() async {
   if (db == null) return;
   for (final e in shareLinks().entries) {
     if (_listeners.containsKey(e.key)) continue;
-    _listeners[e.key] = db.collection("shares").doc(e.key).collection("items").snapshots().listen((snap) async {
-      for (final ch in snap.docChanges) {
-        if (ch.doc.data() != null) await _applyItem(e.value, ch.doc.id, ch.doc.data()!);
-      }
-    }, onError: (err) => print("PocketSafe sharing listen error: $err"));
+    final doc = db.collection("shares").doc(e.key);
+    _listeners[e.key] = [
+      doc.collection("items").snapshots().listen((snap) async {
+        for (final ch in snap.docChanges) {
+          if (ch.doc.data() != null) await _applyItem(e.key, ch.doc.id, ch.doc.data()!);
+        }
+      }, onError: (err) => print("PocketSafe sharing listen error: $err")),
+      if (shareType(e.key) != "wallet")
+        doc.snapshots().listen((snap) => _applyMeta(e.key, snap.data()?["meta"]),
+            onError: (err) => print("PocketSafe sharing listen error: $err")),
+    ];
   }
 }
 
 // ---------- Share / invite / accept ----------
 
-/// Shares an existing account with [email]: uploads all its transactions. Returns null or an error text.
-Future<String?> shareWallet(BuildContext context, TransactionWallet w, String email) async {
+// ---------- Goal / loan / budget settings (meta) ----------
+
+// Fields that only make sense on one phone.
+const _localOnly = {
+  "objectivePk", "budgetPk", "walletFk", "walletFks", "categoryFks", "categoryFksExclude", "order", "pinned",
+  "archived", "dateTimeModified", "sharedKey", "sharedOwnerMember", "sharedDateUpdated", "sharedMembers",
+  "sharedAllMembersEver", "budgetTransactionFilters", "memberTransactionFilters", "addedTransactionsOnly",
+};
+
+Map<String, dynamic> _metaOf(Map<String, dynamic> json, {bool flip = false}) {
+  final m = Map<String, dynamic>.from(json)..removeWhere((k, _) => _localOnly.contains(k));
+  if (flip && m["income"] is bool) m["income"] = !m["income"];
+  return m;
+}
+
+String? _shareIdOf(String pk, bool Function(String type) typeOk) =>
+    shareLinks().entries.where((e) => e.value == pk && typeOk(shareType(e.key))).map((e) => e.key).firstOrNull;
+
+Future _uploadMeta(String? shareId, Map<String, dynamic> json) async {
+  if (_applyingRemote || shareId == null) return;
+  final db = await shareDb();
+  await db?.collection("shares").doc(shareId).update({"meta": _metaOf(json, flip: shareType(shareId) == "loan-flip")});
+}
+
+/// Called by the database after a goal or loan was saved.
+Future psAfterObjectiveSaved(Objective o) =>
+    _uploadMeta(_shareIdOf(o.objectivePk, (t) => t == "goal" || t.startsWith("loan")), o.toJson());
+
+/// Called by the database after a budget was saved.
+Future psAfterBudgetSaved(Budget b) => _uploadMeta(_shareIdOf(b.budgetPk, (t) => t == "budget"), b.toJson());
+
+Future _applyMeta(String shareId, Map<String, dynamic>? meta) async {
+  final String? pk = shareLinks()[shareId];
+  if (meta == null || pk == null) return;
+  final m = _metaOf(meta, flip: shareType(shareId) == "loan-flip");
+  _applyingRemote = true;
+  try {
+    if (shareType(shareId) == "budget") {
+      final Budget? b = await (database.select(database.budgets)..where((x) => x.budgetPk.equals(pk))).getSingleOrNull();
+      if (b != null) await database.createOrUpdateBudget(Budget.fromJson({...b.toJson(), ...m}), updateSharedEntry: false);
+    } else {
+      final Objective? o =
+          await (database.select(database.objectives)..where((x) => x.objectivePk.equals(pk))).getSingleOrNull();
+      if (o != null) await database.createOrUpdateObjective(Objective.fromJson({...o.toJson(), ...m}));
+    }
+  } finally {
+    _applyingRemote = false;
+  }
+}
+
+// ---------- Share / invite / accept ----------
+
+/// Shares an account, goal, loan or budget with [email] and uploads its lines. Returns null or an error text.
+/// [type]: wallet | goal | loan | budget; [between]: for loans, the other person sees it the other way round.
+Future<String?> shareThing(BuildContext context,
+    {required String type,
+    required String pk,
+    required String name,
+    String? colour,
+    String? currency,
+    int? decimals,
+    Map<String, dynamic>? meta,
+    bool between = false,
+    required String email}) async {
   final db = await shareDb(context: context, interactive: true);
   if (db == null || myEmail == null) return "sign-in";
-  String? shareId = shareIdOfWallet(w.walletPk);
+  String? shareId = _shareIdOf(pk, (t) => t.startsWith(type));
   if (shareId == null) {
     final doc = await db.collection("shares").add({
-      "type": "wallet",
-      "name": w.name,
-      "colour": w.colour,
-      "currency": w.currency,
-      "decimals": w.decimals,
+      "type": type,
+      if (type == "loan") "mode": between ? "between" : "joint",
+      "name": name,
+      "colour": colour,
+      "currency": currency,
+      "decimals": decimals,
+      if (meta != null) "meta": _metaOf(meta),
       "owner": myEmail,
       "members": [myEmail, email.trim().toLowerCase()],
       "created": DateTime.now().millisecondsSinceEpoch,
     });
     shareId = doc.id;
-    await saveShareLinks({...shareLinks(), shareId: w.walletPk});
-    final txs = await (database.select(database.transactions)..where((x) => x.walletFk.equals(w.walletPk))).get();
+    await _link(shareId, pk, type);
+    final txs = (await database.select(database.transactions).get()).where((t) => _belongs(type, pk, t));
     for (final t in txs) {
-      final tagged = psTagSharedTransaction(t); // gives it an item id
-      await database.createOrUpdateTransaction(tagged, updateSharedEntry: false); // uploads via psAfterTransactionSaved
+      // gives it an item id; the save uploads it via psAfterTransactionSaved
+      await database.createOrUpdateTransaction(psTagSharedTransaction(t), updateSharedEntry: false);
     }
   } else {
     await db.collection("shares").doc(shareId).update({
@@ -211,6 +352,9 @@ Future<String?> shareWallet(BuildContext context, TransactionWallet w, String em
   return null;
 }
 
+Future<String?> shareWallet(BuildContext context, TransactionWallet w, String email) => shareThing(context,
+    type: "wallet", pk: w.walletPk, name: w.name, colour: w.colour, currency: w.currency, decimals: w.decimals, email: email);
+
 /// Shares where I'm a member, for the Sharing page (linked = already on this phone).
 Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> myShares(BuildContext context) async {
   final db = await shareDb(context: context, interactive: true);
@@ -218,35 +362,60 @@ Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> myShares(BuildContext 
   return (await db.collection("shares").where("members", arrayContains: myEmail).get()).docs;
 }
 
-/// Accepting an invite: makes a local account and fills it from the share.
+/// Accepting an invite: makes the local account, goal, loan or budget and fills it from the share.
 Future acceptShare(QueryDocumentSnapshot<Map<String, dynamic>> s) async {
   final d = s.data();
-  final int rowId = await database.createOrUpdateWallet(
-    insert: true,
-    TransactionWallet(
-      walletPk: "-1",
-      name: d["name"] ?? "Partilhada",
-      colour: d["colour"],
-      dateCreated: DateTime.now(),
-      order: await database.getAmountOfWallets(),
-      currency: d["currency"],
-      decimals: d["decimals"] ?? 2,
-    ),
-  );
-  final TransactionWallet w = await database.getWalletFromRowId(rowId);
-  await saveShareLinks({...shareLinks(), s.id: w.walletPk});
+  final String type = d["type"] ?? "wallet";
+  if (type == "wallet") {
+    final int rowId = await database.createOrUpdateWallet(
+      insert: true,
+      TransactionWallet(
+        walletPk: "-1",
+        name: d["name"] ?? "ps-share-partner-wallet".tr(),
+        colour: d["colour"],
+        dateCreated: DateTime.now(),
+        order: await database.getAmountOfWallets(),
+        currency: d["currency"],
+        decimals: d["decimals"] ?? 2,
+      ),
+    );
+    await _link(s.id, (await database.getWalletFromRowId(rowId)).walletPk, "wallet");
+  } else {
+    final String localType = type == "loan" && d["mode"] == "between" ? "loan-flip" : type;
+    final m = _metaOf(Map<String, dynamic>.from(d["meta"] ?? {}), flip: localType == "loan-flip");
+    final local = {"walletFk": await _partnerWallet(), "pinned": true, "archived": false};
+    if (type == "budget") {
+      final int rowId = await database.createOrUpdateBudget(
+          insert: true,
+          updateSharedEntry: false,
+          Budget.fromJson({
+            ...m, ...local, "budgetPk": "-1", "order": await database.getAmountOfBudgets(),
+            "addedTransactionsOnly": true, // owner's choice: a shared budget counts only lines added to it
+          }));
+      await _link(s.id, (await database.getBudgetFromRowId(rowId)).budgetPk, "budget");
+    } else {
+      final Objective o = Objective.fromJson(
+          {...m, ...local, "objectivePk": "-1", "order": (await database.getAllObjectivesWithoutType()).length});
+      final int rowId = await database.createOrUpdateObjective(insert: true, o);
+      final Objective saved = await database.getObjectiveFromRowId(rowId);
+      // a new loan is saved with offset 0: put the shared amount back
+      if (saved.amount != o.amount) await database.createOrUpdateObjective(saved.copyWith(amount: o.amount));
+      await _link(s.id, saved.objectivePk, localType);
+    }
+  }
   await startSharingSync();
 }
 
 /// Stops sharing on this phone (the account and its transactions stay).
 Future leaveShare(String shareId) async {
-  await _listeners.remove(shareId)?.cancel();
+  for (final l in _listeners.remove(shareId) ?? []) await l.cancel();
   final db = await shareDb();
   if (myEmail != null)
     await db?.collection("shares").doc(shareId).update({
       "members": FieldValue.arrayRemove([myEmail])
     }).catchError((_) {});
   await saveShareLinks(shareLinks()..remove(shareId));
+  await updateSettings("psShareTypes", shareTypes()..remove(shareId), updateGlobalState: false);
 }
 
 Color shareColour(Map d) => d["colour"] == null ? Colors.grey : HexColor(d["colour"]);

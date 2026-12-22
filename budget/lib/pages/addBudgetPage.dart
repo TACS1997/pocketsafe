@@ -897,7 +897,7 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
-                child: CardColourSetting(storeKey: "budget:" + widget.budget!.budgetPk),
+                child: CardColourSetting(storeKey: "budget:" + widget.budget!.budgetPk, onChanged: () => setState(() => canAddBudget = true)),
               ),
             ),
           SliverToBoxAdapter(
