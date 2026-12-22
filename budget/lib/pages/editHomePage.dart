@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -514,6 +515,7 @@ class _EditHomePageState extends State<EditHomePage> {
                 currentReorder: currentReorder != -1 && currentReorder != index,
                 onTap: editHomePageItems[key]?.onTap,
                 extraWidgetsBelow: editHomePageItems[key]?.extraWidgetsBelow,
+                colourKey: "home:" + key,
                 index: index,
               );
             },
@@ -547,6 +549,7 @@ class HomePageEditRowEntry extends StatelessWidget {
     required this.iconData,
     required this.text,
     required this.extraWidgetsBelow,
+    this.colourKey,
     required this.index,
     required this.onTap,
   });
@@ -557,6 +560,7 @@ class HomePageEditRowEntry extends StatelessWidget {
   final IconData iconData;
   final String text;
   final List<Widget>? extraWidgetsBelow;
+  final String? colourKey; // PocketSafe: card colour for this Home block
   final int index;
   final VoidCallback? onTap;
   @override
@@ -599,6 +603,19 @@ class HomePageEditRowEntry extends StatelessWidget {
               maxLines: 5,
             ),
           ),
+          if (colourKey != null)
+            StatefulBuilder(
+              builder: (context, setRow) => IconButton(
+                tooltip: "ps-card-colour".tr(),
+                icon: psCardColour(colourKey!) == null
+                    ? Icon(Icons.format_color_fill_rounded)
+                    : Icon(Icons.circle, color: psCardColour(colourKey!)),
+                onPressed: () async {
+                  await pickCardColour(context, colourKey!);
+                  setRow(() {});
+                },
+              ),
+            ),
         ],
       ),
       hasMoreOptionsIcon: onTap != null,

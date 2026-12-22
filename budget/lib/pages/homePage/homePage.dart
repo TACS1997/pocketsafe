@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/generatePreviewData.dart';
 import 'package:budget/database/tables.dart';
@@ -219,6 +220,9 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
           : null,
       "transactionsList": homePageTransactionsList ?? SizedBox.shrink(),
     };
+    // PocketSafe: each Home block can have its own card colour (Edit home page)
+    homePageSections = homePageSections.map((k, w) => MapEntry(
+        k, w == null ? null : PsCardColour(colour: psCardColour("home:" + k), child: w)));
     // PocketSafe: small header = title on the same row as the buttons, at the very top
     bool showWelcomeBanner =
         isHomeScreenSectionEnabled(context, "showUsernameWelcomeBanner") &&

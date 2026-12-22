@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -156,7 +157,7 @@ class HeatMap extends StatelessWidget {
     final int totalDays = pointsOffsetFixed.length;
     final int totalWeeks = (totalDays / 7).ceil();
     final Color backgroundColor =
-        getColor(context, "lightDarkAccentHeavyLight");
+        psCardBg(context);
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: 13),

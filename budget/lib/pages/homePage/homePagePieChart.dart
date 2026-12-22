@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -65,7 +66,7 @@ class _HomePagePieChartState extends State<HomePagePieChart>
                   selectedCategory = null;
                 });
               },
-              color: getColor(context, "lightDarkAccentHeavyLight"),
+              color: psCardBg(context),
               child: LayoutBuilder(builder: (context, constraints) {
                 if (constraints.maxWidth < 320 * 2 + 50) {
                   return Padding(

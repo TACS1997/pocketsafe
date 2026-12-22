@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -45,12 +46,12 @@ class TransactionsAmountBox extends StatelessWidget {
       decoration:
           BoxDecoration(boxShadow: boxShadowCheck(boxShadowGeneral(context))),
       child: OpenContainerNavigation(
-        closedColor: getColor(context, "lightDarkAccentHeavyLight"),
+        closedColor: psCardBg(context),
         openPage: openPage ?? SizedBox.shrink(),
         borderRadius: 15,
         button: (openContainer) {
           return Tappable(
-            color: getColor(context, "lightDarkAccentHeavyLight"),
+            color: psCardBg(context),
             onTap: () {
               if (openPage != null) openContainer();
             },

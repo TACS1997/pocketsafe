@@ -1307,5 +1307,7 @@
   "ps-filter-goals": "Objetivos",
   "ps-filter-loans": "Empréstimos",
   "ps-filter-categories": "Categorias",
-  "ps-filter-subcategories": "Subcategorias"
+  "ps-filter-subcategories": "Subcategorias",
+  "ps-card-colour": "Cor do cartão",
+  "ps-card-colour-default": "Predefinida"
 }

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -51,7 +52,7 @@ class HomePageLineGraph extends StatelessWidget {
           margin: EdgeInsetsDirectional.symmetric(horizontal: 13),
           decoration: BoxDecoration(
             borderRadius: BorderRadiusDirectional.all(Radius.circular(15)),
-            color: getColor(context, "lightDarkAccentHeavyLight"),
+            color: psCardBg(context),
             boxShadow: boxShadowCheck(boxShadowGeneral(context)),
           ),
           child: appStateSettings["lineGraphDisplayType"] ==

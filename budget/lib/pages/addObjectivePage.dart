@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -711,6 +712,14 @@ class _AddObjectivePageState extends State<AddObjectivePage>
               ),
             ),
           ),
+          // PocketSafe: own card colour
+          if (widget.objective != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: CardColourSetting(storeKey: "objective:" + widget.objective!.objectivePk),
+              ),
+            ),
           SliverToBoxAdapter(
             child: SizedBox(
               height: 25,

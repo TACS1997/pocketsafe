@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/sharedBudgetSettings.dart';
 import 'package:budget/pages/transactionFilters.dart';
@@ -366,6 +367,8 @@ class BudgetContainer extends StatelessWidget {
             context,
             "lightDarkAccentHeavyLight",
           );
+    if (psCardColour("budget:${budget.budgetPk}") != null)
+      backgroundColor = psCardBg(context, key: "budget:${budget.budgetPk}");
     return Container(
       decoration: BoxDecoration(
         boxShadow: boxShadowCheck(boxShadowGeneral(context)),

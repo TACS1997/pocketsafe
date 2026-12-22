@@ -163,6 +163,8 @@ S = {
  "ps-filter-loans": ("Loans", "Empréstimos"),
  "ps-filter-categories": ("Categories", "Categorias"),
  "ps-filter-subcategories": ("Subcategories", "Subcategorias"),
+ "ps-card-colour": ("Card colour", "Cor do cartão"),
+ "ps-card-colour-default": ("Default", "Predefinida"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

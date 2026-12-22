@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -226,7 +227,7 @@ class _HomePageObjectivesState extends State<HomePageObjectives> {
                         borderRadius:
                             BorderRadiusDirectional.circular(borderRadius),
                         child: Tappable(
-                          color: getColor(context, "lightDarkAccentHeavyLight"),
+                          color: psCardBg(context),
                           borderRadius: borderRadius,
                           onLongPress: () async {
                             openBottomSheet(

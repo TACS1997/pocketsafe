@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -891,6 +892,14 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
               ),
             ),
           ),
+          // PocketSafe: own card colour
+          if (widget.budget != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: CardColourSetting(storeKey: "budget:" + widget.budget!.budgetPk),
+              ),
+            ),
           SliverToBoxAdapter(
               child: HorizontalBreak(
             padding: EdgeInsetsDirectional.symmetric(vertical: 15),

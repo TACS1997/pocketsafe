@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addWalletPage.dart';
@@ -41,7 +42,7 @@ class WalletEntry extends StatelessWidget {
             walletPk: walletWithDetails.wallet.walletPk),
         button: (openContainer) {
           return Tappable(
-            color: getColor(context, "lightDarkAccentHeavyLight"),
+            color: psCardBg(context, key: "wallet:${walletWithDetails.wallet.walletPk}"),
             borderRadius: 14,
             child: AnimatedContainer(
               decoration: BoxDecoration(
@@ -170,7 +171,7 @@ class WalletEntryRow extends StatelessWidget {
             )
           : WatchedWalletDetailsPage(
               walletPk: walletWithDetails.wallet.walletPk),
-      closedColor: getColor(context, "lightDarkAccentHeavyLight"),
+      closedColor: psCardBg(context, key: "wallet:${walletWithDetails.wallet.walletPk}"),
       button: (openContainer) {
         return Tappable(
           color: Colors.transparent,

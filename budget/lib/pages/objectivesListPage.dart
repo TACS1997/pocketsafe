@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -398,7 +399,7 @@ class ObjectiveContainer extends StatelessWidget {
     Color containerColor =
         getPlatform() == PlatformOS.isIOS && forceAndroidBubbleDesign == false
             ? Theme.of(context).colorScheme.background
-            : getColor(context, "lightDarkAccentHeavyLight");
+            : psCardBg(context, key: "objective:${objective.objectivePk}");
     EdgeInsetsDirectional containerPadding = EdgeInsetsDirectional.only(
       start:
           getPlatform() == PlatformOS.isIOS && forceAndroidBubbleDesign == false
@@ -765,7 +766,7 @@ class ObjectiveContainerDifferenceLoan extends StatelessWidget {
     Color containerColor =
         getPlatform() == PlatformOS.isIOS && forceAndroidBubbleDesign == false
             ? Theme.of(context).colorScheme.background
-            : getColor(context, "lightDarkAccentHeavyLight");
+            : psCardBg(context, key: "objective:${objective.objectivePk}");
     Widget child = WatchTotalAndAmountOfObjective(
       objective: objective,
       builder: (objectiveAmount, totalAmount, percentageTowardsGoal) {

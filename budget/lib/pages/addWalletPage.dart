@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -501,6 +502,14 @@ class _AddWalletPageState extends State<AddWalletPage> {
                     ),
                   ),
           ),
+          // PocketSafe: own card colour (Home)
+          if (widget.wallet != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: CardColourSetting(storeKey: "wallet:" + widget.wallet!.walletPk),
+              ),
+            ),
           // PocketSafe: low-balance alert for this account
           if (widget.wallet != null)
             SliverToBoxAdapter(
