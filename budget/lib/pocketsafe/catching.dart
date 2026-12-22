@@ -4,6 +4,8 @@ import 'package:budget/main.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/pocketsafe/shopCategories.dart';
+import 'package:budget/pocketsafe/lowBalance.dart';
+import 'package:budget/pocketsafe/debts.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:budget/widgets/util/appLinks.dart';
 import 'package:budget/pocketsafe/native.dart';
@@ -34,6 +36,8 @@ void applyPocketSafeDefaults() {
 
 void initPocketSafeCatching() {
   applyPocketSafeDefaults();
+  watchLowBalances();
+  watchDebtLoans();
   pocketSafeChannel.setMethodCallHandler((call) async {
     if (call.method == "caughtChanged") syncCaught();
   });

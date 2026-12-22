@@ -6,6 +6,7 @@ import 'package:budget/pages/settingsPage.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/pocketsafe/lowBalance.dart';
 import 'package:budget/widgets/animatedExpanded.dart';
 import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/dropdownSelect.dart';
@@ -500,6 +501,45 @@ class _AddWalletPageState extends State<AddWalletPage> {
                     ),
                   ),
           ),
+          // PocketSafe: low-balance alert for this account
+          if (widget.wallet != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: StatefulBuilder(
+                  builder: (context, setRow) {
+                    final double? limit = lowBalanceLimits()[widget.wallet!.walletPk];
+                    return SettingsContainer(
+                      title: "ps-low-balance".tr(),
+                      description: limit == null
+                          ? "ps-low-balance-off".tr()
+                          : "ps-low-balance-on".tr(namedArgs: {"limit": limit.toStringAsFixed(2)}),
+                      icon: Icons.notifications_active_rounded,
+                      onTap: () async {
+                        double amount = limit ?? 0;
+                        await openBottomSheet(
+                          context,
+                          PopupFramework(
+                            title: "ps-low-balance".tr(),
+                            subtitle: "ps-low-balance-zero-off".tr(),
+                            child: SelectAmount(
+                              amountPassed: amount.toString(),
+                              allowZero: true,
+                              onlyShowCurrencyIcon: true,
+                              setSelectedAmount: (a, _) => amount = a.abs(),
+                              next: () => popRoute(context),
+                              nextLabel: "set-amount".tr(),
+                            ),
+                          ),
+                        );
+                        await setLowBalanceLimit(widget.wallet!.walletPk, amount == 0 ? null : amount);
+                        setRow(() {});
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
           if (widget.wallet != null)
             SliverToBoxAdapter(
               child: Padding(

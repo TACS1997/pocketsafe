@@ -99,6 +99,19 @@ S = {
  "ps-cards-choose-category": ("Choose a category", "Escolha uma categoria"),
  "ps-cards-skip": ("Skip", "Saltar"),
  "ps-cards-skipped": ("{n} skipped", "{n} saltados"),
+ "ps-low-balance": ("Warn me when the balance is low", "Avisar quando o saldo estiver baixo"),
+ "ps-low-balance-off": ("Off", "Desligado"),
+ "ps-low-balance-on": ("Below {limit}", "Abaixo de {limit}"),
+ "ps-low-balance-zero-off": ("0 turns it off", "0 desliga"),
+ "ps-low-balance-title": ("{account} is low", "{account} com saldo baixo"),
+ "ps-low-balance-body": ("Balance {balance}, below your limit of {limit}", "Saldo {balance}, abaixo do seu limite de {limit}"),
+ # Debts instead of "borrowed" (owner: money you owe and don't have)
+ "borrowed": ("Debt", "Dívida"),
+ "lent-and-borrowed": ("Lent & Debts", "Emprestado e dívidas"),
+ "borrowed-transaction-type-description-1": ("Money you owe someone", "Dinheiro que deve a alguém"),
+ "borrowed-transaction-type-description-2": ("Shown as owed until marked 'Settled'", "Aparece como em dívida até marcar 'Resolvido'"),
+ "change-loan-amount-tip-borrowed": ("To change the total, add a record to the debt.", "Para alterar o total, adicione um registo à dívida."),
+ "borrowed-funds": ("Debts", "Dívidas"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

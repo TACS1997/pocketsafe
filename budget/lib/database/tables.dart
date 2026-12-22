@@ -5,6 +5,7 @@ import 'package:budget/pages/objectivesListPage.dart';
 import 'package:budget/pages/transactionFilters.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/firebaseAuthGlobal.dart';
+import 'package:budget/pocketsafe/debts.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/shareBudget.dart';
 import 'package:budget/struct/syncClient.dart';
@@ -5801,7 +5802,7 @@ class FinanceDatabase extends _$FinanceDatabase {
         searchFilters.categoryPks.contains("0")
             ? Constant(true)
             : tbl.categoryFk.equals("0").not();
-    Expression<bool> isNotLoan = tbl.objectiveLoanFk.isNull() &
+    Expression<bool> isNotLoan = (tbl.objectiveLoanFk.isNull() | isDebtPayment(tbl)) &
         tbl.type.isNotInValues(
             [TransactionSpecialType.credit, TransactionSpecialType.debt]);
     Expression<bool> isIncome = searchFilters.expenseIncome.length <= 0
@@ -6082,7 +6083,7 @@ class FinanceDatabase extends _$FinanceDatabase {
                       TransactionSpecialType.debt.index
                     ]) |
                     tbl.type.isNull()) &
-                (tbl.objectiveLoanFk.isNull())))
+                (tbl.objectiveLoanFk.isNull() | isDebtPayment(tbl))))
         : Constant(true);
 
     Expression<bool> includeAddedToObjective = budgetTransactionFilters
@@ -6713,11 +6714,16 @@ class FinanceDatabase extends _$FinanceDatabase {
   Expression<bool> onlyShowIfOnlyExpenseAndIncome(
       $TransactionsTable tbl, bool enabled) {
     return (enabled == false ? Constant(true) : Constant(false)) |
-        ((tbl.objectiveLoanFk.isNull() &
+        (((tbl.objectiveLoanFk.isNull() | isDebtPayment(tbl)) &
             tbl.type.isNotInValues(
                 [TransactionSpecialType.credit, TransactionSpecialType.debt]) &
             tbl.categoryFk.equals("0").not()));
   }
+
+  // PocketSafe: a payment on a debt (see pocketsafe/debts.dart) is spending, not just a loan record
+  Expression<bool> isDebtPayment($TransactionsTable tbl) => psDebtLoanPks.isEmpty
+      ? Constant(false)
+      : tbl.objectiveLoanFk.isIn(psDebtLoanPks) & tbl.income.equals(false);
 
   Stream<TotalWithCount?> watchTotalWithCountOfWallet({
     bool? isIncome = null,
