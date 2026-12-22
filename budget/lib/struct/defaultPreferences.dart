@@ -334,6 +334,11 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
 enum AppAnimations { all, minimal, disabled }
 
 Future attemptToMigrateSetLongTermLoansAmountTo0() async {
+  // PocketSafe: off. Its "done" flag was only set in memory, so it could run again on a later start and wipe
+  // every loan's and debt's amount (seen: a split loan reset to 0 after an app update). PocketSafe never had the
+  // old Cashew data this migrated.
+  return;
+  // ignore: dead_code
   try {
     if (appStateSettings["hasOnboarded"] == true &&
         appStateSettings["migratedSetLongTermLoansAmountTo0"] != true) {

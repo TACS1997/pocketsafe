@@ -406,6 +406,8 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
                     controller: _scrollController,
                     slivers: [
                       sliverAppBar,
+                      // PocketSafe: same air under the title bar as other pages
+                      SliverToBoxAdapter(child: SizedBox(height: 18)),
                       ...loanInfoAppBar,
                       ...oneTimeLoanList(false)
                     ],
@@ -427,6 +429,7 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
                         sliver: MultiSliver(
                           children: [
                             sliverAppBar,
+                            SliverToBoxAdapter(child: SizedBox(height: 18)),
                             SliverToBoxAdapter(
                               child: Padding(
                                 padding: EdgeInsetsDirectional.only(bottom: 13),

@@ -1298,5 +1298,14 @@
   "ps-split-short": "Divida despesas, veja quem deve",
   "ps-statement-short": "Corrija e complete com o extrato",
   "ps-split-add-person": "Adicionar pessoa",
-  "ps-split-save-group": "Guardar como grupo"
+  "ps-split-save-group": "Guardar como grupo",
+  "ps-filter-kind": "Despesa / receita",
+  "ps-filter-paid": "Estado",
+  "ps-filter-method": "Adicionado por",
+  "ps-filter-budgets": "Orçamentos",
+  "ps-filter-excluded": "Excluído do orçamento",
+  "ps-filter-goals": "Objetivos",
+  "ps-filter-loans": "Empréstimos",
+  "ps-filter-categories": "Categorias",
+  "ps-filter-subcategories": "Subcategorias"
 }

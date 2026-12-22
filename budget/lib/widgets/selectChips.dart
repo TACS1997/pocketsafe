@@ -37,6 +37,7 @@ class SelectChips<T> extends StatefulWidget {
     this.extraWidgetBeforeSticky = false,
     this.backgroundColor,
     this.compactTitle,
+    this.compactEmptyLabel,
   });
   final List<T> items;
   final bool Function(T) getSelected;
@@ -58,6 +59,7 @@ class SelectChips<T> extends StatefulWidget {
   final Color? backgroundColor;
   // PocketSafe: with a title, one row "Title  current ▾" that opens all the options in a popup
   final String? compactTitle;
+  final String? compactEmptyLabel; // PocketSafe: shown when nothing is picked (filters: "All")
 
   @override
   State<SelectChips<T>> createState() => _SelectChipsState<T>();
@@ -185,7 +187,7 @@ class _SelectChipsState<T> extends State<SelectChips<T>> {
             Expanded(
               child: Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: TextFont(text: chosen == "" ? "-" : chosen, fontSize: 16, marquee: true),
+                child: TextFont(text: chosen == "" ? (widget.compactEmptyLabel ?? "-") : chosen, fontSize: 16, marquee: true),
               ),
             ),
             Icon(Icons.expand_more_rounded),

@@ -1,3 +1,7 @@
+import 'package:budget/widgets/textWidgets.dart';
+import 'package:budget/widgets/tappable.dart';
+import 'package:budget/widgets/framework/popupFramework.dart';
+import 'package:budget/widgets/openBottomSheet.dart';
 import 'dart:math';
 
 import 'package:budget/database/tables.dart';
@@ -608,56 +612,102 @@ class _TransactionFiltersSelectionState
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SelectCategory(
-          horizontalList: true,
-          showSelectedAllCategoriesIfNoneSelected: true,
-          addButton: false,
-          selectedCategories: selectedFilters.categoryPks,
-          setSelectedCategories: (List<String>? categories) async {
-            selectedFilters.categoryPks = categories ?? [];
-            if (selectedFilters.categoryPks.length <= 0)
-              selectedFilters.subcategoryPks = [];
+        // PocketSafe: categories in one row; both pickers (category, subcategory) in a popup
+        StreamBuilder<List<TransactionCategory>>(
+          stream: database.watchAllCategories(),
+          builder: (context, snap) {
+            final Map<String, String> names = {for (final c in snap.data ?? <TransactionCategory>[]) c.categoryPk: c.name};
+            final String chosen = [
+              ...selectedFilters.categoryPks.map((pk) => names[pk] ?? ""),
+              ...(selectedFilters.subcategoryPks ?? []).map((pk) => names[pk] ?? ""),
+            ].where((n) => n != "").join(", ");
+            return Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 3),
+              child: Tappable(
+                color: getColor(context, "lightDarkAccent"),
+                borderRadius: 15,
+                onTap: () => openBottomSheet(
+                  context,
+                  PopupFramework(
+                    title: "ps-filter-categories".tr(),
+                    child: StatefulBuilder(
+                      builder: (context, setPopup) => Column(children: [
+                    SelectCategory(
+                      horizontalList: false,
+                      showSelectedAllCategoriesIfNoneSelected: true,
+                      addButton: false,
+                      selectedCategories: selectedFilters.categoryPks,
+                      setSelectedCategories: (List<String>? categories) async {
+                        selectedFilters.categoryPks = categories ?? [];
+                        if (selectedFilters.categoryPks.length <= 0)
+                          selectedFilters.subcategoryPks = [];
 
-            // Remove any subcategories that are selected that no longer
-            // have the primary category selected
-            for (String subCategoryPk in ([
-              ...selectedFilters.subcategoryPks ?? []
-            ])) {
-              TransactionCategory subCategory =
-                  await database.getCategoryInstance(subCategoryPk);
-              if ((categories ?? []).contains(subCategory.mainCategoryPk) ==
-                  false) {
-                (selectedFilters.subcategoryPks ?? []).remove(subCategoryPk);
-              }
-            }
+                        // Remove any subcategories that are selected that no longer
+                        // have the primary category selected
+                        for (String subCategoryPk in ([
+                          ...selectedFilters.subcategoryPks ?? []
+                        ])) {
+                          TransactionCategory subCategory =
+                              await database.getCategoryInstance(subCategoryPk);
+                          if ((categories ?? []).contains(subCategory.mainCategoryPk) ==
+                              false) {
+                            (selectedFilters.subcategoryPks ?? []).remove(subCategoryPk);
+                          }
+                        }
 
-            setSearchFilters();
+                        setSearchFilters();
+                        setPopup(() {});
+                      },
+                    ),
+                    if (selectedFilters.categoryPks.isNotEmpty)
+                    SelectCategory(
+                      horizontalList: false,
+                      showSelectedAllCategoriesIfNoneSelected: true,
+                      addButton: false,
+                      selectedCategories: selectedFilters.subcategoryPks,
+                      setSelectedCategories: (List<String>? categories) {
+                        selectedFilters.subcategoryPks = categories ?? [];
+                        setSearchFilters();
+                        setPopup(() {});
+                      },
+                      mainCategoryPks: selectedFilters.categoryPks,
+                      forceSelectAllToFalse: selectedFilters.subcategoryPks == null,
+                      header: [
+                        SelectedCategoryHorizontalExtraButton(
+                          label: "none".tr(),
+                          onTap: () {
+                            selectedFilters.subcategoryPks = null;
+                            setSearchFilters();
+                        setPopup(() {});
+                          },
+                          isOutlined: selectedFilters.subcategoryPks == null,
+                          icon: appStateSettings["outlinedIcons"]
+                              ? Icons.block_outlined
+                              : Icons.block_rounded,
+                        ),
+                      ],
+                    ),
+                      ]),
+                    ),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 13),
+                  child: Row(children: [
+                    TextFont(text: "ps-filter-categories".tr(), fontSize: 16, fontWeight: FontWeight.bold),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextFont(text: chosen == "" ? "all".tr() : chosen, fontSize: 16, marquee: true),
+                      ),
+                    ),
+                    Icon(Icons.expand_more_rounded),
+                  ]),
+                ),
+              ),
+            );
           },
-        ),
-        SelectCategory(
-          horizontalList: true,
-          showSelectedAllCategoriesIfNoneSelected: true,
-          addButton: false,
-          selectedCategories: selectedFilters.subcategoryPks,
-          setSelectedCategories: (List<String>? categories) {
-            selectedFilters.subcategoryPks = categories ?? [];
-            setSearchFilters();
-          },
-          mainCategoryPks: selectedFilters.categoryPks,
-          forceSelectAllToFalse: selectedFilters.subcategoryPks == null,
-          header: [
-            SelectedCategoryHorizontalExtraButton(
-              label: "none".tr(),
-              onTap: () {
-                selectedFilters.subcategoryPks = null;
-                setSearchFilters();
-              },
-              isOutlined: selectedFilters.subcategoryPks == null,
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.block_outlined
-                  : Icons.block_rounded,
-            ),
-          ],
         ),
         StreamBuilder<RangeValues>(
           stream: database.getHighestLowestAmount(
@@ -695,6 +745,8 @@ class _TransactionFiltersSelectionState
         ),
         SizedBox(height: 10),
         SelectChips(
+          compactTitle: "ps-filter-kind".tr(), // PocketSafe: one row + popup, like Add transaction
+          compactEmptyLabel: "all".tr(),
           items: ExpenseIncome.values,
           getLabel: (ExpenseIncome item) {
             return item == ExpenseIncome.expense
@@ -730,6 +782,8 @@ class _TransactionFiltersSelectionState
           },
         ),
         SelectChips(
+          compactTitle: "transaction-type".tr(), // PocketSafe: one row + popup, like Add transaction
+          compactEmptyLabel: "all".tr(),
           items: [null, ...TransactionSpecialType.values],
           getLabel: (TransactionSpecialType? item) {
             return transactionTypeDisplayToEnum[item]
@@ -765,6 +819,8 @@ class _TransactionFiltersSelectionState
           },
         ),
         SelectChips(
+          compactTitle: "ps-filter-paid".tr(), // PocketSafe: one row + popup, like Add transaction
+          compactEmptyLabel: "all".tr(),
           items: PaidStatus.values,
           getLabel: (PaidStatus item) {
             return item == PaidStatus.paid
@@ -795,6 +851,8 @@ class _TransactionFiltersSelectionState
                 return SizedBox.shrink();
               List<MethodAdded?> possibleMethodAdded = snapshot.data ?? [];
               return SelectChips(
+                compactTitle: "ps-filter-method".tr(), // PocketSafe: one row + popup, like Add transaction
+                compactEmptyLabel: "all".tr(),
                 items: possibleMethodAdded,
                 getLabel: (MethodAdded? item) {
                   return item?.name.capitalizeFirst ?? "default".tr();
@@ -815,6 +873,8 @@ class _TransactionFiltersSelectionState
           ),
 
         SelectChips(
+          compactTitle: "account".tr(), // PocketSafe: one row + popup, like Add transaction
+          compactEmptyLabel: "all".tr(),
           items: Provider.of<AllWallets>(context).list,
           onLongPress: (TransactionWallet? item) {
             pushRoute(
@@ -891,6 +951,8 @@ class _TransactionFiltersSelectionState
                   //   },
                   // ),
                   SelectChips(
+                    compactTitle: "ps-filter-budgets".tr(), // PocketSafe: one row + popup, like Add transaction
+                    compactEmptyLabel: "all".tr(),
                     items: [null, ...snapshot.data!],
                     onLongPress: (Budget? item) {
                       pushRoute(
@@ -948,6 +1010,8 @@ class _TransactionFiltersSelectionState
               return Column(
                 children: [
                   SelectChips(
+                    compactTitle: "ps-filter-excluded".tr(), // PocketSafe: one row + popup, like Add transaction
+                    compactEmptyLabel: "all".tr(),
                     items: snapshot.data!,
                     onLongPress: (Budget? item) {
                       pushRoute(
@@ -1006,6 +1070,8 @@ class _TransactionFiltersSelectionState
               return SizedBox.shrink();
             if (snapshot.hasData) {
               return SelectChips(
+                compactTitle: "ps-filter-goals".tr(), // PocketSafe: one row + popup, like Add transaction
+                compactEmptyLabel: "all".tr(),
                 items: [null, ...snapshot.data!],
                 onLongPress: (Objective? item) {
                   pushRoute(
@@ -1063,6 +1129,8 @@ class _TransactionFiltersSelectionState
               return SizedBox.shrink();
             if (snapshot.hasData) {
               return SelectChips(
+                compactTitle: "ps-filter-loans".tr(), // PocketSafe: one row + popup, like Add transaction
+                compactEmptyLabel: "all".tr(),
                 items: [null, ...snapshot.data!],
                 onLongPress: (Objective? item) {
                   pushRoute(

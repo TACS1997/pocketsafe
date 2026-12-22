@@ -1298,5 +1298,14 @@
   "ps-split-short": "Split expenses, see who owes whom",
   "ps-statement-short": "Fix and complete from your bank's file",
   "ps-split-add-person": "Add person",
-  "ps-split-save-group": "Save as group"
+  "ps-split-save-group": "Save as group",
+  "ps-filter-kind": "Expense / income",
+  "ps-filter-paid": "Status",
+  "ps-filter-method": "Added by",
+  "ps-filter-budgets": "Budgets",
+  "ps-filter-excluded": "Excluded from budget",
+  "ps-filter-goals": "Goals",
+  "ps-filter-loans": "Loans",
+  "ps-filter-categories": "Categories",
+  "ps-filter-subcategories": "Subcategories"
 }

@@ -154,6 +154,15 @@ S = {
  "ps-statement-short": ("Fix and complete from your bank's file", "Corrija e complete com o extrato"),
  "ps-split-add-person": ("Add person", "Adicionar pessoa"),
  "ps-split-save-group": ("Save as group", "Guardar como grupo"),
+ "ps-filter-kind": ("Expense / income", "Despesa / receita"),
+ "ps-filter-paid": ("Status", "Estado"),
+ "ps-filter-method": ("Added by", "Adicionado por"),
+ "ps-filter-budgets": ("Budgets", "Orçamentos"),
+ "ps-filter-excluded": ("Excluded from budget", "Excluído do orçamento"),
+ "ps-filter-goals": ("Goals", "Objetivos"),
+ "ps-filter-loans": ("Loans", "Empréstimos"),
+ "ps-filter-categories": ("Categories", "Categorias"),
+ "ps-filter-subcategories": ("Subcategories", "Subcategorias"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 
