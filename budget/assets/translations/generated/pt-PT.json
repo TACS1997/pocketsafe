@@ -1296,5 +1296,7 @@
   "ps-split-doesnt-add-up": "As partes não somam o total",
   "ps-split-lent-part": "Parte dos outros: {title}",
   "ps-split-short": "Divida despesas, veja quem deve",
-  "ps-statement-short": "Corrija e complete com o extrato"
+  "ps-statement-short": "Corrija e complete com o extrato",
+  "ps-split-add-person": "Adicionar pessoa",
+  "ps-split-save-group": "Guardar como grupo"
 }

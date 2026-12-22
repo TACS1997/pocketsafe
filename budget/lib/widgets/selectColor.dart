@@ -69,7 +69,7 @@ class _SelectColorState extends State<SelectColor> {
       if (widget.selectedColor != null) {
         int index = 0;
         for (Color color in selectableColorsList) {
-          if (color.toString() == widget.selectedColor.toString()) {
+          if (color.toARGB32() == widget.selectedColor!.toARGB32()) {
             setState(() {
               selectedIndex = index;
               selectedColor = widget.selectedColor;
@@ -171,7 +171,7 @@ class _SelectColorState extends State<SelectColor> {
                                     selectedIndex ==
                                         selectableColorsList.length - 1 &&
                                     index == selectedIndex) ||
-                                selectedColor.toString() == color.toString(),
+                                selectedColor?.toARGB32() == color.toARGB32(),
                           ),
               );
             },
@@ -270,8 +270,7 @@ class _SelectColorState extends State<SelectColor> {
                                     });
                                   }
                                 },
-                                outline: selectedColor.toString() ==
-                                    color.toString(),
+                                outline: selectedColor?.toARGB32() == color.toARGB32(),
                               ),
                       ),
                     )

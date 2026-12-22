@@ -1296,5 +1296,7 @@
   "ps-split-doesnt-add-up": "The parts don't add up to the total",
   "ps-split-lent-part": "Others' part: {title}",
   "ps-split-short": "Split expenses, see who owes whom",
-  "ps-statement-short": "Fix and complete from your bank's file"
+  "ps-statement-short": "Fix and complete from your bank's file",
+  "ps-split-add-person": "Add person",
+  "ps-split-save-group": "Save as group"
 }

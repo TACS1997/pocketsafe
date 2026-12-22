@@ -6,6 +6,7 @@ import 'package:budget/pages/transactionFilters.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/firebaseAuthGlobal.dart';
 import 'package:budget/pocketsafe/debts.dart';
+import 'package:budget/pocketsafe/splitLoans.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/shareBudget.dart';
 import 'package:budget/struct/syncClient.dart';
@@ -3433,6 +3434,11 @@ class FinanceDatabase extends _$FinanceDatabase {
   }) async {
     if (updateSharedEntry == true && appStateSettings["sharedBudgets"] == false)
       updateSharedEntry = false;
+    // PocketSafe: a friend paying back a split goes back into its category like a refund (income false, amount
+    // positive: money in, Dining ends at your share), not as income.
+    // shortcut: every line with a category on a split loan is treated as a repayment; lending more goes through a new split.
+    if (psSplitLoanPks.contains(transaction.objectiveLoanFk) && transaction.categoryFk != "0")
+      transaction = transaction.copyWith(income: false, amount: transaction.amount.abs());
     double maxAmount = 999999999999;
     if (transaction.amount >= maxAmount)
       transaction = transaction.copyWith(amount: maxAmount);
@@ -5628,6 +5634,8 @@ class FinanceDatabase extends _$FinanceDatabase {
 
   Stream<double?> watchTotalAmountObjectiveLoan(
       AllWallets allWallets, Objective objective) {
+    // PocketSafe: on a split loan everything owed is the loan's amount; its lines are only repayments
+    if (psSplitLoanPks.contains(objective.objectivePk)) return Stream.value(0);
     List<Stream<double?>> mergedStreams = [];
     for (TransactionWallet wallet in allWallets.list) {
       final totalAmt =
@@ -6721,9 +6729,15 @@ class FinanceDatabase extends _$FinanceDatabase {
   }
 
   // PocketSafe: a payment on a debt (see pocketsafe/debts.dart) is spending, not just a loan record
-  Expression<bool> isDebtPayment($TransactionsTable tbl) => psDebtLoanPks.isEmpty
-      ? Constant(false)
-      : tbl.objectiveLoanFk.isIn(psDebtLoanPks) & tbl.income.equals(false);
+  // PocketSafe: loan lines that count in stats: payments on debts, and friends paying back a split
+  // (back into its category, so Dining ends at your share).
+  Expression<bool> isDebtPayment($TransactionsTable tbl) =>
+      (psDebtLoanPks.isEmpty
+          ? Constant(false)
+          : tbl.objectiveLoanFk.isIn(psDebtLoanPks) & tbl.income.equals(false)) |
+      (psSplitLoanPks.isEmpty
+          ? Constant(false)
+          : tbl.objectiveLoanFk.isIn(psSplitLoanPks) & tbl.categoryFk.equals("0").not());
 
   Stream<TotalWithCount?> watchTotalWithCountOfWallet({
     bool? isIncome = null,

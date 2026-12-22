@@ -47,7 +47,15 @@ class _AutoScrollState extends State<AutoScroll> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => widget.alignment == null
+      // no LayoutBuilder here: it can't answer "how wide are you?" (IntrinsicWidth parents, some popups)
+      ? SingleChildScrollView(
+          controller: controller,
+          scrollDirection: Axis.horizontal,
+          physics: NeverScrollableScrollPhysics(),
+          child: widget.child,
+        )
+      : LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
           controller: controller,
           scrollDirection: Axis.horizontal,

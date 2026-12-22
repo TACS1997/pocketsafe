@@ -411,7 +411,7 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
       : 0;
   int previousPage = 0;
 
-  // PocketSafe: on phones the bottom-bar pages are side by side and follow the finger (like CavyLife).
+  // PocketSafe: on phones the bottom-bar pages sit in a PageView (kept alive, no swiping); the bar switches them.
   PageController pager = PageController(initialPage: 0);
   bool pagerAnimating = false;
   bool get usePager => widget.widthSideNavigationBar <= 0;
@@ -430,9 +430,8 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
     if (usePager && slot >= 0 && !navIndices().contains(currentPage)) pager = PageController(initialPage: slot);
     if (usePager && slot >= 0 && navIndices().contains(currentPage) && pager.hasClients) {
       pagerAnimating = true;
-      pager
-          .animateToPage(slot, duration: Duration(milliseconds: 300), curve: Curves.easeOutCubic)
-          .whenComplete(() => pagerAnimating = false);
+      pager.jumpToPage(slot);
+      pagerAnimating = false;
     }
     setState(() {
       previousPage = currentPage;
@@ -541,6 +540,7 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
           child: usePager && navIndices().contains(currentPage)
             ? PageView(
                 controller: pager,
+                physics: NeverScrollableScrollPhysics(), // owner: no swiping between main pages, only the bar
                 onPageChanged: (i) {
                   if (pagerAnimating) return;
                   sidebarStateKey.currentState?.setSelectedIndex(navIndices()[i]);

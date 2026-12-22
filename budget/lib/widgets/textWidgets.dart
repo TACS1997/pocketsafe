@@ -58,7 +58,14 @@ class TextFont extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (marquee)
+    // PocketSafe: every one-line, start-aligned text slides instead of ending in "…"
+    final bool autoMarquee = maxLines == 1 &&
+        overflow == null &&
+        !autoSizeText &&
+        richTextSpan == null &&
+        overflowReplacement == null &&
+        (textAlign == TextAlign.start || textAlign == TextAlign.left || textAlign == TextAlign.justify);
+    if (marquee || autoMarquee)
       return AutoScroll(
         alignment: marqueeCentered ? AlignmentDirectional.center : null,
         child: TextFont(

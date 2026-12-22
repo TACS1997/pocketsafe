@@ -1,3 +1,5 @@
+import 'package:budget/pocketsafe/splitLoans.dart';
+import 'package:budget/struct/iconObjects.dart';
 import 'package:flutter/scheduler.dart';
 // PocketSafe purchase catching (not in Cashew): the native listener reads payment notifications; here the
 // confirmed ones (Add / Edit) become transactions. Nothing is added without the user's tap.
@@ -46,11 +48,26 @@ void logSlowFrames() {
   });
 }
 
+/// Decodes the 277 category icons in the background after start-up, a few per frame, so the icon picker and
+/// category grids open without decoding them all at once (that was the lag when icons open).
+Future precacheCategoryIcons() async {
+  await Future.delayed(Duration(seconds: 6));
+  final BuildContext? c = navigatorKey.currentContext;
+  if (c == null) return;
+  for (final i in iconObjects) {
+    if (!c.mounted) return;
+    await precacheImage(AssetImage("assets/categories/" + i.icon), c);
+    await Future.delayed(Duration(milliseconds: 8));
+  }
+}
+
 void initPocketSafeCatching() {
   logSlowFrames();
   applyPocketSafeDefaults();
   watchLowBalances();
   watchDebtLoans();
+  migrateOldSplits();
+  precacheCategoryIcons();
   pocketSafeChannel.setMethodCallHandler((call) async {
     if (call.method == "caughtChanged") syncCaught();
   });

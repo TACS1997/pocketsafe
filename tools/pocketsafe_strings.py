@@ -152,6 +152,8 @@ S = {
  "ps-split-lent-part": ("Others' part: {title}", "Parte dos outros: {title}"),
  "ps-split-short": ("Split expenses, see who owes whom", "Divida despesas, veja quem deve"),
  "ps-statement-short": ("Fix and complete from your bank's file", "Corrija e complete com o extrato"),
+ "ps-split-add-person": ("Add person", "Adicionar pessoa"),
+ "ps-split-save-group": ("Save as group", "Guardar como grupo"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

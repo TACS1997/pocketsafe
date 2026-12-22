@@ -663,6 +663,7 @@ class SelectedCategoryHorizontalExtraButton extends StatelessWidget {
                 text: label,
                 fontSize: 10,
                 maxLines: 1,
+                    marquee: true, // PocketSafe: slide instead of "Entertai…"
               ),
             ),
           )

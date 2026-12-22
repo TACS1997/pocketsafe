@@ -183,6 +183,7 @@ class CategoryIcon extends StatelessWidget {
                     text: category != null ? category.name : "",
                     fontSize: labelSize,
                     maxLines: 1,
+                    marquee: true, // PocketSafe: slide instead of "Entertai…"
                   ),
                 ),
               )

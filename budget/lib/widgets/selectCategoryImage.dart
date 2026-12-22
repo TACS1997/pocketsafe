@@ -158,8 +158,11 @@ class _SelectCategoryImageState extends State<SelectCategoryImage> {
           Center(
             child: Wrap(
               alignment: WrapAlignment.center,
-              children: iconObjects.map((IconForCategory image) {
-                bool show = searchTerm == "" || searchIcons(searchTerm).contains(image);
+              children: () {
+                // PocketSafe: search once per keystroke, not once per icon
+                final Set<IconForCategory>? found = searchTerm == "" ? null : searchIcons(searchTerm).toSet();
+                return iconObjects.map((IconForCategory image) {
+                bool show = found == null || found.contains(image);
                 if (show)
                   return ImageIcon(
                     sizePadding: 8,
@@ -184,7 +187,8 @@ class _SelectCategoryImageState extends State<SelectCategoryImage> {
                     outline: selectedImage == image.icon,
                   );
                 return SizedBox.shrink();
-              }).toList(),
+              }).toList();
+              }(),
             ),
           ),
           context.locale.toString() == "en"

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/splitPage.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -331,6 +332,12 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
               scrollController: _scrollController,
               resizeToAvoidBottomInset: true,
               actions: [
+                // PocketSafe: split an expense with friends; shares land in their loans here
+                IconButton(
+                  tooltip: "ps-split-new-entry".tr(),
+                  icon: Icon(Icons.call_split_rounded),
+                  onPressed: () => pushRoute(context, SplitEntryPage()),
+                ),
                 (allLoanObjectivesSnapshot.data?.length ?? 0) <= 0
                     ? StreamBuilder<List<Objective?>>(
                         stream: database.watchAllObjectives(
