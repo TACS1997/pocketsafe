@@ -133,6 +133,8 @@ class AddTransactionPage extends StatefulWidget {
 
 class _AddTransactionPageState extends State<AddTransactionPage>
     with SingleTickerProviderStateMixin {
+  bool pageFieldFocused = false; // PocketSafe: see the Focus around PageFramework
+
   TransactionCategory? selectedCategory;
   TransactionCategory? selectedSubCategory;
   double? selectedAmount;
@@ -1133,6 +1135,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(top: 5),
                   child: SelectChips(
+                    compactTitle: "transaction-type".tr(), // PocketSafe: one row + popup
                     allowMultipleSelected: false,
                     wrapped: enableDoubleColumn(context),
                     onLongPress: (item) {
@@ -1401,6 +1404,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(top: 5),
                         child: SelectChips(
+                          compactTitle: "account".tr(),
                           wrapped: enableDoubleColumn(context),
                           extraWidgetBeforeSticky: true,
                           allowMultipleSelected: false,
@@ -2034,9 +2038,17 @@ class _AddTransactionPageState extends State<AddTransactionPage>
         }
         return false;
       },
-      child: PageFramework(
+      // PocketSafe: resize for the keyboard only when a field on this page has focus; for the popups (title,
+      // amount…) the page behind stayed resizing on every keyboard frame, which made opening the keyboard lag.
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (hasFocus) {
+          if (hasFocus != pageFieldFocused) setState(() => pageFieldFocused = hasFocus);
+        },
+        child: PageFramework(
         belowAppBarPaddingWhenCenteredTitleSmall: 0,
-        resizeToAvoidBottomInset: true,
+        resizeToAvoidBottomInset: pageFieldFocused,
         title: widget.transaction == null
             ? isAddedToLoanObjective
                 ? "add-record".tr()
@@ -2215,7 +2227,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
             ],
           ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -3108,6 +3120,7 @@ class _SelectAddedBudgetState extends State<SelectAddedBudget> {
                   allowMultipleSelected: false,
                   wrapped: widget.wrapped ?? enableDoubleColumn(context),
                   extraHorizontalPadding: widget.extraHorizontalPadding,
+                  compactTitle: "budget".tr(),
                   onLongPress: (Budget? item) {
                     pushRoute(
                       context,
@@ -3216,6 +3229,7 @@ class _SelectObjectiveState extends State<SelectObjective> {
                   allowMultipleSelected: false,
                   wrapped: widget.wrapped ?? enableDoubleColumn(context),
                   extraHorizontalPadding: widget.extraHorizontalPadding,
+                  compactTitle: widget.objectiveType == ObjectiveType.loan ? "loan".tr() : "goal".tr(),
                   onLongPress: (Objective? item) {
                     pushRoute(
                       context,
@@ -3334,6 +3348,7 @@ class _SelectExcludeBudgetState extends State<SelectExcludeBudget> {
               child: SelectChips(
                 wrapped: widget.wrapped ?? enableDoubleColumn(context),
                 extraHorizontalPadding: widget.extraHorizontalPadding,
+                compactTitle: "exclude-from-budget".tr(),
                 onLongPress: (Budget item) {
                   pushRoute(
                     context,

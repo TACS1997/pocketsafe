@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 /// PocketSafe: one line that slides sideways by itself when it doesn't fit (like Imaganizer), still otherwise.
 class AutoScroll extends StatefulWidget {
-  const AutoScroll({required this.child, super.key});
+  const AutoScroll({required this.child, this.alignment, super.key});
   final Widget child;
+  final AlignmentGeometry? alignment; // set: fill the width and place text that fits there (e.g. centred tabs)
   @override
   State<AutoScroll> createState() => _AutoScrollState();
 }
@@ -46,10 +47,17 @@ class _AutoScrollState extends State<AutoScroll> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        controller: controller,
-        scrollDirection: Axis.horizontal,
-        physics: NeverScrollableScrollPhysics(),
-        child: widget.child,
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          controller: controller,
+          scrollDirection: Axis.horizontal,
+          physics: NeverScrollableScrollPhysics(),
+          child: box.hasBoundedWidth && widget.alignment != null
+              ? ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: box.maxWidth),
+                  child: Align(alignment: widget.alignment!, widthFactor: 1, child: widget.child),
+                )
+              : widget.child,
+        ),
       );
 }

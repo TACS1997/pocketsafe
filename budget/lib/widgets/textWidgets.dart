@@ -31,6 +31,7 @@ class TextFont extends StatelessWidget {
   final bool selectableText;
   final double? letterSpacing;
   final bool marquee; // PocketSafe: slide sideways instead of cutting the text
+  final bool marqueeCentered; // and keep text that fits centred in the full width (tabs)
 
   const TextFont({
     Key? key,
@@ -41,6 +42,7 @@ class TextFont extends StatelessWidget {
     this.textColor,
     this.maxLines = null,
     this.marquee = false,
+    this.marqueeCentered = false,
     this.fixParagraphMargin = false,
     this.shadow = false,
     this.selectableText = false,
@@ -58,6 +60,7 @@ class TextFont extends StatelessWidget {
   Widget build(BuildContext context) {
     if (marquee)
       return AutoScroll(
+        alignment: marqueeCentered ? AlignmentDirectional.center : null,
         child: TextFont(
           text: text,
           fontSize: fontSize,
@@ -134,8 +137,8 @@ class TextFont extends StatelessWidget {
                         text: textPassed,
                         children: richTextSpan,
                       ),
-                      textScaler: TextScaler.linear(
-                          MediaQuery.of(context).textScaleFactor),
+                      // PocketSafe: only the text scale, so the keyboard animation doesn't rebuild every label
+                      textScaler: MediaQuery.textScalerOf(context),
                     )
                   : autoSizeText
                       ? AutoSizeText(

@@ -174,8 +174,8 @@ class MonthSelectorState extends State<MonthSelector> {
                                               fontWeight: isToday
                                                   ? FontWeight.bold
                                                   : FontWeight.normal,
-                                              overflow: TextOverflow.clip,
-                                              maxLines: 1,
+                                              marquee: true, // PocketSafe: "December" slides instead of "Decembe"
+                                              marqueeCentered: true,
                                               textAlign: TextAlign.center,
                                             )
                                           : TextFont(
@@ -187,8 +187,8 @@ class MonthSelectorState extends State<MonthSelector> {
                                               fontWeight: isToday
                                                   ? FontWeight.bold
                                                   : FontWeight.normal,
-                                              overflow: TextOverflow.clip,
-                                              maxLines: 1,
+                                              marquee: true, // PocketSafe: "December" slides instead of "Decembe"
+                                              marqueeCentered: true,
                                               textAlign: TextAlign.center,
                                             ),
                                     ),

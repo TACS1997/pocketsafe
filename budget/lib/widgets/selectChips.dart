@@ -5,6 +5,8 @@ import 'package:budget/widgets/linearGradientFadedEdges.dart';
 import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/widgets/openBottomSheet.dart';
+import 'package:budget/widgets/framework/popupFramework.dart';
 import 'dart:async';
 import 'package:budget/colors.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -34,6 +36,7 @@ class SelectChips<T> extends StatefulWidget {
     this.allowMultipleSelected = true,
     this.extraWidgetBeforeSticky = false,
     this.backgroundColor,
+    this.compactTitle,
   });
   final List<T> items;
   final bool Function(T) getSelected;
@@ -53,6 +56,8 @@ class SelectChips<T> extends StatefulWidget {
   final bool allowMultipleSelected;
   final bool extraWidgetBeforeSticky;
   final Color? backgroundColor;
+  // PocketSafe: with a title, one row "Title  current ▾" that opens all the options in a popup
+  final String? compactTitle;
 
   @override
   State<SelectChips<T>> createState() => _SelectChipsState<T>();
@@ -106,8 +111,66 @@ class _SelectChipsState<T> extends State<SelectChips<T>> {
     super.initState();
   }
 
+  Future openCompact() async {
+    await openBottomSheet(
+      context,
+      PopupFramework(
+        title: widget.compactTitle,
+        child: StatefulBuilder(
+          builder: (c, setPopup) => SelectChips<T>(
+            items: widget.items,
+            getSelected: widget.getSelected,
+            onSelected: (T item) {
+              widget.onSelected(item);
+              setPopup(() {});
+              if (!widget.allowMultipleSelected) Navigator.pop(c);
+            },
+            getLabel: widget.getLabel,
+            getCustomBorderColor: widget.getCustomBorderColor,
+            getCustomSelectedColor: widget.getCustomSelectedColor,
+            extraWidgetBefore: widget.extraWidgetBefore,
+            extraWidgetAfter: widget.extraWidgetAfter,
+            onLongPress: widget.onLongPress,
+            wrapped: true,
+            getAvatar: widget.getAvatar,
+            selectedColor: widget.selectedColor,
+            allowMultipleSelected: widget.allowMultipleSelected,
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Widget compactRow(BuildContext context) {
+    final String chosen = widget.items.where(widget.getSelected).map(widget.getLabel).join(", ");
+    return Padding(
+      padding: widget.padding ?? EdgeInsetsDirectional.symmetric(horizontal: 18 + (widget.extraHorizontalPadding ?? 0), vertical: 3),
+      child: Tappable(
+        color: getColor(context, "lightDarkAccent"),
+        borderRadius: 15,
+        onTap: openCompact,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 13),
+          child: Row(children: [
+            TextFont(text: widget.compactTitle!, fontSize: 16, fontWeight: FontWeight.bold),
+            SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextFont(text: chosen == "" ? "-" : chosen, fontSize: 16, marquee: true),
+              ),
+            ),
+            Icon(Icons.expand_more_rounded),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.compactTitle != null && !widget.wrapped) return compactRow(context);
     List<Widget> children = [
       if (widget.extraWidgetBefore != null &&
           widget.extraWidgetBeforeSticky == false)
