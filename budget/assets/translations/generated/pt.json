@@ -1294,5 +1294,7 @@
   "ps-split-mode-shares": "Partes",
   "ps-split-incomplete": "Ponha um título, um valor e pelo menos mais uma pessoa",
   "ps-split-doesnt-add-up": "As partes não somam o total",
-  "ps-split-lent-part": "Parte dos outros: {title}"
+  "ps-split-lent-part": "Parte dos outros: {title}",
+  "ps-split-short": "Divida despesas, veja quem deve",
+  "ps-statement-short": "Corrija e complete com o extrato"
 }

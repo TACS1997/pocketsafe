@@ -111,31 +111,58 @@ class _SelectChipsState<T> extends State<SelectChips<T>> {
     super.initState();
   }
 
+  /// The option's own colour (accounts, budgets, goals have one), else the app's accent.
+  Color optionColor(T item) {
+    try {
+      final String? c = (item as dynamic).colour;
+      if (c != null) return HexColor(c);
+    } catch (_) {}
+    return widget.getCustomBorderColor?.call(item) ?? Theme.of(context).colorScheme.primary;
+  }
+
+  /// One line per option: a circle in its colour (filled with a tick when chosen), then its name.
+  /// Single choice closes on tap; several stay open to tick more.
   Future openCompact() async {
     await openBottomSheet(
       context,
       PopupFramework(
         title: widget.compactTitle,
         child: StatefulBuilder(
-          builder: (c, setPopup) => SelectChips<T>(
-            items: widget.items,
-            getSelected: widget.getSelected,
-            onSelected: (T item) {
-              widget.onSelected(item);
-              setPopup(() {});
-              if (!widget.allowMultipleSelected) Navigator.pop(c);
-            },
-            getLabel: widget.getLabel,
-            getCustomBorderColor: widget.getCustomBorderColor,
-            getCustomSelectedColor: widget.getCustomSelectedColor,
-            extraWidgetBefore: widget.extraWidgetBefore,
-            extraWidgetAfter: widget.extraWidgetAfter,
-            onLongPress: widget.onLongPress,
-            wrapped: true,
-            getAvatar: widget.getAvatar,
-            selectedColor: widget.selectedColor,
-            allowMultipleSelected: widget.allowMultipleSelected,
-          ),
+          builder: (c, setPopup) => Column(children: [
+            for (final T item in widget.items)
+              Tappable(
+                borderRadius: 15,
+                color: Colors.transparent,
+                onTap: () {
+                  widget.onSelected(item);
+                  setPopup(() {});
+                  if (!widget.allowMultipleSelected) Navigator.pop(c);
+                },
+                onLongPress: widget.onLongPress == null ? null : () => widget.onLongPress!(item),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 11),
+                  child: Row(children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        shape: widget.allowMultipleSelected ? BoxShape.rectangle : BoxShape.circle,
+                        borderRadius: widget.allowMultipleSelected ? BorderRadius.circular(8) : null,
+                        color: widget.getSelected(item) ? optionColor(item) : Colors.transparent,
+                        border: Border.all(color: optionColor(item), width: 2.5),
+                      ),
+                      child: widget.getSelected(item)
+                          ? Icon(Icons.check_rounded, size: 18,
+                              color: optionColor(item).computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                          : null,
+                    ),
+                    SizedBox(width: 16),
+                    Expanded(child: TextFont(text: widget.getLabel(item), fontSize: 18, marquee: true)),
+                  ]),
+                ),
+              ),
+            if (widget.extraWidgetAfter != null) widget.extraWidgetAfter!,
+          ]),
         ),
       ),
     );

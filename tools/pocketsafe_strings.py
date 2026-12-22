@@ -150,6 +150,8 @@ S = {
  "ps-split-incomplete": ("Add a title, an amount and at least one other person", "Ponha um título, um valor e pelo menos mais uma pessoa"),
  "ps-split-doesnt-add-up": ("The parts don't add up to the total", "As partes não somam o total"),
  "ps-split-lent-part": ("Others' part: {title}", "Parte dos outros: {title}"),
+ "ps-split-short": ("Split expenses, see who owes whom", "Divida despesas, veja quem deve"),
+ "ps-statement-short": ("Fix and complete from your bank's file", "Corrija e complete com o extrato"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

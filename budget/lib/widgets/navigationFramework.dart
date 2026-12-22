@@ -401,9 +401,28 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
       : 0;
   int previousPage = 0;
 
+  // PocketSafe: on phones the bottom-bar pages are side by side and follow the finger (like CavyLife).
+  PageController pager = PageController(initialPage: 0);
+  bool pagerAnimating = false;
+  bool get usePager => widget.widthSideNavigationBar <= 0;
+  List<int> navIndices() => [
+        for (final k in ["customNavBarShortcut0", "customNavBarShortcut1", "customNavBarShortcut2"])
+          int.tryParse(navBarIconsData[appStateSettings[k]]?.navigationIndexedStackIndex.toString() ?? "") ?? 0,
+        3,
+      ];
+
   void changePage(int page, {bool switchNavbar = true}) {
     if (switchNavbar) {
       sidebarStateKey.currentState?.setSelectedIndex(page);
+    }
+    final int slot = navIndices().indexOf(page);
+    // coming back to the pager from another page: start it on the right page
+    if (usePager && slot >= 0 && !navIndices().contains(currentPage)) pager = PageController(initialPage: slot);
+    if (usePager && slot >= 0 && navIndices().contains(currentPage) && pager.hasClients) {
+      pagerAnimating = true;
+      pager
+          .animateToPage(slot, duration: Duration(milliseconds: 300), curve: Curves.easeOutCubic)
+          .whenComplete(() => pagerAnimating = false);
     }
     setState(() {
       previousPage = currentPage;
@@ -504,15 +523,39 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
     return Stack(children: [
       Scaffold(
         resizeToAvoidBottomInset: false,
-        body: FadeIndexedStack(
-          children: [...pages, ...pagesExtended],
+        // PocketSafe: the main pages never use the keyboard's space, so they don't see it at all: opening the
+        // keyboard (here or on any page opened on top) no longer re-lays out every main page on each frame.
+        body: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: usePager && navIndices().contains(currentPage)
+            ? PageView(
+                controller: pager,
+                onPageChanged: (i) {
+                  if (pagerAnimating) return;
+                  sidebarStateKey.currentState?.setSelectedIndex(navIndices()[i]);
+                  setState(() {
+                    previousPage = currentPage;
+                    currentPage = navIndices()[i];
+                  });
+                },
+                children: [
+                  for (final i in navIndices()) _KeepPage(child: [...pages, ...pagesExtended][i]),
+                ],
+              )
+            : FadeIndexedStack(
+          // the pager's pages are left out here so a page (and its key) is never in both
+          children: [
+            for (int i = 0; i < pages.length + pagesExtended.length; i++)
+              usePager && navIndices().contains(i) ? SizedBox.shrink() : [...pages, ...pagesExtended][i]
+          ],
           index: currentPage,
           duration: !kIsWeb
               ? Duration.zero
               : appStateSettings["batterySaver"]
                   ? Duration.zero
                   : Duration(milliseconds: 300),
-        ),
+        )),
         extendBody: false,
         bottomNavigationBar: BottomNavBar(
           currentNavigationStackedIndex: currentPage,
@@ -1164,5 +1207,24 @@ class FadeIndexedStackState extends State<FadeIndexedStack>
         children: widget.children,
       ),
     );
+  }
+}
+
+
+/// Keeps a pager page alive (scroll position, state) while another one is shown.
+class _KeepPage extends StatefulWidget {
+  const _KeepPage({required this.child});
+  final Widget child;
+  @override
+  State<_KeepPage> createState() => _KeepPageState();
+}
+
+class _KeepPageState extends State<_KeepPage> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

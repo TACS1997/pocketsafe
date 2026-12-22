@@ -420,12 +420,13 @@ class SettingsContainerOutlined extends StatelessWidget {
                     ),
                   ),
             SizedBox(height: 10),
+            // PocketSafe: one line that slides, so every square is the same height ("Categorie\ns" before)
             TextFont(
               text: title,
               fontSize: 13,
               textColor: getColor(context, "black").withOpacity(0.8),
-              maxLines: 2,
-              autoSizeText: true,
+              marquee: true,
+              marqueeCentered: true,
               textAlign: TextAlign.center,
             )
           ],

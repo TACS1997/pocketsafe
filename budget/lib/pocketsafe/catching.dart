@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 // PocketSafe purchase catching (not in Cashew): the native listener reads payment notifications; here the
 // confirmed ones (Add / Edit) become transactions. Nothing is added without the user's tap.
 import 'package:budget/main.dart';
@@ -34,7 +35,19 @@ void applyPocketSafeDefaults() {
   }
 }
 
+/// Diagnostics build only (--dart-define=PS_FRAMELOG=true): logs slow frames to logcat as "PSFRAME".
+void logSlowFrames() {
+  if (!const bool.fromEnvironment("PS_FRAMELOG")) return;
+  SchedulerBinding.instance.addTimingsCallback((timings) {
+    for (final t in timings) {
+      if (t.totalSpan.inMilliseconds > 8 /* 120 Hz frame budget */)
+        print("PSFRAME total=${t.totalSpan.inMilliseconds} build=${t.buildDuration.inMilliseconds} raster=${t.rasterDuration.inMilliseconds}");
+    }
+  });
+}
+
 void initPocketSafeCatching() {
+  logSlowFrames();
   applyPocketSafeDefaults();
   watchLowBalances();
   watchDebtLoans();

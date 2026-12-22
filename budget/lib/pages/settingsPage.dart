@@ -149,13 +149,16 @@ class MorePages extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: SettingsContainer(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(top: 5, bottom: 5, start: 4, end: 4),
+                  child: SettingsContainer(
                   title: "ps-split-title".tr(),
-                  description: "ps-split-desc".tr(),
+                  description: "ps-split-short".tr(),
                   icon: Icons.groups_rounded,
                   onTap: () => pushRoute(context, SplitHomePage()),
                   isOutlined: true,
                   isWideOutlined: true,
+                ),
                 ),
               ),
             ],
@@ -165,13 +168,16 @@ class MorePages extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: SettingsContainer(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 5, bottom: 5, start: 4, end: 4),
+                    child: SettingsContainer(
                     title: "ps-statement-title".tr(),
-                    description: "ps-statement-desc".tr(),
+                    description: "ps-statement-short".tr(),
                     icon: Icons.fact_check_rounded,
                     onTap: () => openStatementCheck(context),
                     isOutlined: true,
                     isWideOutlined: true,
+                  ),
                   ),
                 ),
               ],
