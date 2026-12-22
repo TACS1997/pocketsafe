@@ -5,3 +5,4 @@
 samples/
 /*.apk
 /local.properties
+budget/android/app/google-services.json
