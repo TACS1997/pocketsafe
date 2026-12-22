@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
@@ -66,9 +67,12 @@ class TransactionsAmountBox extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // PocketSafe: one line (slides) so boxes side by side keep the same height
                     TextFont(
                       textAlign: TextAlign.center,
-                      maxLines: 3,
+                      maxLines: 1,
+                      marquee: true,
+                      marqueeCentered: true,
                       text: label,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -99,9 +103,12 @@ class TransactionsAmountBox extends StatelessWidget {
                                       currencyKey: currencyKey,
                                       addCurrencyName: currencyKey != null,
                                       finalNumber: finalAmount),
-                                  textColor: getTextColor != null
-                                      ? getTextColor!(totalSpent)
-                                      : textColor,
+                                  textColor: psAmountColour(
+                                      context,
+                                      finalAmount,
+                                      getTextColor != null
+                                          ? getTextColor!(totalSpent)
+                                          : textColor),
                                   fontWeight: FontWeight.bold,
                                   textAlign: TextAlign.center,
                                   autoSizeText: true,
@@ -114,7 +121,9 @@ class TransactionsAmountBox extends StatelessWidget {
                             ),
                             SizedBox(height: 6),
                             TextFont(
-                              maxLines: 2,
+                              maxLines: 1,
+                              marquee: true,
+                              marqueeCentered: true,
                               text: totalCount.toString() +
                                   " " +
                                   (totalCount == 1

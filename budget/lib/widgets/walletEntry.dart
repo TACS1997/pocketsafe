@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -341,6 +342,7 @@ class AmountAccount extends StatelessWidget {
                     ? getColor(context, "incomeAmount")
                     : getColor(context, "expenseAmount")
             : getColor(context, "black");
+    textColor = psAmountColour(context, walletWithDetails.totalSpent ?? 0, textColor);
     double finalTotal =
         appStateSettings["accountColorfulAmountsWithArrows"] == true
             ? (walletWithDetails.totalSpent ?? 0).abs()

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/sharedBudgetSettings.dart';
@@ -192,6 +193,10 @@ class BudgetContainer extends StatelessWidget {
                                               fontSize: 18,
                                               textAlign: TextAlign.start,
                                               fontWeight: FontWeight.bold,
+                                              // PocketSafe: over budget = negative left
+                                              textColor: psNegativeRed && !budget.income
+                                                  ? getColor(context, "expenseAmount")
+                                                  : null,
                                             );
                                           },
                                         ),

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/transactionFilters.dart';
@@ -1116,7 +1117,7 @@ class TransactionsEntriesSpendingSummary extends StatelessWidget {
                                           number,
                                           finalNumber: netSpending.abs()),
                                   fontSize: 15,
-                                  textColor: getColor(context, "black"),
+                                  textColor: psAmountColour(context, netSpending, getColor(context, "black")),
                                   autoSizeText: true,
                                   minFontSize: 9,
                                   maxLines: 1,

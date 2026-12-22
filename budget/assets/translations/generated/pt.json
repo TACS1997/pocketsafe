@@ -1309,5 +1309,7 @@
   "ps-filter-categories": "Categorias",
   "ps-filter-subcategories": "Subcategorias",
   "ps-card-colour": "Cor do cartão",
-  "ps-card-colour-default": "Predefinida"
+  "ps-card-colour-default": "Predefinida",
+  "ps-negative-red": "Valores negativos a vermelho",
+  "ps-negative-red-desc": "Saldos, totais, orçamentos ultrapassados e empréstimos/objetivos abaixo de zero"
 }

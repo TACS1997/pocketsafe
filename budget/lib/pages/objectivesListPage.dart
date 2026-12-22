@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
@@ -467,6 +468,7 @@ class ObjectiveContainer extends StatelessWidget {
                                       text: objective.name,
                                       fontSize: 24,
                                       fontWeight: FontWeight.bold,
+                                      marquee: true, // PocketSafe: one line, so cards side by side match
                                     ),
                                     Row(
                                       children: [
@@ -605,7 +607,7 @@ class ObjectiveContainer extends StatelessWidget {
                                       fontWeight: FontWeight.bold,
                                       text: amountSpentLabel,
                                       fontSize: 24,
-                                      textColor: objective.type ==
+                                      textColor: psAmountColour(context, totalAmount, objective.type ==
                                               ObjectiveType.loan
                                           ? totalAmount >= objectiveAmount
                                               ? getColor(context, "black")
@@ -617,7 +619,7 @@ class ObjectiveContainer extends StatelessWidget {
                                           : totalAmount >= objectiveAmount
                                               ? getColor(
                                                   context, "incomeAmount")
-                                              : getColor(context, "black"),
+                                              : getColor(context, "black")),
                                     ),
                                     Padding(
                                       padding: const EdgeInsetsDirectional.only(

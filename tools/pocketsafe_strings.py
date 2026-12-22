@@ -165,6 +165,8 @@ S = {
  "ps-filter-subcategories": ("Subcategories", "Subcategorias"),
  "ps-card-colour": ("Card colour", "Cor do cartão"),
  "ps-card-colour-default": ("Default", "Predefinida"),
+ "ps-negative-red": ("Negative amounts in red", "Valores negativos a vermelho"),
+ "ps-negative-red-desc": ("Balances, totals, budgets gone over and loans/goals below zero", "Saldos, totais, orçamentos ultrapassados e empréstimos/objetivos abaixo de zero"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

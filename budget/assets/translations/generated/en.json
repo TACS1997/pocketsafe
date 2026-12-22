@@ -1309,5 +1309,7 @@
   "ps-filter-categories": "Categories",
   "ps-filter-subcategories": "Subcategories",
   "ps-card-colour": "Card colour",
-  "ps-card-colour-default": "Default"
+  "ps-card-colour-default": "Default",
+  "ps-negative-red": "Negative amounts in red",
+  "ps-negative-red-desc": "Balances, totals, budgets gone over and loans/goals below zero"
 }

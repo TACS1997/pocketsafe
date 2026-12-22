@@ -699,6 +699,14 @@ class MoreOptionsPagePreferences extends StatelessWidget {
         AppAnimationSetting(),
         CountingNumberAnimationSetting(),
         IncreaseTextContrastSetting(),
+        // PocketSafe: amounts below zero in red
+        SettingsContainerSwitch(
+          title: "ps-negative-red".tr(),
+          description: "ps-negative-red-desc".tr(),
+          onSwitched: (value) => updateSettings("psNegativeRed", value, updateGlobalState: true),
+          initialValue: appStateSettings["psNegativeRed"] != false,
+          icon: Icons.trending_down_rounded,
+        ),
         SettingsHeader(title: "transactions".tr()),
         TransactionsSettings(),
         SettingsHeader(title: "accounts".tr()),
