@@ -1248,5 +1248,9 @@
   "ps-share-app": "Partilhar o PocketSafe",
   "ps-share-text": "PocketSafe: app de orçamento gratuita para Android que apanha os pagamentos com cartão e MB WAY. Transferir: https://github.com/TACS1997/pocketsafe-releases/releases/latest (instalar o PocketSafe.apk)",
   "ps-translate-categories": "Nomes das categorias na língua da app",
-  "ps-translate-categories-desc": "Nomes de origem como Mercearia/Groceries seguem a língua; os nomes que escreveu ficam como estão"
+  "ps-translate-categories-desc": "Nomes de origem como Mercearia/Groceries seguem a língua; os nomes que escreveu ficam como estão",
+  "ps-cards-progress": "{n} de {total}",
+  "ps-cards-choose-category": "Escolha uma categoria",
+  "ps-cards-skip": "Saltar",
+  "ps-cards-skipped": "{n} saltados"
 }

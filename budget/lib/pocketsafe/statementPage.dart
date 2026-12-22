@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:budget/pocketsafe/statementCsv.dart';
+import 'package:budget/pocketsafe/statementCards.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pocketsafe/catchingPage.dart';
 import 'package:budget/pocketsafe/native.dart';
@@ -136,19 +137,17 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     walletPk = picked;
     await load();
     final missing = sorted(check!.rows.where((r) => r.state == RowState.missing).toList());
-    int added = 0;
-    // The full add screen for each one, filled in from the statement. Saved ones leave the list at once;
-    // going back without saving stops here, and the list shows only what's left.
-    for (final r in missing) {
-      await processAddTransactionRouteFromParams(context, await params(r.row));
-      await load();
-      if (!mounted || check!.rows.any((x) => identical(x.row, r.row) && x.state == RowState.missing)) break;
-      added++;
-    }
-    if (added > 0) openSnackbar(SnackbarMessage(
-      title: "ps-statement-added".tr(namedArgs: {"added": added.toString(), "total": missing.length.toString()}),
-      icon: Icons.fact_check_rounded,
-    ));
+    if (missing.isEmpty) return;
+    // One card per movement (see statementCards.dart); back stops, and the list shows what's left.
+    final result = CardsResult();
+    await pushRoute(context, StatementCardsPage(rows: missing.map((r) => r.row).toList(), walletPk: walletPk, result: result));
+    await load();
+    if (result.added + result.skipped > 0)
+      openSnackbar(SnackbarMessage(
+        title: "ps-statement-added".tr(namedArgs: {"added": result.added.toString(), "total": missing.length.toString()}),
+        description: result.skipped > 0 ? "ps-cards-skipped".tr(namedArgs: {"n": result.skipped.toString()}) : null,
+        icon: Icons.fact_check_rounded,
+      ));
   }
 
   List<RowCheck<Transaction>> sorted(List<RowCheck<Transaction>> list) => list

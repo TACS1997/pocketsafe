@@ -95,6 +95,10 @@ S = {
  "ps-translate-categories": ("Category names in the app's language", "Nomes das categorias na língua da app"),
  "ps-translate-categories-desc": ("Default names like Groceries/Mercearia follow the language; names you typed stay as they are",
                                   "Nomes de origem como Mercearia/Groceries seguem a língua; os nomes que escreveu ficam como estão"),
+ "ps-cards-progress": ("{n} of {total}", "{n} de {total}"),
+ "ps-cards-choose-category": ("Choose a category", "Escolha uma categoria"),
+ "ps-cards-skip": ("Skip", "Saltar"),
+ "ps-cards-skipped": ("{n} skipped", "{n} saltados"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 
