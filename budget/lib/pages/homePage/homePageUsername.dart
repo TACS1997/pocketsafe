@@ -121,6 +121,7 @@ class HomePageWelcomeBannerSmall extends StatelessWidget {
           text:
               showGreeting && showUsername ? getWelcomeMessage() : "home".tr(),
           fontWeight: FontWeight.bold,
+          marquee: true, // PocketSafe: slide instead of "Hope all is w…"
           fontSize: getIsFullScreen(context) ? 26 : 30,
           textColor: Theme.of(context).colorScheme.onPrimaryContainer,
           //textColor: Theme.of(context).colorScheme.onSecondaryContainer,

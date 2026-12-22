@@ -134,7 +134,8 @@ class AddTransactionPage extends StatefulWidget {
 
 class _AddTransactionPageState extends State<AddTransactionPage>
     with SingleTickerProviderStateMixin {
-  bool pageFieldFocused = false; // PocketSafe: see the Focus around PageFramework
+  bool pageFieldFocused = false;
+  bool psShowLower = false; // PocketSafe: see the Focus around PageFramework
 
   TransactionCategory? selectedCategory;
   TransactionCategory? selectedSubCategory;
@@ -730,6 +731,9 @@ class _AddTransactionPageState extends State<AddTransactionPage>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => psShowLower = true);
+    });
     if (widget.transaction != null) {
       //We are editing a transaction
       //Fill in the information from the passed in transaction
@@ -786,6 +790,19 @@ class _AddTransactionPageState extends State<AddTransactionPage>
         }
         await premiumPopupAddTransaction(context);
         if (widget.startInitialAddTransactionSequence == false) return;
+        // PocketSafe: wait for the page to finish sliding in, so the page, the title popup and the keyboard
+        // aren't all built in the same frames (the lag spike measured on a 120 Hz phone)
+        final Animation<double>? anim = ModalRoute.of(context)?.animation;
+        if (anim != null && anim.status != AnimationStatus.completed) {
+          final done = Completer<void>();
+          void l(AnimationStatus st) {
+            if (st == AnimationStatus.completed && !done.isCompleted) done.complete();
+          }
+          anim.addStatusListener(l);
+          await done.future.timeout(Duration(milliseconds: 700), onTimeout: () {});
+          anim.removeStatusListener(l);
+        }
+        if (!mounted) return;
         if (appStateSettings["askForTransactionTitle"]) {
           openBottomSheet(
             context,
@@ -1527,6 +1544,8 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                   ),
                 ),
               ),
+              // PocketSafe: the lower half is built one frame later (spreads the page's first build)
+              if (psShowLower) ...[
               enableDoubleColumn(context)
                   ? SizedBox.shrink()
                   : transactionTextInput,
@@ -1729,7 +1748,9 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                       ),
                     ),
               SizedBox(height: 80),
-            ],
+            
+              ] else SizedBox(height: 400),
+],
           ),
         ),
       ),
