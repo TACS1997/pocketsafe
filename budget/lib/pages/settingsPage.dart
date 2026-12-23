@@ -1,3 +1,5 @@
+import 'package:budget/pocketsafe/areaExtras.dart';
+import 'package:budget/pocketsafe/features.dart';
 import 'package:budget/pocketsafe/people.dart' as ps show PeoplePage;
 import 'package:budget/pocketsafe/updater.dart';
 import 'package:budget/pocketsafe/insights.dart';
@@ -413,27 +415,217 @@ class SettingsPageFrameworkState extends State<SettingsPageFramework> {
 class SettingsPageContent extends StatelessWidget {
   const SettingsPageContent({super.key});
 
+  // PocketSafe: settings split into areas; each opens its own page.
   @override
   Widget build(BuildContext context) {
+    Widget area(String key, IconData icon, List<Widget> Function(BuildContext) children) => SettingsContainerOpenPage(
+          openPage: SettingsAreaPage(title: "ps-area-$key".tr(), children: children),
+          title: "ps-area-$key".tr(),
+          description: "ps-area-$key-desc".tr(),
+          icon: icon,
+        );
     return Column(
       mainAxisAlignment: MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SettingsHeader(title: globalAppName),
+        area("accounts", Icons.account_balance_wallet_rounded, (context) => [
+              SettingsContainerOpenPage(
+                openPage: EditWalletsPage(),
+                title: "account-details".tr(),
+                icon: Icons.account_balance_wallet_rounded,
+              ),
+              SettingsContainerOpenPage(openPage: ps.PeoplePage(), title: "ps-people".tr(), icon: Icons.people_rounded),
+              WalletsSettings(),
+              PrimaryCurrencySetting(),
+              CurrencyChoiceSetting(),
+            ]),
+        area("look", Icons.palette_rounded, (context) => [
+              AccentColorSetting(),
+              getPlatform() == PlatformOS.isIOS
+                  ? SizedBox.shrink()
+                  : SettingsContainerSwitch(
+                      title: "material-you".tr(),
+                      description: "material-you-description".tr(),
+                      onSwitched: (value) {
+                        updateSettings("materialYou", value, updateGlobalState: true);
+                      },
+                      initialValue: appStateSettings["materialYou"],
+                      icon: appStateSettings["outlinedIcons"] ? Icons.brush_outlined : Icons.brush_rounded,
+                    ),
+              ThemeSettingsDropdown(),
+              SettingsContainer(
+                title: "language".tr(),
+                icon: appStateSettings["outlinedIcons"] ? Icons.language_outlined : Icons.language_rounded,
+                afterWidget: Tappable(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  borderRadius: 10,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10),
+                    child: TextFont(text: languageDisplayFilter(appStateSettings["locale"].toString()), fontSize: 14),
+                  ),
+                ),
+                onTap: () => openLanguagePicker(context),
+              ),
+              SettingsContainerSwitch(
+                title: "ps-translate-categories".tr(),
+                description: "ps-translate-categories-desc".tr(),
+                icon: Icons.translate_rounded,
+                initialValue: appStateSettings["psTranslateCategories"] != false,
+                onSwitched: (value) {
+                  updateSettings("psTranslateCategories", value, updateGlobalState: false);
+                  if (value) translateDefaultCategoryNames();
+                },
+              ),
+              SettingsHeader(title: "ps-area-home".tr()),
+              SettingsContainerOpenPage(
+                openPage: EditHomePage(),
+                title: "edit-home-page".tr(),
+                icon: appStateSettings["outlinedIcons"] ? Icons.home_outlined : Icons.home_rounded,
+              ),
+              SettingsContainer(
+                title: "ps-bottom-bar".tr(),
+                description: "ps-bottom-bar-desc".tr(),
+                icon: Icons.space_dashboard_rounded,
+                onTap: () => openBottomSheet(
+                  context,
+                  PopupFramework(
+                    title: "select-shortcut".tr(),
+                    child: SelectNavBarShortcutPopup(shortcutAppSettingKey: "customNavBarShortcut2"),
+                  ),
+                ),
+              ),
+              SettingsContainerSwitch(
+                title: "ps-bill-splitter-home".tr(),
+                icon: Icons.call_split_rounded,
+                initialValue: appStateSettings["psBillSplitterOnHome"] == true,
+                onSwitched: (value) => updateSettings("psBillSplitterOnHome", value, updateGlobalState: true),
+              ),
+              SettingsHeader(title: "style".tr()),
+              HeaderHeightSetting(),
+              OutlinedIconsSetting(),
+              FontPickerSetting(),
+              AppAnimationSetting(),
+              CountingNumberAnimationSetting(),
+              IncreaseTextContrastSetting(),
+              SettingsContainerSwitch(
+                title: "ps-negative-red".tr(),
+                description: "ps-negative-red-desc".tr(),
+                onSwitched: (value) => updateSettings("psNegativeRed", value, updateGlobalState: true),
+                initialValue: appStateSettings["psNegativeRed"] != false,
+                icon: Icons.trending_down_rounded,
+              ),
+              SettingsHeader(title: "formatting".tr()),
+              NumberFormattingSetting(),
+              PercentagePrecisionSetting(),
+              Time24HourFormatSetting(),
+              FirstDayOfWeekSetting(updateHomePage: true),
+              NumberPadFormatSetting(),
+              SettingsHeader(title: "widgets".tr()),
+              WidgetSettings(),
+            ]),
+        area("transactions", Icons.receipt_long_rounded, (context) => [
+              TransactionsSettings(),
+              SettingsContainerOpenPage(openPage: EditCategoriesPage(), title: "categories".tr(), icon: Icons.category_rounded),
+              SettingsContainerOpenPage(openPage: EditAssociatedTitlesPage(), title: "titles".tr(), icon: Icons.text_fields_rounded),
+              TitlesSettings(),
+              ...psTransactionsAreaExtras(context),
+              SettingsContainerOpenPage(
+                openPage: BillSplitter(),
+                title: "bill-splitter".tr(),
+                icon: appStateSettings["outlinedIcons"] ? Icons.summarize_outlined : Icons.summarize_rounded,
+              ),
+              SettingsContainerOpenPage(
+                openPage: ActivityPage(),
+                title: "transaction-activity-log".tr(),
+                icon: appStateSettings["outlinedIcons"] ? Icons.ballot_outlined : Icons.ballot_rounded,
+              ),
+            ]),
+        area("budgets", Icons.donut_small_rounded, (context) => [
+              SettingsHeader(title: "budgets".tr()),
+              BudgetSettings(),
+              SettingsHeader(title: "goals".tr()),
+              ObjectiveSettings(),
+              ...psBudgetsAreaExtras(context),
+            ]),
+        area("automatic", Icons.auto_fix_high_rounded, (context) => [
+              getPlatform(ignoreEmulation: true) == PlatformOS.isAndroid
+                  ? SettingsContainerOpenPage(
+                      title: "ps-catch-title".tr(),
+                      description: "ps-catch-sub".tr(),
+                      openPage: PurchaseCatchingPage(),
+                      icon: appStateSettings["outlinedIcons"] ? Icons.edit_notifications_outlined : Icons.edit_notifications_rounded,
+                    )
+                  : SizedBox.shrink(),
+              appStateSettings["emailScanning"]
+                  ? SettingsContainerOpenPage(
+                      openPage: AutoTransactionsPageEmail(),
+                      title: "auto-email-transactions".tr(),
+                      icon: appStateSettings["outlinedIcons"] ? Icons.mark_email_unread_outlined : Icons.mark_email_unread_rounded,
+                    )
+                  : SizedBox.shrink(),
+              ...psAutomaticAreaExtras(context),
+            ]),
+        area("alerts", Icons.notifications_rounded, (context) => [
+              notificationsGlobalEnabled
+                  ? SettingsContainerOpenPage(
+                      openPage: NotificationsPage(),
+                      title: "notifications".tr(),
+                      icon: appStateSettings["outlinedIcons"] ? Icons.notifications_outlined : Icons.notifications_rounded,
+                    )
+                  : SizedBox.shrink(),
+              ...psAlertsAreaExtras(context),
+            ]),
+        area("sharing", Icons.people_alt_rounded, (context) => [
+              SettingsContainerOpenPage(openPage: SharingPage(), title: "ps-share-title".tr(), icon: Icons.people_alt_rounded),
+              SettingsContainerOpenPage(openPage: ps.PeoplePage(), title: "ps-people".tr(), icon: Icons.people_rounded),
+              ...psSharingAreaExtras(context),
+            ]),
+        area("backups", Icons.cloud_sync_rounded, (context) => [
+              SettingsHeader(title: "backups".tr()),
+              ExportDB(),
+              ImportDB(),
+              GoogleAccountLoginButton(isOutlinedButton: false, forceButtonName: "google-drive".tr()),
+              SettingsHeader(title: "import-and-export".tr()),
+              ExportCSV(),
+              ImportCSV(),
+              SettingsHeader(title: "ps-security".tr()),
+              BiometricsSettingToggle(),
+            ]),
+        SettingsContainerOpenPage(
+          openPage: FeaturesPage(),
+          title: "ps-area-features".tr(),
+          description: "ps-area-features-desc".tr(),
+          icon: Icons.toggle_on_rounded,
+        ),
         SettingsContainerOpenPage(
           openPage: AboutPage(),
           title: "about-app".tr(namedArgs: {"app": globalAppName}),
           icon: navBarIconsData["about"]!.iconData,
         ),
-        SettingsContainerOpenPage(
-          openPage: SharingPage(),
-          title: "ps-share-title".tr(),
-          icon: Icons.people_alt_rounded,
-        ),
-        SettingsHeader(title: "theme".tr()),
-        Builder(
-          builder: (context) {
-            late Color? selectedColor =
+      ],
+    );
+  }
+}
+
+/// One settings area: its rows on their own page.
+class SettingsAreaPage extends StatelessWidget {
+  const SettingsAreaPage({required this.title, required this.children, super.key});
+  final String title;
+  final List<Widget> Function(BuildContext) children;
+  @override
+  Widget build(BuildContext context) => PageFramework(
+        title: title,
+        dragDownToDismiss: true,
+        horizontalPaddingConstrained: true,
+        listWidgets: [...children(context), SizedBox(height: 40)],
+      );
+}
+
+class AccentColorSetting extends StatelessWidget {
+  const AccentColorSetting({super.key});
+  @override
+  Widget build(BuildContext context) {
+    late Color? selectedColor =
                 HexColor(appStateSettings["accentColor"]);
 
             return SettingsContainer(
@@ -488,170 +680,6 @@ class SettingsPageContent extends StatelessWidget {
                   ? Icons.color_lens_outlined
                   : Icons.color_lens_rounded,
             );
-          },
-        ),
-        SettingsContainerSwitch(
-          title: "ps-translate-categories".tr(),
-          description: "ps-translate-categories-desc".tr(),
-          icon: Icons.translate_rounded,
-          initialValue: appStateSettings["psTranslateCategories"] != false,
-          onSwitched: (value) {
-            updateSettings("psTranslateCategories", value, updateGlobalState: false);
-            if (value) translateDefaultCategoryNames();
-          },
-        ),
-        SettingsContainerSwitch(
-          title: "ps-bill-splitter-home".tr(),
-          icon: Icons.call_split_rounded,
-          initialValue: appStateSettings["psBillSplitterOnHome"] == true,
-          onSwitched: (value) => updateSettings("psBillSplitterOnHome", value,
-              updateGlobalState: true),
-        ),
-        SettingsContainer(
-          title: "ps-bottom-bar".tr(),
-          description: "ps-bottom-bar-desc".tr(),
-          icon: Icons.space_dashboard_rounded,
-          onTap: () => openBottomSheet(
-            context,
-            PopupFramework(
-              title: "select-shortcut".tr(),
-              child: SelectNavBarShortcutPopup(
-                  shortcutAppSettingKey: "customNavBarShortcut2"),
-            ),
-          ),
-        ),
-        getPlatform() == PlatformOS.isIOS
-            ? SizedBox.shrink()
-            : SettingsContainerSwitch(
-                title: "material-you".tr(),
-                description: "material-you-description".tr(),
-                onSwitched: (value) {
-                  updateSettings("materialYou", value, updateGlobalState: true);
-                },
-                initialValue: appStateSettings["materialYou"],
-                icon: appStateSettings["outlinedIcons"]
-                    ? Icons.brush_outlined
-                    : Icons.brush_rounded,
-              ),
-        ThemeSettingsDropdown(),
-
-        // EnterName(),
-        SettingsHeader(title: "preferences".tr()),
-
-        SettingsContainerOpenPage(
-          openPage: EditHomePage(),
-          title: "edit-home-page".tr(),
-          icon: appStateSettings["outlinedIcons"]
-              ? Icons.home_outlined
-              : Icons.home_rounded,
-        ),
-
-        notificationsGlobalEnabled && getIsFullScreen(context) == false
-            ? SettingsContainerOpenPage(
-                openPage: NotificationsPage(),
-                title: "notifications".tr(),
-                icon: appStateSettings["outlinedIcons"]
-                    ? Icons.notifications_outlined
-                    : Icons.notifications_rounded,
-              )
-            : SizedBox.shrink(),
-
-        BiometricsSettingToggle(),
-
-        SettingsContainer(
-          title: "language".tr(),
-          icon: appStateSettings["outlinedIcons"]
-              ? Icons.language_outlined
-              : Icons.language_rounded,
-          afterWidget: Tappable(
-            color: Theme.of(context).colorScheme.secondaryContainer,
-            borderRadius: 10,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 16, vertical: 10),
-              child: TextFont(
-                text: languageDisplayFilter(
-                    appStateSettings["locale"].toString()),
-                fontSize: 14,
-              ),
-            ),
-          ),
-          onTap: () {
-            openLanguagePicker(context);
-          },
-        ),
-
-        SettingsContainerOpenPage(
-          openPage: MoreOptionsPagePreferences(),
-          title: "more-options".tr(),
-          description: "more-options-description".tr(),
-          icon: appStateSettings["outlinedIcons"]
-              ? Icons.app_registration_outlined
-              : Icons.app_registration_rounded,
-        ),
-
-        SettingsHeader(title: "tools-and-extras".tr()),
-        // SettingsContainerOpenPage(
-        //   openPage: AutoTransactionsPage(),
-        //   title: "Auto Transactions",
-        //   icon: appStateSettings["outlinedIcons"] ? Icons.auto_fix_high_outlined : Icons.auto_fix_high_rounded,
-        // ),
-
-        appStateSettings["emailScanning"]
-            ? SettingsContainerOpenPage(
-                openPage: AutoTransactionsPageEmail(),
-                title: "auto-email-transactions".tr(),
-                icon: appStateSettings["outlinedIcons"]
-                    ? Icons.mark_email_unread_outlined
-                    : Icons.mark_email_unread_rounded,
-              )
-            : SizedBox.shrink(),
-
-        getPlatform(ignoreEmulation: true) == PlatformOS.isAndroid
-            ? SettingsContainerOpenPage(
-                title: "ps-catch-title".tr(),
-                description: "ps-catch-sub".tr(),
-                openPage: PurchaseCatchingPage(),
-                icon: appStateSettings["outlinedIcons"]
-                    ? Icons.edit_notifications_outlined
-                    : Icons.edit_notifications_rounded,
-              )
-            : SizedBox.shrink(),
-
-        SettingsContainerOpenPage(
-          openPage: BillSplitter(),
-          title: "bill-splitter".tr(),
-          icon: appStateSettings["outlinedIcons"]
-              ? Icons.summarize_outlined
-              : Icons.summarize_rounded,
-        ),
-
-        SettingsContainerOpenPage(
-          openPage: ActivityPage(),
-          title: "transaction-activity-log".tr(),
-          icon: appStateSettings["outlinedIcons"]
-              ? Icons.ballot_outlined
-              : Icons.ballot_rounded,
-        ),
-
-        SettingsHeader(title: "import-and-export".tr()),
-
-        ExportCSV(),
-
-        ImportCSV(),
-
-        SettingsHeader(title: "backups".tr()),
-
-        ExportDB(),
-
-        ImportDB(),
-
-        GoogleAccountLoginButton(
-          isOutlinedButton: false,
-          forceButtonName: "google-drive".tr(),
-        ),
-      ],
-    );
   }
 }
 

@@ -6,6 +6,7 @@ import 'package:budget/colors.dart';
 import 'package:budget/pages/budgetPage.dart' show determineBudgetPolarity;
 import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/pocketsafe/insightsLogic.dart';
+import 'package:budget/pocketsafe/insightsMore.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -201,6 +202,7 @@ class _InsightsPageState extends State<InsightsPage> {
                         ),
                       ]),
                     ),
+                  InsightsMore(), // PocketSafe: charts and reports
                   SizedBox(height: 40),
                 ]),
         ),

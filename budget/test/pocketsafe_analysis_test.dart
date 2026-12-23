@@ -1,0 +1,55 @@
+import 'package:budget/pocketsafe/analysis.dart';
+import 'package:budget/pocketsafe/autoFeatures.dart' show isUnusual, isPriceRise, roundUpCents;
+import 'package:budget/pocketsafe/insightsLogic.dart' show Line;
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final now = DateTime(2026, 12, 23);
+  test("net worth adds up by month end", () {
+    final nw = netWorthByMonth([
+      Line("salary", 1000, DateTime(2026, 11, 1)),
+      Line("rent", -400, DateTime(2026, 11, 5)),
+      Line("food", -100, DateTime(2026, 12, 2)),
+    ], now, months: 2);
+    expect(nw.map((e) => e.$2).toList(), [600, 500]);
+  });
+  test("no-spend days and streak", () {
+    final d = dailySpend([Line("a", -5, DateTime(2026, 12, 2)), Line("b", -5, DateTime(2026, 12, 20))], now);
+    expect(noSpendDays(d, now), (21, 3));
+  });
+  test("age of money spends the oldest income first", () {
+    final a = ageOfMoney([
+      Line("in", 100, DateTime(2026, 12, 1)),
+      Line("x", -50, DateTime(2026, 12, 11)),
+      Line("y", -25, DateTime(2026, 12, 21)),
+      Line("z", -25, DateTime(2026, 12, 31)),
+    ]);
+    expect(a, closeTo(20, 0.01)); // 10, 20, 30 days
+  });
+  test("per month needed for a goal", () {
+    expect(perMonthNeeded(1200, 200, DateTime(2027, 10, 23), now), 100);
+    expect(perMonthNeeded(100, 200, DateTime(2027, 1, 1), now), null);
+  });
+  test("avalanche pays less interest than snowball", () {
+    final debts = [Debt("card", 1000, 20, 50), Debt("car", 3000, 5, 100)];
+    final s = payoff(debts, 100), a = payoff(debts, 100, avalanche: true);
+    expect(s.months, isNotNull);
+    expect(a.interest, lessThanOrEqualTo(s.interest));
+    expect(s.order.first, "card"); // smallest first
+  });
+  test("payments below interest never finish", () => expect(payoff([Debt("x", 10000, 30, 10)], 0).months, null));
+  test("unusual: 150% and €20 over the average", () {
+    expect(isUnusual(200, [100, 100, 100]), true);
+    expect(isUnusual(140, [100, 100, 100]), false);
+    expect(isUnusual(25, [10, 10, 10]), false); // over 150% but only €15 more
+  });
+  test("price rise needs steady earlier charges", () {
+    expect(isPriceRise(13.99, [11.99, 11.99]), true);
+    expect(isPriceRise(11.99, [11.99, 11.99]), false);
+    expect(isPriceRise(20, [5, 12]), false);
+  });
+  test("round-up cents", () {
+    expect(roundUpCents(-3.40), 60);
+    expect(roundUpCents(-5), 0);
+  });
+}

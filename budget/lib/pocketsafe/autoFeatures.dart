@@ -1,0 +1,210 @@
+// PocketSafe: things that happen when a transaction is saved: rules (before), alerts, round-ups and
+// salary sorting (after). Each one can be switched off in Settings → Features.
+// Settings: psRules = [{contains, categoryPk, walletPk}], psRoundUps = {goalPk, fromWalletPk, toWalletPk, pending},
+// psSalary = {walletPk, min, toWalletPk, splits: [{goalPk, pct}]}, psUnusualWarned = {categoryPk: "yyyy-mm"}.
+import 'package:budget/database/tables.dart';
+import 'package:budget/pocketsafe/features.dart';
+import 'package:budget/pocketsafe/sharing.dart' show myEmail;
+import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/notificationsGlobal.dart';
+import 'package:budget/struct/settings.dart';
+import 'package:budget/widgets/navigationFramework.dart';
+import 'package:drift/drift.dart' hide Column;
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+// ---------- Rules ----------
+
+List<Map<String, dynamic>> psRules() =>
+    [for (final r in (appStateSettings["psRules"] ?? []) as List) Map<String, dynamic>.from(r)];
+Future savePsRules(List<Map<String, dynamic>> r) => updateSettings("psRules", r, updateGlobalState: false);
+
+/// First rule whose word is in the title sets the category and/or account (caught, CSV and e-mail lines only).
+Transaction psApplyRules(Transaction t) {
+  if (!psOn("rules")) return t;
+  const auto = [MethodAdded.appLink, MethodAdded.csv, MethodAdded.email];
+  if (!auto.contains(t.methodAdded)) return t;
+  final title = t.name.toLowerCase();
+  for (final r in psRules()) {
+    final String w = (r["contains"] ?? "").toString().toLowerCase().trim();
+    if (w.isEmpty || !title.contains(w)) continue;
+    return t.copyWith(
+      categoryFk: r["categoryPk"] ?? t.categoryFk,
+      subCategoryFk: r["categoryPk"] == null ? Value(t.subCategoryFk) : Value(null),
+      walletFk: r["walletPk"] ?? t.walletFk,
+    );
+  }
+  return t;
+}
+
+// ---------- After a new transaction ----------
+
+Future _notify(int id, String title, String body) => flutterLocalNotificationsPlugin.show(
+      id,
+      title,
+      body,
+      NotificationDetails(
+          android: AndroidNotificationDetails("psAlerts", "Alerts", importance: Importance.high, priority: Priority.high)),
+    );
+
+String _eur(double v) => "€" + v.abs().toStringAsFixed(2);
+
+Future psAfterInsert(Transaction t) async {
+  try {
+    if (t.sharedKey != null && t.transactionOwnerEmail != null && t.transactionOwnerEmail != myEmail) return; // the other phone's line
+    if (t.categoryFk == "0") return; // balance corrections and transfers
+    if (!t.income && t.amount < 0 && t.paid) {
+      if (psOn("duplicates")) await _checkDuplicate(t);
+      if (psOn("unusual")) await _checkUnusual(t);
+      if (psOn("priceRise")) await _checkPriceRise(t);
+      if (psOn("roundUps")) await _addRoundUp(t);
+    }
+    if (t.amount > 0 && t.paid && psOn("salarySort")) await _offerSalarySort(t);
+  } catch (e) {
+    print("PocketSafe after-insert failed: $e");
+  }
+}
+
+Future<List<Transaction>> _between(DateTime a, DateTime b, {String? walletPk, String? categoryPk}) =>
+    (database.select(database.transactions)
+          ..where((x) =>
+              x.dateCreated.isBetweenValues(a, b) &
+              x.paid.equals(true) &
+              (walletPk == null ? const Constant(true) : x.walletFk.equals(walletPk)) &
+              (categoryPk == null ? const Constant(true) : x.categoryFk.equals(categoryPk))))
+        .get();
+
+Future _checkDuplicate(Transaction t) async {
+  final near = await _between(
+      t.dateCreated.subtract(Duration(hours: 24)), t.dateCreated.add(Duration(hours: 24)),
+      walletPk: t.walletFk);
+  final dup = near.where((x) =>
+      x.transactionPk != t.transactionPk &&
+      (x.amount - t.amount).abs() < 0.005 &&
+      x.name.trim().toLowerCase() == t.name.trim().toLowerCase());
+  if (dup.isEmpty) return;
+  await _notify(73000 + t.transactionPk.hashCode % 1000, "ps-alert-dup-title".tr(),
+      "ps-alert-dup-body".tr(namedArgs: {"title": t.name, "amount": _eur(t.amount)}));
+}
+
+/// Pure: is [thisMonth] unusual against the [previous] monthly totals (150% of the average and €20 more)?
+bool isUnusual(double thisMonth, List<double> previous) {
+  if (previous.where((v) => v > 0).isEmpty) return false;
+  final avg = previous.fold(0.0, (a, b) => a + b) / previous.length;
+  return thisMonth > avg * 1.5 && thisMonth - avg >= 20;
+}
+
+Future _checkUnusual(Transaction t) async {
+  final now = t.dateCreated;
+  final key = "${now.year}-${now.month}";
+  final warned = Map<String, dynamic>.from(appStateSettings["psUnusualWarned"] ?? {});
+  if (warned[t.categoryFk] == key) return;
+  final start = DateTime(now.year, now.month - 3, 1);
+  final lines = (await _between(start, DateTime(now.year, now.month + 1, 1), categoryPk: t.categoryFk))
+      .where((x) => !x.income && x.amount < 0);
+  double month(int back) => lines
+      .where((x) => x.dateCreated.year == DateTime(now.year, now.month - back).year &&
+          x.dateCreated.month == DateTime(now.year, now.month - back).month)
+      .fold(0.0, (a, x) => a - x.amount);
+  final thisMonth = month(0);
+  if (!isUnusual(thisMonth, [month(1), month(2), month(3)])) return;
+  warned[t.categoryFk] = key;
+  await updateSettings("psUnusualWarned", warned, updateGlobalState: false);
+  final cat = await database.getCategoryInstanceOrNull(t.categoryFk);
+  await _notify(74000 + t.categoryFk.hashCode % 1000, "ps-alert-unusual-title".tr(),
+      "ps-alert-unusual-body".tr(namedArgs: {"category": cat?.name ?? "", "amount": _eur(thisMonth)}));
+}
+
+/// Pure: a price rise when the earlier charges (2 or more) were steady and this one is higher.
+bool isPriceRise(double newAmount, List<double> earlier) {
+  if (earlier.length < 2) return false;
+  final last = earlier.last;
+  final steady = earlier.every((v) => (v - last).abs() <= last * 0.05);
+  return steady && newAmount > last + 0.01;
+}
+
+Future _checkPriceRise(Transaction t) async {
+  final earlier = (await _between(t.dateCreated.subtract(Duration(days: 100)), t.dateCreated.subtract(Duration(days: 20))))
+      .where((x) => !x.income && x.transactionPk != t.transactionPk && x.name.trim().toLowerCase() == t.name.trim().toLowerCase())
+      .toList()
+    ..sort((a, b) => a.dateCreated.compareTo(b.dateCreated));
+  final amounts = [for (final x in earlier) x.amount.abs()];
+  if (!isPriceRise(t.amount.abs(), amounts)) return;
+  await _notify(75000 + t.name.hashCode % 1000, "ps-alert-price-title".tr(),
+      "ps-alert-price-body".tr(namedArgs: {"title": t.name, "from": _eur(amounts.last), "to": _eur(t.amount)}));
+}
+
+// ---------- Round-ups ----------
+
+Map<String, dynamic> psRoundUps() => Map<String, dynamic>.from(appStateSettings["psRoundUps"] ?? {});
+Future savePsRoundUps(Map<String, dynamic> m) => updateSettings("psRoundUps", m, updateGlobalState: true);
+
+/// Pure: cents to the next euro (0 when already round).
+int roundUpCents(double amount) {
+  final c = (amount.abs() * 100).round();
+  return c % 100 == 0 ? 0 : 100 - c % 100;
+}
+
+Future _addRoundUp(Transaction t) async {
+  final m = psRoundUps();
+  if (m["goalPk"] == null) return;
+  m["pending"] = ((m["pending"] ?? 0) as num).toInt() + roundUpCents(t.amount);
+  await savePsRoundUps(m);
+}
+
+/// Money moved to savings: out of [fromWalletPk], into [toWalletPk] linked to the goal; total money unchanged.
+Future psMoveToGoal({required String goalPk, required String fromWalletPk, required String toWalletPk, required double amount, required String title}) async {
+  final now = DateTime.now();
+  Transaction line(String wallet, double a, String? goal) => Transaction(
+        transactionPk: "-1",
+        name: title,
+        amount: a,
+        note: "",
+        categoryFk: "0",
+        walletFk: wallet,
+        dateCreated: now,
+        income: a > 0,
+        paid: true,
+        skipPaid: false,
+        objectiveFk: goal,
+      );
+  await database.createOrUpdateTransaction(line(fromWalletPk, -amount, null), insert: true);
+  await database.createOrUpdateTransaction(line(toWalletPk, amount, goalPk), insert: true);
+}
+
+// ---------- Salary sorting ----------
+
+Map<String, dynamic> psSalary() => Map<String, dynamic>.from(appStateSettings["psSalary"] ?? {});
+Future savePsSalary(Map<String, dynamic> m) => updateSettings("psSalary", m, updateGlobalState: false);
+
+Future _offerSalarySort(Transaction t) async {
+  final s = psSalary();
+  final List splits = s["splits"] ?? [];
+  if (splits.isEmpty || s["walletPk"] != t.walletFk || t.amount < ((s["min"] ?? 0) as num) || s["toWalletPk"] == null) return;
+  final context = navigatorKey.currentContext;
+  if (context == null) return;
+  final goals = {for (final o in await database.getAllObjectives(objectiveType: ObjectiveType.goal)) o.objectivePk: o};
+  final parts = [
+    for (final sp in splits)
+      if (goals[sp["goalPk"]] != null) (goals[sp["goalPk"]]!, (t.amount * ((sp["pct"] as num) / 100) * 100).round() / 100)
+  ];
+  if (parts.isEmpty) return;
+  final bool? yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text("ps-salary-q".tr(namedArgs: {"amount": _eur(t.amount)})),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final (o, a) in parts) Text("${o.name}: ${_eur(a)}"),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text("ps-hold-keep".tr())),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text("ps-salary-do".tr())),
+      ],
+    ),
+  );
+  if (yes != true) return;
+  for (final (o, a) in parts) {
+    await psMoveToGoal(goalPk: o.objectivePk, fromWalletPk: t.walletFk, toWalletPk: s["toWalletPk"], amount: a, title: "ps-salary-line".tr(namedArgs: {"goal": o.name}));
+  }
+}

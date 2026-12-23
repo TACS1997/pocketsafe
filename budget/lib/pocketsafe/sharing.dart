@@ -6,6 +6,7 @@
 // Locally a share is linked in psShareLinks {shareId: localPk} and psShareTypes {shareId: wallet|goal|loan|loan-flip|budget};
 // each shared transaction carries sharedKey = itemId (Cashew's old shared-budget column, unused otherwise).
 // Lines that are only the other person's (their goal/loan/budget lines) go in a local "Shared" account.
+import 'package:budget/pocketsafe/features.dart' show applyPartnerInTotals;
 import 'dart:async';
 
 import 'package:budget/colors.dart';
@@ -67,6 +68,7 @@ Future<String> _partnerWallet() async {
   );
   final w = await database.getWalletFromRowId(rowId);
   await updateSettings("psPartnerWallet", w.walletPk, updateGlobalState: false);
+  await applyPartnerInTotals(appStateSettings["psPartnerInTotals"] == true); // not in totals unless chosen
   return w.walletPk;
 }
 
@@ -128,16 +130,21 @@ Transaction psTagSharedTransaction(Transaction t) {
       sharedKey: Value(Uuid().v4()), transactionOwnerEmail: Value(myEmail));
 }
 
-/// Called by the database after a transaction was written: uploads it to every share it belongs to.
-// shortcut: a line taken out of a shared goal/budget stays on the other phone; mark it deleted there if that bites.
-Future psAfterTransactionSaved(Transaction t) async {
+/// Called by the database after a transaction was written: uploads it to every share it belongs to, and
+/// marks it deleted in the shares it was taken out of ([before] = the row as it was).
+Future psAfterTransactionSaved(Transaction t, {Transaction? before}) async {
   if (_applyingRemote || t.sharedKey == null) return;
   final shares = _sharesOf(t);
-  if (shares.isEmpty) return;
+  final left = before == null ? <String>[] : _sharesOf(before).where((s) => !shares.contains(s)).toList();
+  if (shares.isEmpty && left.isEmpty) return;
   final db = await shareDb();
   for (final shareId in shares) {
     await db?.collection("shares").doc(shareId).collection("items").doc(t.sharedKey)
         .set(await _itemOf(t, flip: shareType(shareId) == "loan-flip"));
+  }
+  for (final shareId in left) {
+    await db?.collection("shares").doc(shareId).collection("items").doc(t.sharedKey).set(
+        {"deleted": true, "updated": DateTime.now().millisecondsSinceEpoch, "by": myEmail}, SetOptions(merge: true));
   }
 }
 
@@ -454,3 +461,9 @@ Future leaveShare(String shareId) async {
 }
 
 Color shareColour(Map d) => d["colour"] == null ? Colors.grey : HexColor(d["colour"]);
+
+/// Whether [t] is part of the share [shareId] (for the household view).
+bool psInShare(String shareId, Transaction t) {
+  final pk = shareLinks()[shareId];
+  return pk != null && _belongs(shareType(shareId), pk, t);
+}

@@ -1,6 +1,8 @@
 // PocketSafe: People you share with, split bills with or lend to.
 // Settings: psPeople = [{id, name, email, emoji, colour, notes}], psLoanPerson = {objectivePk: personId},
 // psShareMembers = {shareId: [emails other than me]} (cache so cards can show who a thing is shared with).
+import 'package:budget/pocketsafe/features.dart' show psOn;
+import 'package:budget/pocketsafe/settle.dart' show PersonPage, PersonBalanceText;
 import 'package:budget/colors.dart';
 import 'package:budget/pocketsafe/sharing.dart' show shareIdFor;
 import 'package:budget/pocketsafe/splitPage.dart' show askText;
@@ -200,8 +202,9 @@ class PeopleList extends StatelessWidget {
             leading: PersonAvatar(person: p, size: 36),
             title: Text(p.name),
             subtitle: Text([p.email, p.notes].where((s) => (s ?? "").isNotEmpty).join(" · ")),
+            trailing: psOn("settleUp") ? PersonBalanceText(person: p) : null,
             onTap: () async {
-              await pushRoute(context, EditPersonPage(person: p));
+              await pushRoute(context, psOn("settleUp") ? PersonPage(person: p) : EditPersonPage(person: p));
               onChanged?.call();
             },
           ),

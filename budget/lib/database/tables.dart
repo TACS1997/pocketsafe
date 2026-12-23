@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/autoFeatures.dart' show psApplyRules, psAfterInsert;
 import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addBudgetPage.dart';
@@ -3439,6 +3440,11 @@ class FinanceDatabase extends _$FinanceDatabase {
     if (updateSharedEntry == true && appStateSettings["sharedBudgets"] == false)
       updateSharedEntry = false;
     // PocketSafe: transactions of a shared account get an item id (and are uploaded after saving)
+    if (insert) transaction = psApplyRules(transaction); // PocketSafe: rules for caught/imported lines
+    // PocketSafe: the row as it was, so a line taken out of a share is removed on the other phones
+    final Transaction? psBefore = insert
+        ? null
+        : await (select(transactions)..where((x) => x.transactionPk.equals(transaction.transactionPk))).getSingleOrNull();
     transaction = psTagSharedTransaction(transaction);
     // PocketSafe: a friend paying back a split goes back into its category like a refund (income false, amount
     // positive: money in, Dining ends at your share), not as income.
@@ -3603,8 +3609,9 @@ class FinanceDatabase extends _$FinanceDatabase {
 
     final int rowId = await into(transactions)
         .insert((companionToInsert), mode: InsertMode.insertOrReplace);
-    psAfterTransactionSaved(transaction); // PocketSafe: shared accounts
+    psAfterTransactionSaved(transaction, before: psBefore); // PocketSafe: shared accounts
     if (insert) psCheckHolds(transaction); // PocketSafe: saldo cativo
+    if (insert) psAfterInsert(transaction.copyWith(transactionPk: (await (select(transactions)..where((x) => x.rowId.equals(rowId))).getSingleOrNull())?.transactionPk ?? transaction.transactionPk)); // PocketSafe: alerts, round-ups, salary
     return rowId;
   }
 
