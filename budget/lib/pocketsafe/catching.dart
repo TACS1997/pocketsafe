@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/shareInvites.dart';
 import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/sharing.dart';
 import 'package:budget/pocketsafe/splitLoans.dart';
@@ -74,6 +75,7 @@ void initPocketSafeCatching() {
   Future.delayed(Duration(seconds: 5), () async {
     await refreshRollovers();
     await showMonthlySummary();
+    await startShareInviteChecks();
   });
   pocketSafeChannel.setMethodCallHandler((call) async {
     if (call.method == "caughtChanged") syncCaught();

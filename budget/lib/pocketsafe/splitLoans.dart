@@ -1,5 +1,6 @@
 // PocketSafe: splits live in Loans. Each friend is a loan; what they owe (or you owe them) is the loan's amount,
 // so a split adds no extra lines to your accounts. Only real money moving (your payment, their repayment) is a transaction.
+import 'package:budget/pocketsafe/people.dart' show people;
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pocketsafe/splitModel.dart';
@@ -26,6 +27,7 @@ Future<List<String>> splitPeople() async {
     for (final o in loans)
       if (!getIsDifferenceOnlyLoan(o)) o.name.trim(),
     for (final g in splitGroups().values) ...g,
+    for (final p in people()) p.name.trim(), // PocketSafe: my People
   };
   return names.where((n) => n.isNotEmpty).toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 }

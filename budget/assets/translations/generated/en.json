@@ -1383,5 +1383,21 @@
   "ps-rollover-desc": "Money left at the end of a period goes into the next one; overspending is taken off it",
   "ps-share-this-not": "Not shared. Tap to share it with someone",
   "ps-share-this-on": "Shared",
-  "ps-share-this-with": "Shared with {emails}"
+  "ps-share-this-with": "Shared with {emails}",
+  "ps-people": "People",
+  "ps-people-pick": "Who?",
+  "ps-people-new": "New person",
+  "ps-people-edit": "Edit person",
+  "ps-people-empty": "Add the people you share with, split bills with or lend to: a nickname, their Gmail, an emoji and a colour. Then you just pick them.",
+  "ps-people-nickname": "Nickname",
+  "ps-people-email": "Gmail (needed to share)",
+  "ps-people-emoji": "Emoji (optional)",
+  "ps-people-notes": "Notes",
+  "ps-people-need-name": "Add a nickname",
+  "ps-people-need-email": "Add a valid Gmail",
+  "ps-people-delete-q": "Delete {name}?",
+  "ps-people-delete-desc": "Shares, loans and splits stay as they are.",
+  "ps-people-loan": "Person",
+  "ps-people-loan-none": "Not linked. Tap to pick who this loan is with",
+  "ps-people-loan-clear": "Unlink"
 }

@@ -198,6 +198,14 @@ class AboutPageState extends State<AboutPage> {
             ? EdgeInsetsDirectional.symmetric(horizontal: 7.5, vertical: 5)
             : null,
       ),
+      // PocketSafe: background check for share invites
+      AboutInfoBox(
+        title: "workmanager (MIT)",
+        link: "https://pub.dev/packages/workmanager",
+        padding: fullScreenLayout
+            ? EdgeInsetsDirectional.symmetric(horizontal: 7.5, vertical: 5)
+            : null,
+      ),
       AboutInfoBox(
         title: "Flutter",
         link: "https://flutter.dev/",

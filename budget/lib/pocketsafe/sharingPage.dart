@@ -1,6 +1,8 @@
 // PocketSafe: Settings → Sharing. Share an account with someone by their Gmail; accept what was shared with you.
 import 'package:budget/database/tables.dart';
+import 'package:budget/pocketsafe/people.dart';
 import 'package:budget/pocketsafe/sharing.dart';
+import 'package:budget/functions.dart' show pushRoute;
 import 'package:budget/pocketsafe/splitPage.dart' show askText;
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
@@ -69,7 +71,7 @@ class ShareThisSetting extends StatefulWidget {
 }
 
 class _ShareThisSettingState extends State<ShareThisSetting> {
-  List<String>? others; // null while loading or offline
+  late List<String>? others = shareId == null ? null : shareMembers()[shareId]; // cached, refreshed online
 
   String? get shareId => shareIdFor(widget.pk, widget.type);
 
@@ -84,7 +86,9 @@ class _ShareThisSettingState extends State<ShareThisSetting> {
     if (id == null) return;
     try {
       final d = await (await shareDb())?.collection("shares").doc(id).get();
-      final m = List<String>.from(d?.data()?["members"] ?? [])..remove(myEmail);
+      if (d?.data() == null) return;
+      final m = List<String>.from(d!.data()!["members"] ?? [])..remove(myEmail);
+      await saveShareMembers(id, m);
       if (mounted) setState(() => others = m);
     } catch (e) {}
   }
@@ -96,8 +100,9 @@ class _ShareThisSettingState extends State<ShareThisSetting> {
       if (b == null) return;
       between = b;
     }
-    final String? email = await askText(context, "ps-share-email".tr());
-    if (email == null || !email.contains("@")) return;
+    final Person? person = await pickPerson(context);
+    final String? email = person?.email;
+    if (email == null) return;
     await runShareJob(
         () => shareThing(context,
             type: widget.type,
@@ -123,7 +128,7 @@ class _ShareThisSettingState extends State<ShareThisSetting> {
           ? "ps-share-this-not".tr()
           : others == null || others!.isEmpty
               ? "ps-share-this-on".tr()
-              : "ps-share-this-with".tr(namedArgs: {"emails": others!.join(", ")}),
+              : "ps-share-this-with".tr(namedArgs: {"emails": others!.map(personLabel).join(", ")}),
       icon: id == null ? Icons.share_rounded : Icons.people_rounded,
       onTap: id == null ? shareWith : null,
       afterWidget: id == null
@@ -166,6 +171,9 @@ class _SharingPageState extends State<SharingPage> {
     List<QueryDocumentSnapshot<Map<String, dynamic>>> s = [];
     try {
       s = await myShares(context);
+      final links = shareLinks();
+      for (final x in s)
+        if (links.containsKey(x.id)) await saveShareMembers(x.id, List<String>.from(x.data()["members"] ?? [])..remove(myEmail));
     } catch (e) {
       openSnackbar(SnackbarMessage(title: "ps-share-failed".tr(), description: "$e", timeout: Duration(seconds: 12)));
     }
@@ -180,7 +188,7 @@ class _SharingPageState extends State<SharingPage> {
     load();
   }
 
-  Future<String?> askEmail() => askText(context, "ps-share-email".tr());
+  Future<String?> askEmail() async => (await pickPerson(context))?.email;
 
   Future shareAnAccount() async {
     final wallets = await database.getAllWallets();
@@ -268,8 +276,8 @@ class _SharingPageState extends State<SharingPage> {
           SettingsContainer(
             title: s.data()["name"] ?? "?",
             description: links.containsKey(s.id)
-                ? (List<String>.from(s.data()["members"] ?? [])..remove(myEmail)).join(", ")
-                : "ps-share-invited-by".tr(namedArgs: {"email": s.data()["owner"] ?? "?"}),
+                ? (List<String>.from(s.data()["members"] ?? [])..remove(myEmail)).map(personLabel).join(", ")
+                : "ps-share-invited-by".tr(namedArgs: {"email": personLabel(s.data()["owner"] ?? "?")}),
             icon: switch (s.data()["type"]) {
               "goal" => Icons.savings_rounded,
               "loan" => Icons.handshake_rounded,
@@ -307,6 +315,22 @@ class _SharingPageState extends State<SharingPage> {
                     child: Text("ps-share-accept".tr()),
                   ),
           ),
+        // People: so sharing is picking a nickname instead of typing an email
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 18, end: 8, top: 18),
+          child: Row(children: [
+            Expanded(child: TextFont(text: "ps-people".tr(), fontSize: 18, fontWeight: FontWeight.bold)),
+            IconButton(
+              tooltip: "ps-people-new".tr(),
+              icon: Icon(Icons.person_add_rounded),
+              onPressed: () async {
+                await pushRoute(context, EditPersonPage());
+                setState(() {});
+              },
+            ),
+          ]),
+        ),
+        PeopleList(onChanged: () => setState(() {})),
         SizedBox(height: 40),
       ],
     );

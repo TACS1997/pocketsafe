@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/people.dart' show SharedBadge;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
@@ -112,6 +113,11 @@ class BudgetContainer extends StatelessWidget {
                                     fontSize: 24,
                                     textAlign: TextAlign.start,
                                   ),
+                                ),
+                                // PocketSafe: who it's shared with
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(start: 8),
+                                  child: SharedBadge(type: "budget", pk: budget.budgetPk),
                                 ),
                               ],
                             ),

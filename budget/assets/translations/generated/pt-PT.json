@@ -1383,5 +1383,21 @@
   "ps-rollover-desc": "O que sobra no fim de um período passa para o seguinte; o que se gastar a mais é descontado",
   "ps-share-this-not": "Não partilhado. Toque para partilhar com alguém",
   "ps-share-this-on": "Partilhado",
-  "ps-share-this-with": "Partilhado com {emails}"
+  "ps-share-this-with": "Partilhado com {emails}",
+  "ps-people": "Pessoas",
+  "ps-people-pick": "Quem?",
+  "ps-people-new": "Nova pessoa",
+  "ps-people-edit": "Editar pessoa",
+  "ps-people-empty": "Adicione as pessoas com quem partilha, divide contas ou empresta: uma alcunha, o Gmail, um emoji e uma cor. Depois é só escolher.",
+  "ps-people-nickname": "Alcunha",
+  "ps-people-email": "Gmail (necessário para partilhar)",
+  "ps-people-emoji": "Emoji (opcional)",
+  "ps-people-notes": "Notas",
+  "ps-people-need-name": "Escreva uma alcunha",
+  "ps-people-need-email": "Escreva um Gmail válido",
+  "ps-people-delete-q": "Apagar {name}?",
+  "ps-people-delete-desc": "As partilhas, empréstimos e divisões ficam como estão.",
+  "ps-people-loan": "Pessoa",
+  "ps-people-loan-none": "Sem pessoa. Toque para escolher com quem é este empréstimo",
+  "ps-people-loan-clear": "Desligar"
 }

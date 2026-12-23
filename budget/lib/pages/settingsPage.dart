@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/people.dart' as ps show PeoplePage;
 import 'package:budget/pocketsafe/updater.dart';
 import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/currencyChoice.dart';
@@ -192,6 +193,15 @@ class MorePages extends StatelessWidget {
                   openPage: InsightsPage(),
                   title: "ps-insights".tr(),
                   icon: Icons.insights_rounded,
+                  isOutlined: true,
+                ),
+              ),
+              // PocketSafe: People
+              Expanded(
+                child: SettingsContainerOpenPage(
+                  openPage: ps.PeoplePage(),
+                  title: "ps-people".tr(),
+                  icon: Icons.people_rounded,
                   isOutlined: true,
                 ),
               ),

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/people.dart' show PeopleChips;
 import 'dart:convert';
 
 import 'package:budget/database/tables.dart';
@@ -1192,7 +1193,15 @@ void openAddPersonPopup({
     popupWithKeyboard: true,
     PopupFramework(
       title: "add-name".tr(),
-      child: SelectText(
+      child: Column(children: [
+        // PocketSafe: pick from my People
+        PeopleChips(onPicked: (p) {
+          if (addPerson(SplitPerson(p.name))) {
+            setState(() {});
+            popRoute(context);
+          }
+        }),
+        SelectText(
         buttonLabel: "add-name".tr(),
         popContext: false,
         setSelectedText: (_) {},
@@ -1208,6 +1217,7 @@ void openAddPersonPopup({
           }
         },
       ),
+      ]),
     ),
   );
 }

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/people.dart' show SharedBadge;
 import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
@@ -88,10 +89,19 @@ class WalletEntry extends StatelessWidget {
                         children: [
                           Padding(
                             padding: const EdgeInsetsDirectional.only(end: 17),
-                            child: TextFont(
-                              text: walletWithDetails.wallet.name,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Flexible(
+                                child: TextFont(
+                                  text: walletWithDetails.wallet.name,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              // PocketSafe: who it's shared with
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(start: 6),
+                                child: SharedBadge(type: "wallet", pk: walletWithDetails.wallet.walletPk, size: 20),
+                              ),
+                            ]),
                           ),
                           AmountAccount(
                             walletWithDetails: walletWithDetails,

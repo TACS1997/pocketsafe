@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/people.dart' as ps show PeoplePage;
 import 'package:budget/functions.dart';
 import 'package:budget/main.dart';
 import 'package:budget/pages/editCategoriesPage.dart';
@@ -283,6 +284,14 @@ class NavigationSidebarState extends State<NavigationSidebar> {
                               NavigationSidebarButtonWithNavBarIconData(
                                 navBarIconDataKey: "loans",
                                 currentPageIndex: selectedIndex,
+                              ),
+                              // PocketSafe: People
+                              NavigationSidebarButton(
+                                icon: Icons.people_rounded,
+                                label: "ps-people".tr(),
+                                isSelected: false,
+                                popRoutes: false,
+                                onTap: () => pushRoute(context, ps.PeoplePage()),
                               ),
                               // if (notificationsGlobalEnabled)
                               //   NavigationSidebarButtonWithNavBarIconData(

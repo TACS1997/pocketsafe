@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
+import 'package:budget/pocketsafe/people.dart' show saveShareMembers, shareMembers;
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
@@ -348,6 +349,7 @@ Future<String?> shareThing(BuildContext context,
     });
     shareId = doc.id;
     await _link(shareId, pk, type);
+    await saveShareMembers(shareId, [email.trim().toLowerCase()]);
     final txs = (await database.select(database.transactions).get()).where((t) => _belongs(type, pk, t));
     for (final t in txs) {
       // gives it an item id; the save uploads it via psAfterTransactionSaved
@@ -357,6 +359,7 @@ Future<String?> shareThing(BuildContext context,
     await db.collection("shares").doc(shareId).update({
       "members": FieldValue.arrayUnion([email.trim().toLowerCase()])
     });
+    await saveShareMembers(shareId, {...?shareMembers()[shareId], email.trim().toLowerCase()}.toList());
   }
   startSharingSync();
   return null;
@@ -375,6 +378,7 @@ Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> myShares(BuildContext 
 /// Accepting an invite: makes the local account, goal, loan or budget and fills it from the share.
 Future acceptShare(QueryDocumentSnapshot<Map<String, dynamic>> s) async {
   final d = s.data();
+  await saveShareMembers(s.id, List<String>.from(d["members"] ?? [])..remove(myEmail));
   final String type = d["type"] ?? "wallet";
   if (type == "wallet") {
     final int rowId = await database.createOrUpdateWallet(
@@ -425,6 +429,7 @@ Future leaveShare(String shareId) async {
       "members": FieldValue.arrayRemove([myEmail])
     }).catchError((_) {});
   await saveShareLinks(shareLinks()..remove(shareId));
+  await saveShareMembers(shareId, null);
   await updateSettings("psShareTypes", shareTypes()..remove(shareId), updateGlobalState: false);
 }
 

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/people.dart' show SharedBadge;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
@@ -515,6 +516,10 @@ class ObjectiveContainer extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                              // PocketSafe: who it's shared with (or, for a loan, the person it's linked to)
+                              SharedBadge(
+                                  type: objective.type == ObjectiveType.loan ? "loan" : "goal",
+                                  pk: objective.objectivePk),
                               SizedBox(width: 5),
                               CategoryIcon(
                                 categoryPk: "-1",
