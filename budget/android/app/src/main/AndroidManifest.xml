@@ -120,6 +120,24 @@
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/net_worth_plus_widget" />
         </receiver>
+        <!-- PocketSafe: info widgets and quick-settings tile -->
+        <receiver android:name="LeftToSpendWidgetProvider" android:exported="true" android:label="@string/ps_widget_left">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ps_left_to_spend_widget" />
+        </receiver>
+        <receiver android:name="BalancesWidgetProvider" android:exported="true" android:label="@string/ps_widget_balances">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ps_balances_widget" />
+        </receiver>
+        <receiver android:name="BudgetWidgetProvider" android:exported="true" android:label="@string/ps_widget_budget">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ps_budget_widget" />
+        </receiver>
+        <service android:name="QuickAddTileService" android:exported="true" android:label="@string/ps_tile_add"
+            android:icon="@drawable/plus"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
         <receiver android:name="NetWorthWidgetProvider"
             android:exported="true" android:label="Net Total">
             <intent-filter>

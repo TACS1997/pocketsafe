@@ -185,7 +185,7 @@ class _PersonPageState extends State<PersonPage> {
           if ((widget.person.notes ?? "").isNotEmpty)
             Padding(padding: const EdgeInsetsDirectional.symmetric(horizontal: 20), child: TextFont(text: widget.person.notes!, fontSize: 14, maxLines: 10)),
           psHeader("ps-split-lines"),
-          if (lines.isEmpty) Padding(padding: const EdgeInsetsDirectional.symmetric(horizontal: 20), child: Text("ps-ins-none".tr())),
+          if (lines.isEmpty) Padding(padding: const EdgeInsetsDirectional.symmetric(horizontal: 20), child: Text("ps-settle-no-lines".tr())),
           for (final (o, l) in lines.take(60))
             ListTile(
               dense: true,

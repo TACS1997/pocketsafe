@@ -4,6 +4,7 @@ import 'package:budget/database/tables.dart';
 import 'package:budget/pocketsafe/insightsLogic.dart' show Line;
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/pocketsafe/psWidgets.dart' show psWidgetsChanged;
 
 class PsData {
   PsData(this.all, this.wallets, this.categories);
@@ -47,4 +48,7 @@ Future<PsData> psData({bool fresh = false}) async {
 }
 
 /// Drops the cached read (called by the database after any transaction change).
-void psDataChanged() => _cache = null;
+void psDataChanged() {
+  _cache = null;
+  psWidgetsChanged();
+}

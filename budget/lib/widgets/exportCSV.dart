@@ -257,10 +257,10 @@ class _ExportCSVPopupState extends State<ExportCSVPopup> {
         ),
         Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: 18),
-          child: Row(
+          child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, 
             children: [
               Expanded(
-                child: OutlinedButtonStacked(
+                child: OutlinedButtonStacked(fillHeight: true, 
                   text: "all-time".tr().capitalizeFirstofEach,
                   iconData: appStateSettings["outlinedIcons"]
                       ? Icons.calendar_month_outlined
@@ -277,7 +277,7 @@ class _ExportCSVPopupState extends State<ExportCSVPopup> {
               ),
               SizedBox(width: 15),
               Expanded(
-                child: OutlinedButtonStacked(
+                child: OutlinedButtonStacked(fillHeight: true, 
                   text: "date-range".tr().capitalizeFirstofEach,
                   iconData: appStateSettings["outlinedIcons"]
                       ? Icons.date_range_outlined
@@ -311,7 +311,7 @@ class _ExportCSVPopupState extends State<ExportCSVPopup> {
                 ),
               ),
             ],
-          ),
+          )),
         ),
       ],
     );

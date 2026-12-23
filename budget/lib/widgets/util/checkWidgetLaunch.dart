@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/psWidgets.dart' show psUpdateInfoWidgets;
 import 'dart:async';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
@@ -159,6 +160,7 @@ Future updateWidgetColorsAndText(BuildContext context) async {
       // PocketSafe: the classes keep Cashew's package; the app id is com.pocketsafe
       qualifiedAndroidName: 'com.budget.tracker_app.TransferWidgetProvider',
     );
+    await psUpdateInfoWidgets(); // PocketSafe: info widgets
   });
 
   return;

@@ -108,7 +108,7 @@ class _InsightsMoreState extends State<InsightsMore> {
               leading: Icon(Icons.hourglass_bottom_rounded),
               title: Text("ps-f-ageOfMoney".tr()),
               subtitle: Text("ps-age-desc".tr()),
-              trailing: TextFont(text: "ps-days".tr(namedArgs: {"n": "${age.round()}"}), fontSize: 16, fontWeight: FontWeight.bold),
+              trailing: TextFont(text: age.round() == 1 ? "ps-day-one".tr() : "ps-days".tr(namedArgs: {"n": "${age.round()}"}), fontSize: 16, fontWeight: FontWeight.bold),
             ),
           if (unplanned > 0)
             ListTile(

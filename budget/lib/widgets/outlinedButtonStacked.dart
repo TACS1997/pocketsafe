@@ -10,6 +10,7 @@ class OutlinedButtonStacked extends StatelessWidget {
   const OutlinedButtonStacked({
     super.key,
     required this.text,
+    this.fillHeight = false,
     this.fontSize,
     required this.onTap,
     required this.iconData,
@@ -42,11 +43,14 @@ class OutlinedButtonStacked extends StatelessWidget {
   final double iconScale;
   final double? borderRadius;
   final bool showToggleSwitch;
+  // PocketSafe: fill the row's height (inside IntrinsicHeight) so side-by-side buttons match
+  final bool fillHeight;
   @override
   Widget build(BuildContext context) {
     double borderRadiusValue =
         borderRadius ?? (getPlatform() == PlatformOS.isIOS ? 10 : 15);
     return Row(
+      crossAxisAlignment: fillHeight ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Tappable(
@@ -58,6 +62,7 @@ class OutlinedButtonStacked extends StatelessWidget {
               borderRadius: borderRadiusValue,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Padding(
                     padding: padding ??

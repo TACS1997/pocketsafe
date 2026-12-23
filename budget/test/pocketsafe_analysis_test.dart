@@ -1,6 +1,8 @@
 import 'package:budget/pocketsafe/analysis.dart';
 import 'package:budget/pocketsafe/autoFeatures.dart' show isUnusual, isPriceRise, roundUpCents;
-import 'package:budget/pocketsafe/insightsLogic.dart' show Line;
+import 'package:budget/pocketsafe/insightsLogic.dart' show Line, beforePayday;
+import 'package:budget/pocketsafe/settle.dart' show settleParts;
+import 'package:budget/pocketsafe/irs.dart' show irsDeduction;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -51,5 +53,20 @@ void main() {
   test("round-up cents", () {
     expect(roundUpCents(-3.40), 60);
     expect(roundUpCents(-5), 0);
+  });
+  test("settle up cancels the overlap, the rest moves", () {
+    expect(settleParts(50, 20), (20, 30));
+    expect(settleParts(10, 40), (10, -30));
+  });
+  test("IRS deduction is capped", () {
+    expect(irsDeduction("saude", 2000), 300);
+    expect(irsDeduction("saude", 10000), 1000);
+    expect(irsDeduction("educacao", 1000), 300);
+    expect(irsDeduction("habitacao", 1000), null);
+  });
+  test("payday: the day before the next one", () {
+    expect(beforePayday(25, DateTime(2026, 12, 23)).day, 24);
+    expect(beforePayday(10, DateTime(2026, 12, 23)), DateTime(2027, 1, 10).subtract(Duration(milliseconds: 1)));
+    expect(beforePayday(0, DateTime(2026, 12, 23)).day, 31);
   });
 }

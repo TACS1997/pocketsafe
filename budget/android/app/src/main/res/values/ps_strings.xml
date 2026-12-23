@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ps_widget_left">Left to spend</string>
+    <string name="ps_widget_balances">Account balances</string>
+    <string name="ps_widget_budget">Budget progress</string>
+    <string name="ps_tile_add">Add transaction</string>
+</resources>

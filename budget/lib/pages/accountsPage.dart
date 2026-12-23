@@ -210,7 +210,7 @@ class AccountsPageState extends State<AccountsPage> {
                       Padding(
                         padding: const EdgeInsetsDirectional.symmetric(
                             horizontal: 18.0),
-                        child: Row(
+                        child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, 
                           children: [
                             Expanded(
                               child: IgnorePointer(
@@ -218,7 +218,7 @@ class AccountsPageState extends State<AccountsPage> {
                                 child: AnimatedOpacity(
                                   opacity: currentlyExporting ? 0.4 : 1,
                                   duration: Duration(milliseconds: 200),
-                                  child: OutlinedButtonStacked(
+                                  child: OutlinedButtonStacked(fillHeight: true, 
                                     text: "backup".tr(),
                                     iconData: appStateSettings["outlinedIcons"]
                                         ? Icons.cloud_upload_outlined
@@ -244,7 +244,7 @@ class AccountsPageState extends State<AccountsPage> {
                             ),
                             SizedBox(width: 15),
                             Expanded(
-                              child: OutlinedButtonStacked(
+                              child: OutlinedButtonStacked(fillHeight: true, 
                                 text: "restore".tr(),
                                 iconData: appStateSettings["outlinedIcons"]
                                     ? Icons.cloud_download_outlined
@@ -255,16 +255,16 @@ class AccountsPageState extends State<AccountsPage> {
                               ),
                             ),
                           ],
-                        ),
+                        )),
                       ),
                       SizedBox(height: 15),
                       Padding(
                         padding: const EdgeInsetsDirectional.symmetric(
                             horizontal: 18.0),
-                        child: Row(
+                        child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, 
                           children: [
                             Expanded(
-                              child: SyncCloudBackupButton(
+                              child: SyncCloudBackupButton(fillHeight: true, 
                                 onTap: () async {
                                   chooseBackup(context,
                                       isManaging: true, isClientSync: true);
@@ -273,14 +273,14 @@ class AccountsPageState extends State<AccountsPage> {
                             ),
                             SizedBox(width: 18),
                             Expanded(
-                              child: BackupsCloudBackupButton(
+                              child: BackupsCloudBackupButton(fillHeight: true, 
                                 onTap: () async {
                                   await chooseBackup(context, isManaging: true);
                                 },
                               ),
                             ),
                           ],
-                        ),
+                        )),
                       ),
                       if (kIsWeb)
                         TipBox(
@@ -379,12 +379,14 @@ class AccountsPageState extends State<AccountsPage> {
 }
 
 class SyncCloudBackupButton extends StatelessWidget {
-  const SyncCloudBackupButton({super.key, required this.onTap});
+  const SyncCloudBackupButton({super.key, required this.onTap, this.fillHeight = false});
+  final bool fillHeight;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return OutlinedButtonStacked(
+      fillHeight: fillHeight,
       text: getPlatform() == PlatformOS.isIOS
           ? "devices".tr().capitalizeFirst
           : "sync".tr(),
@@ -401,13 +403,15 @@ class SyncCloudBackupButton extends StatelessWidget {
 }
 
 class BackupsCloudBackupButton extends StatelessWidget {
-  const BackupsCloudBackupButton({super.key, required this.onTap});
+  const BackupsCloudBackupButton({super.key, required this.onTap, this.fillHeight = false});
+  final bool fillHeight;
 
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return OutlinedButtonStacked(
+      fillHeight: fillHeight,
       text: "backups".tr(),
       iconData: appStateSettings["outlinedIcons"]
           ? Icons.folder_outlined

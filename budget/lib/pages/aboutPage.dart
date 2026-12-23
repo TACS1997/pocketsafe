@@ -773,10 +773,12 @@ void deleteAllDataFlow(BuildContext context) {
                   maxLines: 10,
                 ),
               ),
-              Row(
+              IntrinsicHeight(child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
                     child: SyncCloudBackupButton(
+                      fillHeight: true,
                       onTap: () async {
                         popRoute(context);
                         pushRoute(context, AccountsPage());
@@ -786,6 +788,7 @@ void deleteAllDataFlow(BuildContext context) {
                   SizedBox(width: 18),
                   Expanded(
                     child: BackupsCloudBackupButton(
+                      fillHeight: true,
                       onTap: () async {
                         popRoute(context);
                         pushRoute(context, AccountsPage());
@@ -793,7 +796,7 @@ void deleteAllDataFlow(BuildContext context) {
                     ),
                   ),
                 ],
-              ),
+              )),
             ],
           ),
         ),

@@ -122,7 +122,7 @@ class SpendingHeatmap extends StatelessWidget {
     final maxV = daily.values.fold(0.0, math.max);
     final today = DateTime.now();
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
+    return Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 520), child: Padding(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
       child: Column(children: [
         Row(children: [
@@ -167,7 +167,7 @@ class SpendingHeatmap extends StatelessWidget {
           ],
         ),
       ]),
-    );
+    )));
   }
 }
 
@@ -239,7 +239,7 @@ class _ReportsPageState extends State<ReportsPage> {
               for (final (k, v, c) in [
                 ("ps-in", r.income, Colors.green),
                 ("ps-out", r.spent, Colors.redAccent),
-                ("ps-saved", r.saved, Theme.of(context).colorScheme.primary),
+                ("ps-rep-saved", r.saved, Theme.of(context).colorScheme.primary),
               ])
                 Expanded(
                   child: Column(children: [
@@ -295,7 +295,7 @@ class _MoneyFlowPageState extends State<MoneyFlowPage> {
     final ins = perCategory(lines, income: true), outs = perCategory(lines);
     final inTotal = ins.fold(0.0, (a, t) => a + t.amount), outTotal = outs.fold(0.0, (a, t) => a + t.amount);
     final right = [...outs.take(7), if (outs.length > 7) Total("ps-others".tr(), outs.skip(7).fold(0.0, (a, t) => a + t.amount), 0)];
-    if (inTotal > outTotal) right.add(Total("ps-saved".tr(), inTotal - outTotal, 0));
+    if (inTotal > outTotal) right.add(Total("ps-rep-saved".tr(), inTotal - outTotal, 0));
     final left = [...ins.take(5), if (ins.length > 5) Total("ps-others".tr(), ins.skip(5).fold(0.0, (a, t) => a + t.amount), 0)];
     if (outTotal > inTotal) left.add(Total("ps-from-savings".tr(), outTotal - inTotal, 0));
     return PageFramework(
@@ -311,7 +311,7 @@ class _MoneyFlowPageState extends State<MoneyFlowPage> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: SizedBox(
-              height: 60.0 * math.max(left.length, right.length) + 40,
+              height: math.max(320.0, 48.0 * math.max(left.length, right.length)),
               child: CustomPaint(
                 painter: _FlowPainter(left, right, Theme.of(context).colorScheme, (v) => psMoney(context, v),
                     Theme.of(context).textTheme.bodyMedium!.color!),
@@ -338,18 +338,19 @@ class _FlowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final total = math.max(left.fold(0.0, (a, t) => a + t.amount), right.fold(0.0, (a, t) => a + t.amount));
-    if (total <= 0) return;
-    const gap = 6.0, barW = 14.0;
-    final usable = size.height - gap * (math.max(left.length, right.length) - 1);
+    if (left.isEmpty || right.isEmpty) return;
+    const gap = 6.0, barW = 14.0, minH = 30.0; // minH: room for a two-line label
     final labelW = size.width * 0.28;
     final xl = labelW, xr = size.width - labelW - barW;
+    // each side: every block gets minH, the rest of the height is shared by amount
     List<Rect> blocks(List<Total> items, double x) {
+      final sum = items.fold(0.0, (a, t) => a + t.amount);
+      final free = size.height - gap * (items.length - 1) - minH * items.length;
       double y = 0;
       return [
         for (final t in items)
           () {
-            final h = math.max(2.0, usable * t.amount / total);
+            final h = minH + (free > 0 && sum > 0 ? free * t.amount / sum : 0);
             final r = Rect.fromLTWH(x, y, barW, h);
             y += h + gap;
             return r;
@@ -358,23 +359,24 @@ class _FlowPainter extends CustomPainter {
     }
 
     final lb = blocks(left, xl), rb = blocks(right, xr);
-    // bands: left blocks flow into the right blocks in order
+    // bands: left blocks flow into the right blocks in order; each end is as thick as its share of its block
     double li = 0, ri = 0;
     int a = 0, b = 0;
     double leftLeft = left.isEmpty ? 0 : left[0].amount, rightLeft = right.isEmpty ? 0 : right[0].amount;
     while (a < left.length && b < right.length) {
       final take = math.min(leftLeft, rightLeft);
-      final hL = usable * take / total;
+      final hL = left[a].amount == 0 ? 0.0 : lb[a].height * take / left[a].amount;
+      final hR = right[b].amount == 0 ? 0.0 : rb[b].height * take / right[b].amount;
       final y0 = lb[a].top + li, y1 = rb[b].top + ri;
       final path = Path()
         ..moveTo(xl + barW, y0)
         ..cubicTo((xl + xr) / 2, y0, (xl + xr) / 2, y1, xr, y1)
-        ..lineTo(xr, y1 + hL)
-        ..cubicTo((xl + xr) / 2, y1 + hL, (xl + xr) / 2, y0 + hL, xl + barW, y0 + hL)
+        ..lineTo(xr, y1 + hR)
+        ..cubicTo((xl + xr) / 2, y1 + hR, (xl + xr) / 2, y0 + hL, xl + barW, y0 + hL)
         ..close();
       canvas.drawPath(path, Paint()..color = palette[b % palette.length].withOpacity(0.35));
       li += hL;
-      ri += hL;
+      ri += hR;
       leftLeft -= take;
       rightLeft -= take;
       if (leftLeft <= 0.0001) {
@@ -533,9 +535,18 @@ class _BillCalendarPageState extends State<BillCalendarPage> {
               month = m;
               selected = null;
             })),
-        Padding(
+        Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 700), child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
-          child: GridView.count(
+          child: Column(children: [
+            Row(children: [
+              for (int i = 0; i < 7; i++)
+                Expanded(
+                    child: Center(
+                        child: Text(DateFormat.E(context.locale.toString()).format(DateTime(2024, 1, 1 + i)).substring(0, 1),
+                            style: TextStyle(fontSize: 12, color: getColor(context, "textLight"))))),
+            ]),
+            SizedBox(height: 4),
+            GridView.count(
             crossAxisCount: 7,
             shrinkWrap: true,
             physics: NeverScrollableScrollPhysics(),
@@ -570,7 +581,8 @@ class _BillCalendarPageState extends State<BillCalendarPage> {
                 ),
             ],
           ),
-        ),
+          ]),
+        ))),
         if (selected != null) ...[
           psHeader("ps-bills-day"),
           if (sel.isEmpty) Padding(padding: const EdgeInsetsDirectional.symmetric(horizontal: 20), child: Text("ps-bills-none".tr())),
@@ -728,6 +740,7 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
                       sideTitles: SideTitles(
                           showTitles: true,
                           reservedSize: 24,
+                          interval: math.max(1, ((snow?.remaining.length ?? 6) / 6).ceilToDouble()),
                           getTitlesWidget: (v, m) => Text("${v.round()}m", style: TextStyle(fontSize: 11)))),
                 ),
                 lineBarsData: [
