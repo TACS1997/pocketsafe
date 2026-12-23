@@ -40,7 +40,6 @@ import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
 import 'package:budget/widgets/openPopup.dart';
 import 'package:budget/widgets/radioItems.dart';
-import 'package:budget/widgets/ratingPopup.dart';
 import 'package:budget/widgets/restartApp.dart';
 import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/selectColor.dart';
@@ -419,11 +418,6 @@ class SettingsPageContent extends StatelessWidget {
           openPage: SharingPage(),
           title: "ps-share-title".tr(),
           icon: Icons.people_alt_rounded,
-        ),
-        SettingsContainer(
-          onTap: () => openBottomSheet(context, RatingPopup(), fullSnap: true),
-          title: "feedback".tr(),
-          icon: appStateSettings["outlinedIcons"] ? Icons.rate_review_outlined : Icons.rate_review_rounded,
         ),
         SettingsHeader(title: "theme".tr()),
         Builder(
