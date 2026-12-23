@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
@@ -900,6 +901,19 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
                 child: CardColourSetting(storeKey: "budget:" + widget.budget!.budgetPk, onChanged: () => setState(() => canAddBudget = true)),
+              ),
+            ),
+          // PocketSafe: share this budget from here too
+          if (widget.budget != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: ShareThisSetting(
+                    type: "budget",
+                    pk: widget.budget!.budgetPk,
+                    name: widget.budget!.name,
+                    colour: widget.budget!.colour,
+                    meta: widget.budget!.toJson()),
               ),
             ),
           // PocketSafe: budget rollover

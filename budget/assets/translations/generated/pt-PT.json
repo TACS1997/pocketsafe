@@ -1380,5 +1380,8 @@
   "ps-ins-summary-spent": "Gasto: {amount}",
   "ps-ins-see": "Ver mais",
   "ps-rollover": "Passar o que sobra",
-  "ps-rollover-desc": "O que sobra no fim de um período passa para o seguinte; o que se gastar a mais é descontado"
+  "ps-rollover-desc": "O que sobra no fim de um período passa para o seguinte; o que se gastar a mais é descontado",
+  "ps-share-this-not": "Não partilhado. Toque para partilhar com alguém",
+  "ps-share-this-on": "Partilhado",
+  "ps-share-this-with": "Partilhado com {emails}"
 }

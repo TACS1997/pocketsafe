@@ -14,6 +14,138 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+/// Runs a share job and shows the result (or the error text, so it can be reported).
+Future runShareJob(Future<String?> Function() job, String done) async {
+  String? err;
+  try {
+    shareLastError = null;
+    err = await job();
+    if (err == "sign-in") err = shareLastError ?? "ps-share-not-signed".tr();
+  } catch (e) {
+    err = "$e"; // e.g. Firestore PERMISSION_DENIED
+  }
+  if (err != "cancel") openSnackbar(SnackbarMessage(
+    title: err == null ? done.tr() : "ps-share-failed".tr(),
+    description: err,
+    timeout: Duration(milliseconds: err == null ? 3500 : 12000),
+    icon: err == null ? Icons.check_circle_rounded : Icons.warning_rounded,
+  ));
+}
+
+/// Between us (true) or joint debt (false); null if dismissed.
+Future<bool?> askLoanMode(BuildContext context) async {
+  bool? picked;
+  await openBottomSheet(
+    context,
+    PopupFramework(
+      title: "ps-share-loan-how".tr(),
+      child: Column(children: [
+        for (final between in [true, false])
+          SettingsContainer(
+            title: (between ? "ps-share-between" : "ps-share-joint").tr(),
+            description: (between ? "ps-share-between-desc" : "ps-share-joint-desc").tr(),
+            icon: between ? Icons.swap_horiz_rounded : Icons.group_rounded,
+            onTap: () {
+              picked = between;
+              Navigator.pop(context);
+            },
+          ),
+      ]),
+    ),
+  );
+  return picked;
+}
+
+/// "Sharing" row on an account/goal/loan/budget's own page: who it's shared with, and share/invite/stop from there.
+class ShareThisSetting extends StatefulWidget {
+  const ShareThisSetting(
+      {super.key, required this.type, required this.pk, required this.name, this.colour, this.currency, this.decimals, this.meta});
+  final String type, pk, name; // type: wallet | goal | loan | budget
+  final String? colour, currency;
+  final int? decimals;
+  final Map<String, dynamic>? meta;
+  @override
+  State<ShareThisSetting> createState() => _ShareThisSettingState();
+}
+
+class _ShareThisSettingState extends State<ShareThisSetting> {
+  List<String>? others; // null while loading or offline
+
+  String? get shareId => shareIdFor(widget.pk, widget.type);
+
+  @override
+  void initState() {
+    super.initState();
+    loadMembers();
+  }
+
+  Future loadMembers() async {
+    final id = shareId;
+    if (id == null) return;
+    try {
+      final d = await (await shareDb())?.collection("shares").doc(id).get();
+      final m = List<String>.from(d?.data()?["members"] ?? [])..remove(myEmail);
+      if (mounted) setState(() => others = m);
+    } catch (e) {}
+  }
+
+  Future shareWith() async {
+    bool between = false;
+    if (widget.type == "loan" && shareId == null) {
+      final b = await askLoanMode(context);
+      if (b == null) return;
+      between = b;
+    }
+    final String? email = await askText(context, "ps-share-email".tr());
+    if (email == null || !email.contains("@")) return;
+    await runShareJob(
+        () => shareThing(context,
+            type: widget.type,
+            pk: widget.pk,
+            name: widget.name,
+            colour: widget.colour,
+            currency: widget.currency,
+            decimals: widget.decimals,
+            meta: widget.meta,
+            between: between,
+            email: email),
+        "ps-share-done");
+    if (mounted) setState(() {});
+    loadMembers();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final id = shareId;
+    return SettingsContainer(
+      title: "ps-share-title".tr(),
+      description: id == null
+          ? "ps-share-this-not".tr()
+          : others == null || others!.isEmpty
+              ? "ps-share-this-on".tr()
+              : "ps-share-this-with".tr(namedArgs: {"emails": others!.join(", ")}),
+      icon: id == null ? Icons.share_rounded : Icons.people_rounded,
+      onTap: id == null ? shareWith : null,
+      afterWidget: id == null
+          ? null
+          : PopupMenuButton<String>(
+              onSelected: (v) async {
+                if (v == "invite") return shareWith();
+                await runShareJob(() async {
+                  await leaveShare(id);
+                  return null;
+                }, "ps-share-left");
+                if (mounted) setState(() => others = null);
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: "invite", child: Text("ps-share-invite".tr())),
+                PopupMenuItem(value: "leave", child: Text("ps-share-leave".tr())),
+              ],
+            ),
+    );
+  }
+}
+
 class SharingPage extends StatefulWidget {
   const SharingPage({super.key});
   @override
@@ -42,22 +174,9 @@ class _SharingPageState extends State<SharingPage> {
 
   Future run(Future<String?> Function() job, String done) async {
     setState(() => busy = true);
-    String? err;
-    try {
-      shareLastError = null;
-      err = await job();
-      if (err == "sign-in") err = shareLastError ?? "ps-share-not-signed".tr();
-    } catch (e) {
-      err = "$e"; // e.g. Firestore PERMISSION_DENIED: shown so it can be reported
-    }
+    await runShareJob(job, done);
     if (!mounted) return;
     setState(() => busy = false);
-    if (err != "cancel") openSnackbar(SnackbarMessage(
-      title: err == null ? done.tr() : "ps-share-failed".tr(),
-      description: err,
-      timeout: Duration(milliseconds: err == null ? 3500 : 12000),
-      icon: err == null ? Icons.check_circle_rounded : Icons.warning_rounded,
-    ));
     load();
   }
 
@@ -94,7 +213,7 @@ class _SharingPageState extends State<SharingPage> {
           if (loans.isNotEmpty) header("loans"),
           for (final o in loans)
             row(o.name, Icons.handshake_rounded, (e) async {
-              final bool? between = await askLoanMode();
+              final bool? between = await askLoanMode(context);
               if (between == null) return "cancel";
               return shareObjective(o, "loan", between, e);
             }),
@@ -113,30 +232,6 @@ class _SharingPageState extends State<SharingPage> {
 
   Future<String?> shareObjective(Objective o, String type, bool between, String email) => shareThing(context,
       type: type, pk: o.objectivePk, name: o.name, colour: o.colour, meta: o.toJson(), between: between, email: email);
-
-  /// Between us (true) or joint debt (false); null if dismissed.
-  Future<bool?> askLoanMode() async {
-    bool? picked;
-    await openBottomSheet(
-      context,
-      PopupFramework(
-        title: "ps-share-loan-how".tr(),
-        child: Column(children: [
-          for (final between in [true, false])
-            SettingsContainer(
-              title: (between ? "ps-share-between" : "ps-share-joint").tr(),
-              description: (between ? "ps-share-between-desc" : "ps-share-joint-desc").tr(),
-              icon: between ? Icons.swap_horiz_rounded : Icons.group_rounded,
-              onTap: () {
-                picked = between;
-                Navigator.pop(context);
-              },
-            ),
-        ]),
-      ),
-    );
-    return picked;
-  }
 
   @override
   Widget build(BuildContext context) {

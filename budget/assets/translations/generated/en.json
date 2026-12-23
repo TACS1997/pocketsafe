@@ -1380,5 +1380,8 @@
   "ps-ins-summary-spent": "Spent: {amount}",
   "ps-ins-see": "See more",
   "ps-rollover": "Roll over what's left",
-  "ps-rollover-desc": "Money left at the end of a period goes into the next one; overspending is taken off it"
+  "ps-rollover-desc": "Money left at the end of a period goes into the next one; overspending is taken off it",
+  "ps-share-this-not": "Not shared. Tap to share it with someone",
+  "ps-share-this-on": "Shared",
+  "ps-share-this-with": "Shared with {emails}"
 }

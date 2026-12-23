@@ -281,6 +281,9 @@ Map<String, dynamic> _metaOf(Map<String, dynamic> json, {bool flip = false}) {
 String? _shareIdOf(String pk, bool Function(String type) typeOk) =>
     shareLinks().entries.where((e) => e.value == pk && typeOk(shareType(e.key))).map((e) => e.key).firstOrNull;
 
+/// The share an account/goal/loan/budget on this phone belongs to (type: wallet | goal | loan | budget).
+String? shareIdFor(String pk, String type) => _shareIdOf(pk, (t) => t.startsWith(type));
+
 Future _uploadMeta(String? shareId, Map<String, dynamic> json) async {
   if (_applyingRemote || shareId == null) return;
   final db = await shareDb();

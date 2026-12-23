@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
@@ -518,6 +519,20 @@ class _AddWalletPageState extends State<AddWalletPage> {
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
                 child: HoldsSetting(walletPk: widget.wallet!.walletPk),
+              ),
+            ),
+          // PocketSafe: share this account from here too
+          if (widget.wallet != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: ShareThisSetting(
+                    type: "wallet",
+                    pk: widget.wallet!.walletPk,
+                    name: widget.wallet!.name,
+                    colour: widget.wallet!.colour,
+                    currency: widget.wallet!.currency,
+                    decimals: widget.wallet!.decimals),
               ),
             ),
           // PocketSafe: low-balance alert for this account

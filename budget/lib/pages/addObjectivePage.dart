@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/database/tables.dart';
@@ -719,6 +720,19 @@ class _AddObjectivePageState extends State<AddObjectivePage>
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
                 child: CardColourSetting(storeKey: "objective:" + widget.objective!.objectivePk, onChanged: () => setState(() => canAddObjective = true)),
+              ),
+            ),
+          // PocketSafe: share this goal/loan from here too
+          if (widget.objective != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: ShareThisSetting(
+                    type: widget.objective!.type == ObjectiveType.loan ? "loan" : "goal",
+                    pk: widget.objective!.objectivePk,
+                    name: widget.objective!.name,
+                    colour: widget.objective!.colour,
+                    meta: widget.objective!.toJson()),
               ),
             ),
           SliverToBoxAdapter(

@@ -236,6 +236,9 @@ S = {
  "ps-ins-see": ("See more", "Ver mais"),
  "ps-rollover": ("Roll over what's left", "Passar o que sobra"),
  "ps-rollover-desc": ("Money left at the end of a period goes into the next one; overspending is taken off it", "O que sobra no fim de um período passa para o seguinte; o que se gastar a mais é descontado"),
+ "ps-share-this-not": ("Not shared. Tap to share it with someone", "Não partilhado. Toque para partilhar com alguém"),
+ "ps-share-this-on": ("Shared", "Partilhado"),
+ "ps-share-this-with": ("Shared with {emails}", "Partilhado com {emails}"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 
