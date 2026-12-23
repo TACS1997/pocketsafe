@@ -9,6 +9,7 @@ import 'package:budget/functions.dart' show convertToMoney, pushRoute;
 import 'package:budget/widgets/selectAmount.dart' show removeTrailingZeroes;
 import 'package:budget/pages/objectivesListPage.dart' show getIsDifferenceOnlyLoan;
 import 'package:budget/pocketsafe/analysis.dart';
+import 'package:budget/pocketsafe/psForm.dart';
 import 'package:budget/pocketsafe/insightsLogic.dart' show Line;
 import 'package:budget/pocketsafe/features.dart';
 import 'package:budget/pocketsafe/psData.dart';
@@ -34,6 +35,27 @@ String psMoneyNoContext(double v) {
   final c = navigatorKey.currentContext;
   return c == null ? "€" + v.toStringAsFixed(2) : psMoney(c, v);
 }
+
+/// Chart touch tooltips: money with 2 decimals (the library would show the raw number). [title] (x) goes on top
+/// once, [name] (line index) before each value.
+LineTouchData psLineTouch(BuildContext context, {String Function(int x)? title, String Function(int bar)? name}) => LineTouchData(
+      touchTooltipData: LineTouchTooltipData(
+        fitInsideHorizontally: true,
+        fitInsideVertically: true,
+        maxContentWidth: 280,
+        tooltipRoundedRadius: 8,
+        getTooltipColor: (_) => Colors.black.withOpacity(0.85),
+        getTooltipItems: (spots) => [
+          for (final (i, s) in spots.indexed)
+            LineTooltipItem(
+              (i == 0 && title != null ? title(s.x.round()) + "\n" : "") +
+                  (name == null ? "" : name(s.barIndex) + ": ") +
+                  psMoney(context, s.y),
+              TextStyle(color: Color.lerp(s.bar.color ?? Colors.white, Colors.white, 0.35), fontWeight: FontWeight.bold, fontSize: 13),
+            )
+        ],
+      ),
+    );
 
 Widget psHeader(String key) => Padding(
       padding: const EdgeInsetsDirectional.only(start: 20, end: 20, top: 18, bottom: 6),
@@ -102,6 +124,8 @@ class NetWorthChart extends StatelessWidget {
                       return Text(DateFormat.MMM(context.locale.toString()).format(points[i].$1), style: TextStyle(fontSize: 11));
                     })),
           ),
+          lineTouchData: psLineTouch(context,
+              title: (x) => x >= 0 && x < points.length ? DateFormat.yMMM(context.locale.toString()).format(points[x].$1) : ""),
           lineBarsData: [
             LineChartBarData(
               spots: [for (int i = 0; i < points.length; i++) FlSpot(i.toDouble(), points[i].$2)],
@@ -698,6 +722,15 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
     if (mounted) setState(() => debts = out);
   }
 
+  /// The chart colour of a debt: chosen here, else the loan's own colour, else one from the palette.
+  Color _color(Objective o, int i) {
+    final c = _terms()[o.objectivePk]?["color"];
+    if (c is int) return Color(c);
+    if (o.colour != null) return HexColor(o.colour);
+    final p = selectableColors(context);
+    return p[(i * 3) % p.length];
+  }
+
   /// The month payment of a debt: from its "pay off by" date when it has one, else the payment chosen.
   double _pay(Map? t, double remaining) {
     final by = DateTime.tryParse((t?["by"] ?? "").toString());
@@ -707,48 +740,42 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
 
   Future _edit(Objective o, double remaining) async {
     final t = Map<String, dynamic>.from(_terms()[o.objectivePk] ?? {});
-    final rate = await askAmount(context, "ps-debt-rate".tr(namedArgs: {"name": o.name}), initial: ((t["rate"] ?? 0) as num).toDouble(), money: false);
-    if (rate == null || !mounted) return;
-    bool? byDate;
-    await openBottomSheet(
+    final now = DateTime.now();
+    final v = await psForm(
       context,
-      PopupFramework(
-        title: "ps-debt-how".tr(namedArgs: {"name": o.name}),
-        child: Column(children: [
-          SettingsContainer(title: "ps-debt-how-pay".tr(), icon: Icons.payments_rounded, onTap: () {
-            byDate = false;
-            Navigator.pop(context);
-          }),
-          SettingsContainer(title: "ps-debt-how-date".tr(), icon: Icons.event_rounded, onTap: () {
-            byDate = true;
-            Navigator.pop(context);
-          }),
-          if (_terms().containsKey(o.objectivePk))
-            SettingsContainer(title: "ps-debt-how-reset".tr(), icon: Icons.restart_alt_rounded, onTap: () async {
+      title: "ps-debt-how".tr(namedArgs: {"name": o.name}),
+      // delete = back to the default terms
+      onDelete: t.isEmpty
+          ? null
+          : () async {
               await updateSettings("psDebtTerms", _terms()..remove(o.objectivePk), updateGlobalState: false);
-              Navigator.pop(context);
-              setState(() {});
-            }),
-        ]),
-      ),
+              if (mounted) setState(() {});
+            },
+      fields: [
+        PsField.number("rate", "ps-debt-rate".tr(namedArgs: {"name": o.name}),
+            initial: ((t["rate"] ?? 0) as num).toDouble(), suffix: "%", icon: Icons.percent_rounded),
+        PsField.choice("how", "ps-debt-how-q".tr(),
+            initial: t["by"] != null ? "date" : "pay",
+            options: [("pay", "ps-debt-how-pay".tr()), ("date", "ps-debt-how-date".tr())]),
+        PsField.money("pay", "ps-debt-pay".tr(namedArgs: {"name": o.name}),
+            initial: _pay(t, remaining), icon: Icons.payments_rounded, showIf: (v) => v["how"] == "pay"),
+        PsField.color("color", "ps-debt-color".tr(),
+            colors: selectableColors(context), initial: _color(o, (debts ?? []).indexWhere((d) => d.$1.objectivePk == o.objectivePk)).value),
+        PsField.date("by", "ps-debt-by".tr(),
+            initial: DateTime.tryParse((t["by"] ?? "").toString()) ?? DateTime(now.year + 2, now.month, now.day),
+            first: DateTime(now.year, now.month + 1, now.day),
+            last: DateTime(now.year + 50),
+            icon: Icons.event_rounded,
+            showIf: (v) => v["how"] == "date"),
+      ],
     );
-    if (byDate == null || !mounted) return;
-    final Map<String, dynamic> next = {"rate": rate};
-    if (byDate == true) {
-      final now = DateTime.now();
-      final by = await showDatePicker(
-        context: context,
-        initialDate: DateTime.tryParse((t["by"] ?? "").toString()) ?? DateTime(now.year + 2, now.month, now.day),
-        firstDate: DateTime(now.year, now.month + 1, now.day),
-        lastDate: DateTime(now.year + 50),
-        helpText: "ps-debt-by".tr(namedArgs: {"name": o.name}),
-      );
-      if (by == null) return;
+    if (v == null || !mounted) return;
+    final Map<String, dynamic> next = {"rate": v["rate"] ?? 0, "color": v["color"]};
+    if (v["how"] == "date") {
+      final DateTime by = v["by"];
       next["by"] = DateTime(by.year, by.month, by.day).toIso8601String().substring(0, 10);
     } else {
-      final pay = await askAmount(context, "ps-debt-pay".tr(namedArgs: {"name": o.name}), initial: _pay(t, remaining));
-      if (pay == null) return;
-      next["pay"] = pay;
+      next["pay"] = v["pay"];
     }
     await updateSettings("psDebtTerms", {..._terms(), o.objectivePk: next}, updateGlobalState: false);
     setState(() {});
@@ -764,6 +791,16 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
     ];
     final snow = list.isEmpty ? null : payoff(list, extra);
     final aval = list.isEmpty ? null : payoff(list, extra, avalanche: true);
+    final bool avalanche = appStateSettings["psDebtAvalanche"] == true;
+    final plan = avalanche ? aval : snow;
+    // the month each debt is paid off in the chosen plan (null = never)
+    int? paidOffMonth(int i) {
+      final s = plan?.perDebt.elementAtOrNull(i);
+      if (s == null) return null;
+      final m = s.indexWhere((v) => v <= 0.005);
+      return m < 0 ? null : m + 1;
+    }
+    final debtList = ds ?? <(Objective, double)>[];
     String when(PayoffPlan? p) => p?.months == null
         ? "ps-debt-never".tr()
         : DateFormat.yMMMM(context.locale.toString()).format(DateTime(DateTime.now().year, DateTime.now().month + p!.months!));
@@ -775,9 +812,9 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
         Padding(padding: const EdgeInsetsDirectional.all(18), child: TextFont(text: "ps-debt-intro".tr(), fontSize: 15, maxLines: 6)),
         if (ds == null) Center(child: CircularProgressIndicator()),
         if (ds != null && ds.isEmpty) Padding(padding: const EdgeInsets.all(20), child: TextFont(text: "ps-debt-none".tr(), maxLines: 3)),
-        for (final (o, r) in ds ?? <(Objective, double)>[])
+        for (final (i, (o, r)) in debtList.indexed)
           ListTile(
-            leading: Icon(Icons.trending_down_rounded),
+            leading: Icon(Icons.circle, color: _color(o, i), size: 18),
             title: Text(o.name),
             subtitle: Text("ps-debt-terms".tr(namedArgs: {
                   "rate": removeTrailingZeroes(((terms[o.objectivePk]?["rate"] ?? 0) as num).toString()),
@@ -790,7 +827,15 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
                           "date": DateFormat.yMMMM(context.locale.toString())
                               .format(DateTime.parse(terms[o.objectivePk]!["by"]))
                         }))),
-            trailing: Text(psMoney(context, r), style: TextStyle(fontWeight: FontWeight.bold)),
+            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(psMoney(context, r), style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                  paidOffMonth(i) == null
+                      ? "ps-debt-never".tr()
+                      : DateFormat.yMMM(context.locale.toString())
+                          .format(DateTime(DateTime.now().year, DateTime.now().month + paidOffMonth(i)!)),
+                  style: TextStyle(fontSize: 12)),
+            ]),
             onTap: () => _edit(o, r),
           ),
         if (list.isNotEmpty) ...[
@@ -806,11 +851,15 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
             },
           ),
           psHeader("ps-debt-result"),
-          for (final (k, p, c) in [("ps-debt-snowball", snow, Colors.orange), ("ps-debt-avalanche", aval, Colors.blue)])
+          for (final (k, p, a) in [("ps-debt-snowball", snow, false), ("ps-debt-avalanche", aval, true)])
             ListTile(
-              leading: Icon(Icons.circle, color: c, size: 14),
+              leading: Icon(avalanche == a ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded),
               title: Text(k.tr()),
               subtitle: Text("ps-debt-plan".tr(namedArgs: {"date": when(p), "interest": psMoney(context, p?.interest ?? 0)})),
+              onTap: () async {
+                await updateSettings("psDebtAvalanche", a, updateGlobalState: false);
+                setState(() {});
+              },
             ),
           SizedBox(
             height: 200,
@@ -831,17 +880,22 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
                       sideTitles: SideTitles(
                           showTitles: true,
                           reservedSize: 24,
-                          interval: math.max(1, ((snow?.remaining.length ?? 6) / 6).ceilToDouble()),
+                          interval: math.max(1, ((plan?.remaining.length ?? 6) / 6).ceilToDouble()),
                           getTitlesWidget: (v, m) => Text("${v.round()}m", style: TextStyle(fontSize: 11)))),
                 ),
+                lineTouchData: psLineTouch(context,
+                    title: (x) => DateFormat.yMMM(context.locale.toString()).format(DateTime(DateTime.now().year, DateTime.now().month + x)),
+                    name: (i) => i < debtList.length ? debtList[i].$1.name : ""),
                 lineBarsData: [
-                  for (final (p, c) in [(snow, Colors.orange), (aval, Colors.blue)])
+                  // one line per debt, in its colour, ending on the month it is paid off
+                  for (final (i, d) in list.indexed)
                     LineChartBarData(
                       spots: [
-                        FlSpot(0, list.fold(0.0, (a, d) => a + d.balance)),
-                        for (int i = 0; i < (p?.remaining.length ?? 0); i++) FlSpot(i + 1.0, p!.remaining[i])
+                        FlSpot(0, d.balance),
+                        for (int m = 0; m < (plan?.perDebt.elementAtOrNull(i)?.length ?? 0); m++)
+                          if (m == 0 || plan!.perDebt[i][m - 1] > 0.005) FlSpot(m + 1.0, plan!.perDebt[i][m])
                       ],
-                      color: c,
+                      color: _color(debtList[i].$1, i),
                       barWidth: 3,
                       dotData: FlDotData(show: false),
                     ),
@@ -861,20 +915,21 @@ void openPsPage(BuildContext context, Widget page) => pushRoute(context, page);
 /// Settings → Budgets row for the debt plan, and a payday choice for "left to spend".
 List<Widget> psBudgetsRows(BuildContext context) => [
       if (psOn("debtPlanner"))
-        ListTile(
-          leading: Icon(Icons.trending_down_rounded),
-          title: Text("ps-f-debtPlanner".tr()),
-          subtitle: Text("ps-f-debtPlanner-desc".tr()),
+        SettingsContainer(
+          icon: Icons.trending_down_rounded,
+          title: "ps-f-debtPlanner".tr(),
+          description: "ps-f-debtPlanner-desc".tr(),
+          afterWidget: Icon(Icons.chevron_right_rounded),
           onTap: () => pushRoute(context, DebtPlannerPage()),
         ),
       if (psOn("leftToSpend"))
         StatefulBuilder(
-          builder: (context, setState) => ListTile(
-            leading: Icon(Icons.event_available_rounded),
-            title: Text("ps-payday".tr()),
-            subtitle: Text((appStateSettings["psPayday"] ?? 0) == 0
+          builder: (context, setState) => SettingsContainer(
+            icon: Icons.event_available_rounded,
+            title: "ps-payday".tr(),
+            description: (appStateSettings["psPayday"] ?? 0) == 0
                 ? "ps-payday-end".tr()
-                : "ps-payday-day".tr(namedArgs: {"day": "${appStateSettings["psPayday"]}"})),
+                : "ps-payday-day".tr(namedArgs: {"day": "${appStateSettings["psPayday"]}"}),
             onTap: () async {
               int? picked;
               await openBottomSheet(
@@ -882,7 +937,7 @@ List<Widget> psBudgetsRows(BuildContext context) => [
                 PopupFramework(
                   title: "ps-payday".tr(),
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (int d = 0; d <= 28; d++)
+                    for (int d = 0; d <= 31; d++)
                       ChoiceChip(
                         label: Text(d == 0 ? "ps-payday-end-short".tr() : "$d"),
                         selected: (appStateSettings["psPayday"] ?? 0) == d,

@@ -1,3 +1,6 @@
+import 'package:budget/pocketsafe/features.dart' show psOn;
+import 'package:budget/pocketsafe/autoFeatures.dart' show psRoundUpGoals, psRoundUps, psSetRoundUpGoal;
+import 'package:budget/pocketsafe/autoSettings.dart' show RoundUpGoalRow;
 import 'package:budget/pocketsafe/people.dart' show LoanPersonSetting;
 import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
@@ -79,6 +82,9 @@ class _AddObjectivePageState extends State<AddObjectivePage>
   double selectedAmount = 0;
   DateTime selectedStartDate = DateTime.now();
   DateTime? selectedEndDate = null;
+  // PocketSafe: round-ups for this goal (saved with the goal)
+  late bool psRoundUse = widget.objective != null && psRoundUpGoals().containsKey(widget.objective!.objectivePk);
+  late double? psRoundPct = widget.objective == null ? null : psRoundUpGoals()[widget.objective!.objectivePk];
   late bool selectedIncome = widget.selectedIncome ?? true;
   bool selectedPin = true;
   String selectedWalletPk = appStateSettings["selectedWalletPk"];
@@ -245,6 +251,10 @@ class _AddObjectivePageState extends State<AddObjectivePage>
     print("Added objective");
     int rowId = await database.createOrUpdateObjective(
         insert: widget.objective == null, await createObjective());
+    if (objectiveType == ObjectiveType.goal && psOn("roundUps")) {
+      final String pk = widget.objective?.objectivePk ?? (await database.getObjectiveFromRowId(rowId)).objectivePk;
+      if (psRoundUse || psRoundUpGoals().containsKey(pk)) await psSetRoundUpGoal(pk, psRoundUse, psRoundPct);
+    }
 
     // Create the initial transaction if it is a loan
     if (widget.objective == null &&
@@ -715,6 +725,32 @@ class _AddObjectivePageState extends State<AddObjectivePage>
               ),
             ),
           ),
+          // PocketSafe: round-ups for this goal
+          if (objectiveType == ObjectiveType.goal && psOn("roundUps"))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  RoundUpGoalRow(
+                    objectivePk: widget.objective?.objectivePk ?? "",
+                    name: "ps-roundups-use".tr(),
+                    use: psRoundUse,
+                    pct: psRoundPct,
+                    others: psRoundUpGoals(),
+                    onChanged: (use, pct) => setState(() {
+                      psRoundUse = use;
+                      psRoundPct = pct;
+                      canAddObjective = true;
+                    }),
+                  ),
+                  if (psRoundUse && psRoundUps()["toWalletPk"] == null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 58, end: 18, bottom: 8),
+                      child: TextFont(text: "ps-roundups-need-account".tr(), fontSize: 13, maxLines: 3),
+                    ),
+                ]),
+              ),
+            ),
           // PocketSafe: own card colour
           if (widget.objective != null)
             SliverToBoxAdapter(

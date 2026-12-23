@@ -150,11 +150,12 @@ class Debt {
 }
 
 class PayoffPlan {
-  PayoffPlan(this.months, this.interest, this.remaining, this.order);
+  PayoffPlan(this.months, this.interest, this.remaining, this.order, [this.perDebt = const []]);
   final int? months; // null: payments don't cover the interest
   final double interest;
   final List<double> remaining; // total left at the end of each month
   final List<String> order; // the order debts are paid off
+  final List<List<double>> perDebt; // per debt (same order as given): left at the end of each month
 }
 
 /// Month by month: every debt gets its payment; the [extra] plus the payments of debts already paid go to the
@@ -164,8 +165,9 @@ PayoffPlan payoff(List<Debt> debts, double extra, {bool avalanche = false}) {
   final order = <String>[];
   double interest = 0;
   final remaining = <double>[];
+  final perDebt = [for (final _ in debts) <double>[]];
   for (int m = 1; m <= 600; m++) {
-    if (bal.every((b) => b <= 0.005)) return PayoffPlan(m - 1, interest, remaining, order);
+    if (bal.every((b) => b <= 0.005)) return PayoffPlan(m - 1, interest, remaining, order, perDebt);
     double pool = extra;
     for (int i = 0; i < debts.length; i++) {
       if (bal[i] <= 0.005) {
@@ -190,7 +192,8 @@ PayoffPlan payoff(List<Debt> debts, double extra, {bool avalanche = false}) {
     }
     for (int i = 0; i < debts.length; i++) if (bal[i] <= 0.005 && !order.contains(debts[i].name)) order.add(debts[i].name);
     remaining.add(bal.fold(0.0, (a, b) => a + (b > 0 ? b : 0)));
+    for (int i = 0; i < debts.length; i++) perDebt[i].add(bal[i] > 0.005 ? bal[i] : 0);
     if (m > 3 && remaining[m - 1] >= remaining[0] && remaining[m - 1] > 0.005) break; // never shrinking
   }
-  return PayoffPlan(bal.every((b) => b <= 0.005) ? remaining.length : null, interest, remaining, order);
+  return PayoffPlan(bal.every((b) => b <= 0.005) ? remaining.length : null, interest, remaining, order, perDebt);
 }

@@ -13,6 +13,7 @@ import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pocketsafe/psForm.dart';
 import 'package:budget/widgets/selectAmount.dart' show removeTrailingZeroes;
 import 'package:budget/pocketsafe/analysisPages.dart' show psMoney, psMoneyNoContext;
 import 'package:budget/struct/notificationsGlobal.dart';
@@ -92,23 +93,55 @@ class _RulesPageState extends State<RulesPage> {
     if (mounted) setState(() => names = n);
   }
 
-  Future _add() async {
-    final w = await askText(context, "ps-rule-word".tr());
-    if (w == null || w.trim().isEmpty || !mounted) return;
-    final picked = await selectCategorySequence(context,
-        selectedCategory: null,
-        setSelectedCategory: (_) {},
-        selectedSubCategory: null,
-        setSelectedSubCategory: (_) {},
-        selectedIncomeInitial: null,
-        allowReorder: false,
-        fullSnap: true);
-    if (!mounted) return;
-    final wallet = await pickWallet(context, anyLabel: "ps-any-account".tr());
-    await savePsRules([
-      ...psRules(),
-      {"contains": w.trim(), "categoryPk": picked.main?.categoryPk, "walletPk": (wallet ?? "").isEmpty ? null : wallet}
-    ]);
+  /// "If the title contains … then category … and account …", one page for a new rule or for editing rule [i].
+  Future _edit([int? i]) async {
+    final rules = psRules();
+    final Map<String, dynamic>? r = i == null ? null : rules[i];
+    final v = await psForm(
+      context,
+      title: (i == null ? "ps-rule-add" : "ps-rule-edit").tr(),
+      onDelete: i == null
+          ? null
+          : () async {
+              await savePsRules(psRules()..removeAt(i));
+              _load();
+            },
+      fields: [
+        PsField.header("ps-rule-if".tr()),
+        PsField.text("contains", "ps-rule-word".tr(), initial: r?["contains"], icon: Icons.title_rounded, required: true),
+        PsField.header("ps-rule-then".tr()),
+        PsField.pick("categoryPk", "ps-rule-set-category".tr(),
+            icon: Icons.category_rounded,
+            initial: r?["categoryPk"],
+            initialLabel: r?["categoryPk"] == null ? "ps-rule-keep".tr() : names["c" + r!["categoryPk"]],
+            pick: (c) async {
+              final picked = await selectCategorySequence(c,
+                  selectedCategory: null,
+                  setSelectedCategory: (_) {},
+                  selectedSubCategory: null,
+                  setSelectedSubCategory: (_) {},
+                  selectedIncomeInitial: null,
+                  allowReorder: false,
+                  fullSnap: true);
+              final m = picked.main;
+              return m == null ? null : (m.categoryPk, m.name);
+            }),
+        PsField.pick("walletPk", "ps-rule-set-account".tr(),
+            icon: Icons.account_balance_wallet_rounded,
+            initial: r?["walletPk"],
+            initialLabel: r?["walletPk"] == null ? "ps-any-account".tr() : names["w" + r!["walletPk"]],
+            pick: (c) async {
+              final w = await pickWallet(c, anyLabel: "ps-any-account".tr());
+              if (w == null) return null;
+              return (w.isEmpty ? null : w, await _walletName(w));
+            }),
+      ],
+    );
+    if (v == null) return;
+    final rule = {"contains": (v["contains"] as String).trim(), "categoryPk": v["categoryPk"], "walletPk": v["walletPk"]};
+    final now = psRules();
+    i == null ? now.add(rule) : now[i] = rule;
+    await savePsRules(now);
     _load();
   }
 
@@ -119,7 +152,7 @@ class _RulesPageState extends State<RulesPage> {
       title: "ps-f-rules".tr(),
       dragDownToDismiss: true,
       horizontalPaddingConstrained: true,
-      actions: [IconButton(icon: Icon(Icons.add_rounded), tooltip: "ps-rule-add".tr(), onPressed: _add)],
+      actions: [IconButton(icon: Icon(Icons.add_rounded), tooltip: "ps-rule-add".tr(), onPressed: () => _edit())],
       listWidgets: [
         Padding(
           padding: const EdgeInsetsDirectional.all(18),
@@ -127,11 +160,14 @@ class _RulesPageState extends State<RulesPage> {
         ),
         for (int i = 0; i < rules.length; i++)
           SettingsContainer(
-            title: "“${rules[i]["contains"]}”",
-            description: [
-              if (rules[i]["categoryPk"] != null) names["c" + rules[i]["categoryPk"]] ?? "",
-              if (rules[i]["walletPk"] != null) names["w" + rules[i]["walletPk"]] ?? "",
-            ].join(" · "),
+            title: "ps-rule-summary".tr(namedArgs: {"word": rules[i]["contains"]}),
+            onTap: () => _edit(i),
+            description: "ps-rule-then".tr() +
+                ": " +
+                [
+                  if (rules[i]["categoryPk"] != null) names["c" + rules[i]["categoryPk"]] ?? "",
+                  if (rules[i]["walletPk"] != null) names["w" + rules[i]["walletPk"]] ?? "",
+                ].join(" · "),
             icon: Icons.rule_rounded,
             afterWidget: IconButton(
               icon: Icon(Icons.delete_outline_rounded),
@@ -143,7 +179,7 @@ class _RulesPageState extends State<RulesPage> {
           ),
         Padding(
           padding: const EdgeInsetsDirectional.all(18),
-          child: FilledButton.icon(onPressed: _add, icon: Icon(Icons.add_rounded), label: Text("ps-rule-add".tr())),
+          child: FilledButton.icon(onPressed: () => _edit(), icon: Icon(Icons.add_rounded), label: Text("ps-rule-add".tr())),
         ),
       ],
     );
@@ -152,14 +188,39 @@ class _RulesPageState extends State<RulesPage> {
 
 // ---------- Round-ups ----------
 
-class RoundUpsSetting extends StatefulWidget {
+class RoundUpsSetting extends StatelessWidget {
   const RoundUpsSetting({super.key});
   @override
-  State<RoundUpsSetting> createState() => _RoundUpsSettingState();
+  Widget build(BuildContext context) {
+    final m = psRoundUps();
+    final goals = psRoundUpGoals();
+    return StatefulBuilder(
+      builder: (context, setState) => SettingsContainer(
+        title: "ps-f-roundUps".tr(),
+        description: goals.isEmpty
+            ? "ps-roundups-off".tr()
+            : "ps-roundups-on-n".tr(namedArgs: {"n": "${goals.length}", "amount": psMoney(context, ((m["pending"] ?? 0) as num) / 100)}),
+        icon: Icons.toll_rounded,
+        afterWidget: Icon(Icons.chevron_right_rounded),
+        onTap: () async {
+          await pushRoute(context, RoundUpsPage());
+          setState(() {});
+        },
+      ),
+    );
+  }
 }
 
-class _RoundUpsSettingState extends State<RoundUpsSetting> {
-  String goalName = "";
+/// Automatic → Round-ups: the savings account, the goals and their percent, "Move now".
+class RoundUpsPage extends StatefulWidget {
+  const RoundUpsPage({super.key});
+  @override
+  State<RoundUpsPage> createState() => _RoundUpsPageState();
+}
+
+class _RoundUpsPageState extends State<RoundUpsPage> {
+  List<Objective> allGoals = [];
+  String walletName = "";
 
   @override
   void initState() {
@@ -168,65 +229,156 @@ class _RoundUpsSettingState extends State<RoundUpsSetting> {
   }
 
   Future _load() async {
-    final pk = psRoundUps()["goalPk"];
-    final o = pk == null ? null : (await database.getAllObjectives(objectiveType: ObjectiveType.goal)).where((o) => o.objectivePk == pk).firstOrNull;
-    if (mounted) setState(() => goalName = o?.name ?? "");
+    final g = await database.getAllObjectives(objectiveType: ObjectiveType.goal);
+    final w = psRoundUps()["toWalletPk"];
+    final n = w == null ? "" : await _walletName(w);
+    if (mounted) setState(() {
+      allGoals = g;
+      walletName = n;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final m = psRoundUps();
-    return SettingsContainer(
+    final goals = psRoundUpGoals();
+    final int pending = ((m["pending"] ?? 0) as num).toInt();
+    return PageFramework(
       title: "ps-f-roundUps".tr(),
-      description: m["goalPk"] == null
-          ? "ps-roundups-off".tr()
-          : "ps-roundups-on".tr(namedArgs: {"goal": goalName, "amount": psMoney(context, ((m["pending"] ?? 0) as num) / 100)}),
-      icon: Icons.toll_rounded,
-      onTap: () async {
-        final o = await pickGoal(context);
-        if (o == null || !mounted) return;
-        final to = await pickWallet(context, title: "ps-pick-savings".tr());
-        if (to == null) return;
-        await savePsRoundUps({...m, "goalPk": o.objectivePk, "toWalletPk": to});
-        _load();
-      },
-      afterWidget: m["goalPk"] == null
-          ? null
-          : Row(mainAxisSize: MainAxisSize.min, children: [
-              if (((m["pending"] ?? 0) as num) > 0)
-                TextButton(
-                  onPressed: () async {
-                    await psSaveRoundUps(context);
-                    setState(() {});
-                  },
+      dragDownToDismiss: true,
+      horizontalPaddingConstrained: true,
+      listWidgets: [
+        Padding(padding: const EdgeInsetsDirectional.all(18), child: TextFont(text: "ps-roundups-intro".tr(), fontSize: 15, maxLines: 6)),
+        SettingsContainer(
+          title: "ps-pick-savings".tr(),
+          description: m["toWalletPk"] == null ? "ps-form-choose".tr() : walletName,
+          icon: Icons.account_balance_wallet_rounded,
+          afterWidget: Icon(Icons.chevron_right_rounded),
+          onTap: () async {
+            final w = await pickWallet(context, title: "ps-pick-savings".tr());
+            if (w == null || w.isEmpty) return;
+            await savePsRoundUps({...psRoundUps(), "toWalletPk": w});
+            _load();
+          },
+        ),
+        SettingsHeader(title: "goals".tr()),
+        if (allGoals.isEmpty) Padding(padding: const EdgeInsets.all(18), child: TextFont(text: "ps-no-goals".tr(), maxLines: 3)),
+        for (final o in allGoals)
+          RoundUpGoalRow(
+            objectivePk: o.objectivePk,
+            name: o.name,
+            use: goals.containsKey(o.objectivePk),
+            pct: goals[o.objectivePk],
+            others: goals,
+            onChanged: (use, pct) async {
+              await psSetRoundUpGoal(o.objectivePk, use, pct);
+              setState(() {});
+            },
+          ),
+        if (goals.isNotEmpty && roundUpRest(goals) > 0 && goals.values.every((v) => v != null))
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 6),
+            child: TextFont(
+                text: "ps-roundups-unassigned".tr(namedArgs: {"pct": removeTrailingZeroes(roundUpRest(goals).toStringAsFixed(1))}),
+                fontSize: 13,
+                maxLines: 3),
+          ),
+        if (goals.isNotEmpty) ...[
+          SettingsHeader(title: "ps-roundups-waiting".tr(namedArgs: {"amount": psMoney(context, pending / 100)})),
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 6),
+            child: Row(children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: pending > 0 && m["toWalletPk"] != null
+                      ? () async {
+                          await psSaveRoundUps(context);
+                          setState(() {});
+                        }
+                      : null,
                   child: Text("ps-roundups-move".tr()),
                 ),
-              IconButton(
-              icon: Icon(Icons.close_rounded),
-              tooltip: "ps-turn-off".tr(),
-              onPressed: () async {
-                await savePsRoundUps({});
-                setState(() {});
-              },
-            ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () async {
+                    await savePsRoundUps({});
+                    _load();
+                  },
+                  child: Text("ps-turn-off".tr()),
+                ),
+              ),
             ]),
+          ),
+        ],
+        SizedBox(height: 40),
+      ],
     );
   }
 }
 
-/// "Move €X to <goal>" for the round-ups waiting.
+/// One goal's round-up choice: a switch, its percent, and "Rest" (the percent no other goal has) when not set.
+class RoundUpGoalRow extends StatelessWidget {
+  const RoundUpGoalRow(
+      {required this.objectivePk, required this.name, required this.use, required this.pct, required this.others, required this.onChanged, super.key});
+  final String objectivePk, name;
+  final bool use;
+  final double? pct;
+  final Map<String, double?> others; // every goal's percent (this one is ignored)
+  final void Function(bool use, double? pct) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final rest = roundUpRest(others, except: objectivePk);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SettingsContainerSwitch(
+        key: ValueKey("ru$objectivePk$use"),
+        title: name,
+        description: use ? (pct == null ? "ps-roundups-no-pct".tr() : removeTrailingZeroes(pct!.toStringAsFixed(1)) + "%") : null,
+        initialValue: use,
+        icon: Icons.savings_rounded,
+        onSwitched: (v) => onChanged(v, v ? (others.isEmpty ? 100 : null) : null),
+      ),
+      if (use)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 58, end: 18, bottom: 6),
+          child: Wrap(spacing: 8, runSpacing: 6, children: [
+            OutlinedButton.icon(
+              icon: Icon(Icons.percent_rounded, size: 18),
+              label: Text("ps-roundups-set-pct".tr()),
+              onPressed: () async {
+                final a = await askAmount(context, "ps-roundups-pct".tr(namedArgs: {"goal": name}), initial: pct ?? rest, money: false, suffix: "%");
+                if (a != null) onChanged(true, a.clamp(0, 100).toDouble());
+              },
+            ),
+            if (pct == null && rest > 0)
+              FilledButton.tonal(
+                onPressed: () => onChanged(true, rest),
+                child: Text("ps-roundups-rest".tr(namedArgs: {"pct": removeTrailingZeroes(rest.toStringAsFixed(1))})),
+              ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// "Move €X" for the round-ups waiting: shared by the goals' percents; any part no goal has goes to savings too.
 Future psSaveRoundUps(BuildContext context) async {
   final m = psRoundUps();
   final int cents = ((m["pending"] ?? 0) as num).toInt();
-  if (cents <= 0 || m["goalPk"] == null || m["toWalletPk"] == null) return;
+  final goals = psRoundUpGoals();
+  if (cents <= 0 || goals.isEmpty || m["toWalletPk"] == null) return;
   final from = await pickWallet(context, title: "ps-pick-from".tr(), exclude: m["toWalletPk"]);
   if (from == null || from.isEmpty) return;
-  await psMoveToGoal(goalPk: m["goalPk"], fromWalletPk: from, toWalletPk: m["toWalletPk"], amount: cents / 100, title: "ps-f-roundUps".tr());
+  for (final e in splitRoundUps(cents, goals).entries) {
+    await psMoveToGoal(
+        goalPk: e.key.isEmpty ? null : e.key, fromWalletPk: from, toWalletPk: m["toWalletPk"], amount: e.value / 100, title: "ps-f-roundUps".tr());
+  }
   await savePsRoundUps({...m, "pending": 0});
-  final goal = (await database.getAllObjectives(objectiveType: ObjectiveType.goal)).where((o) => o.objectivePk == m["goalPk"]).firstOrNull;
   if (context.mounted) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-        content: Text("ps-roundups-moved".tr(namedArgs: {"amount": psMoney(context, cents / 100), "goal": goal?.name ?? ""}))));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text("ps-roundups-moved-n".tr(namedArgs: {"amount": psMoney(context, cents / 100), "n": "${goals.length}"}))));
   }
 }
 
@@ -257,6 +409,33 @@ class _SalarySortPageState extends State<SalarySortPage> {
   Future _save(Map<String, dynamic> s) async {
     await savePsSalary(s);
     _load();
+  }
+
+  /// A goal's share of the salary: one page for a new one or for editing share [i].
+  Future _editSplit([int? i]) async {
+    final s = psSalary();
+    final List splits = [...(s["splits"] ?? [])];
+    final Map? cur = i == null ? null : splits[i];
+    final v = await psForm(context,
+        title: (i == null ? "ps-salary-add" : "ps-salary-edit").tr(),
+        onDelete: i == null ? null : () => _save(splits.length == 1 ? {} : {...s, "splits": splits..removeAt(i)}),
+        fields: [
+          PsField.pick("goalPk", "goals".tr(),
+              icon: Icons.savings_rounded,
+              required: true,
+              initial: cur?["goalPk"],
+              initialLabel: cur == null ? null : names[cur["goalPk"]],
+              pick: (c) async {
+                final o = await pickGoal(c);
+                return o == null ? null : (o.objectivePk, o.name);
+              }),
+          PsField.number("pct", "ps-salary-pct".tr(),
+              initial: ((cur?["pct"] ?? 10) as num).toDouble(), suffix: "%", icon: Icons.percent_rounded, required: true),
+        ]);
+    if (v == null || ((v["pct"] ?? 0) as num) <= 0) return;
+    final split = {"goalPk": v["goalPk"], "pct": v["pct"]};
+    i == null ? splits.add(split) : splits[i] = split;
+    _save({...psSalary(), "splits": splits});
   }
 
   @override
@@ -302,6 +481,7 @@ class _SalarySortPageState extends State<SalarySortPage> {
             title: names[splits[i]["goalPk"]] ?? "?",
             description: "${removeTrailingZeroes("${splits[i]["pct"]}")}%",
             icon: Icons.savings_rounded,
+            onTap: () => _editSplit(i),
             afterWidget: IconButton(
               icon: Icon(Icons.delete_outline_rounded),
               // the last goal removed turns salary sorting off completely
@@ -313,13 +493,7 @@ class _SalarySortPageState extends State<SalarySortPage> {
           child: FilledButton.icon(
             icon: Icon(Icons.add_rounded),
             label: Text("ps-salary-add".tr()),
-            onPressed: () async {
-              final o = await pickGoal(context);
-              if (o == null || !mounted) return;
-              final pct = await askAmount(context, "ps-salary-pct".tr(), initial: 10, money: false);
-              if (pct == null || pct <= 0) return;
-              _save({...s, "splits": [...splits, {"goalPk": o.objectivePk, "pct": pct}]});
-            },
+            onPressed: () => _editSplit(),
           ),
         ),
       ],
@@ -346,7 +520,7 @@ Future psRoundUpReminder() async {
   final m = psRoundUps();
   final now = DateTime.now();
   final key = "${now.year}-${now.month}";
-  if (((m["pending"] ?? 0) as num) <= 0 || m["goalPk"] == null || m["reminded"] == key) return;
+  if (((m["pending"] ?? 0) as num) <= 0 || psRoundUpGoals().isEmpty || m["reminded"] == key) return;
   await savePsRoundUps({...m, "reminded": key});
   await flutterLocalNotificationsPlugin.show(76002, "ps-f-roundUps".tr(),
       "ps-roundups-remind".tr(namedArgs: {"amount": psMoneyNoContext(((m["pending"] as num)) / 100)}),

@@ -26,6 +26,16 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
   bool enabled = false;
   List<Caught> caught = [];
   List<CatchApp> apps = [];
+  bool showHidden = false;
+
+  // Apps hidden from the list (setting psCatchHiddenApps); hiding doesn't change whether they are read.
+  List<String> get hidden => [for (final p in (appStateSettings["psCatchHiddenApps"] ?? []) as List) p.toString()];
+  Future setHidden(String pkg, bool hide) async {
+    final h = hidden..remove(pkg);
+    if (hide) h.add(pkg);
+    await updateSettings("psCatchHiddenApps", h, updateGlobalState: false);
+    setState(() {});
+  }
 
   @override
   void initState() {
@@ -102,13 +112,35 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
               child: TextFont(text: "ps-catch-apps-none".tr(), fontSize: 14, maxLines: 6),
             ),
           for (final a in apps)
-            SettingsContainerSwitch(
-              key: ValueKey(a.pkg),
-              title: a.label,
-              description: a.known ? null : "ps-catch-seen".tr(),
-              initialValue: a.on,
-              icon: outlined ? Icons.apps_outlined : Icons.apps_rounded,
-              onSwitched: (v) => setCatchApp(a.pkg, v),
+            if (showHidden || !hidden.contains(a.pkg))
+              Row(children: [
+                Expanded(
+                  child: SettingsContainerSwitch(
+                    key: ValueKey(a.pkg),
+                    title: a.label,
+                    description: hidden.contains(a.pkg) ? "ps-catch-hidden".tr() : (a.known ? null : "ps-catch-seen".tr()),
+                    initialValue: a.on,
+                    icon: outlined ? Icons.apps_outlined : Icons.apps_rounded,
+                    onSwitched: (v) => setCatchApp(a.pkg, v),
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(hidden.contains(a.pkg) ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                  tooltip: (hidden.contains(a.pkg) ? "ps-catch-unhide" : "ps-catch-hide").tr(),
+                  onPressed: () => setHidden(a.pkg, !hidden.contains(a.pkg)),
+                ),
+                SizedBox(width: 8),
+              ]),
+          if (apps.any((a) => hidden.contains(a.pkg)))
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 4),
+              child: TextButton.icon(
+                icon: Icon(showHidden ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                label: Text(showHidden
+                    ? "ps-catch-hide-hidden".tr()
+                    : "ps-catch-show-hidden".tr(namedArgs: {"n": "${apps.where((a) => hidden.contains(a.pkg)).length}"})),
+                onPressed: () => setState(() => showHidden = !showHidden),
+              ),
             ),
           if (unknown.isNotEmpty) ...[
             SettingsHeader(title: "ps-catch-unknown".tr(namedArgs: {"count": unknown.length.toString()})),

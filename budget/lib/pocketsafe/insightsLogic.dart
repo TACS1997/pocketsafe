@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // PocketSafe: pure maths behind Insights (no database, so it can be tested).
 
 /// One line, reduced to what Insights needs. [amount]: negative = money out.
@@ -83,6 +84,9 @@ double rolloverCarry(double amount, List<double> spentPerPastPeriod) =>
 /// The last moment before the next payday ([payday] 0 = the month's last day).
 DateTime beforePayday(int payday, DateTime now) {
   if (payday <= 0) return monthEnd(now);
-  final next = now.day < payday ? DateTime(now.year, now.month, payday) : DateTime(now.year, now.month + 1, payday);
+  // payday 29-31 falls on the month's last day in shorter months
+  DateTime dayIn(int year, int month) => DateTime(year, month, math.min(payday, DateTime(year, month + 1, 0).day));
+  final thisMonth = dayIn(now.year, now.month);
+  final next = now.day < thisMonth.day ? thisMonth : dayIn(now.year, now.month + 1);
   return next.subtract(Duration(milliseconds: 1));
 }

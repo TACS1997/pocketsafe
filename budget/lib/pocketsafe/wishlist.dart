@@ -11,6 +11,7 @@ import 'package:budget/widgets/framework/pageFramework.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pocketsafe/psForm.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -50,27 +51,40 @@ class WishlistPage extends StatefulWidget {
 }
 
 class _WishlistPageState extends State<WishlistPage> {
-  Future _add() async {
-    final name = await askText(context, "ps-wish-name".tr());
-    if (name == null || name.trim().isEmpty || !mounted) return;
-    final price = await askAmount(context, "ps-wish-price".tr());
-    if (price == null || !mounted) return;
-    final int? days = await showDialog<int>(
-      context: context,
-      builder: (c) => SimpleDialog(title: Text("ps-wish-wait".tr()), children: [
-        for (final (d, k) in [(1, "ps-wish-24h"), (7, "ps-wish-7d"), (30, "ps-wish-30d")])
-          SimpleDialogOption(onPressed: () => Navigator.pop(c, d), child: Text(k.tr())),
-      ]),
-    );
-    if (days == null) return;
-    final id = Uuid().v4();
-    final added = DateTime.now();
+  /// One page for a new wish or for editing [item].
+  Future _add([Map<String, dynamic>? item]) async {
+    final v = await psForm(context,
+        title: (item == null ? "ps-wish-add" : "ps-wish-edit").tr(),
+        onDelete: item == null
+            ? null
+            : () async {
+                await _save("psWishlist", _list("psWishlist")..removeWhere((x) => x["id"] == item["id"]));
+                await flutterLocalNotificationsPlugin.cancel(_nid(item["id"], 77000));
+                if (mounted) setState(() {});
+              },
+        fields: [
+          PsField.text("name", "ps-wish-name".tr(), initial: item?["name"], icon: Icons.favorite_border_rounded, required: true),
+          PsField.money("price", "ps-wish-price".tr(), initial: (item?["price"] as num?)?.toDouble(), icon: Icons.euro_rounded, required: true),
+          PsField.choice("days", "ps-wish-wait".tr(),
+              initial: item?["days"] ?? 7, options: [for (final (d, k) in [(1, "ps-wish-24h"), (7, "ps-wish-7d"), (30, "ps-wish-30d")]) (d, k.tr())]),
+        ]);
+    if (v == null || !mounted) return;
+    final String name = (v["name"] as String).trim();
+    final double price = (v["price"] as num).toDouble();
+    final int days = v["days"];
+    final id = item?["id"] ?? Uuid().v4();
+    final added = item == null ? DateTime.now() : DateTime.fromMillisecondsSinceEpoch(item["added"]);
+    final l = _list("psWishlist")..removeWhere((x) => x["id"] == id);
     await _save("psWishlist", [
-      ..._list("psWishlist"),
-      {"id": id, "name": name.trim(), "price": price, "added": added.millisecondsSinceEpoch, "days": days}
+      ...l,
+      {...?item, "id": id, "name": name, "price": price, "added": added.millisecondsSinceEpoch, "days": days}
     ]);
-    await _schedule(_nid(id, 77000), "ps-wish-ready-title".tr(), "ps-wish-ready-body".tr(namedArgs: {"name": name.trim()}),
-        added.add(Duration(days: days)));
+    if (item?["done"] == null) {
+      await flutterLocalNotificationsPlugin.cancel(_nid(id, 77000));
+      final when = added.add(Duration(days: days));
+      if (when.isAfter(DateTime.now()))
+        await _schedule(_nid(id, 77000), "ps-wish-ready-title".tr(), "ps-wish-ready-body".tr(namedArgs: {"name": name}), when);
+    }
     setState(() {});
   }
 
@@ -82,7 +96,7 @@ class _WishlistPageState extends State<WishlistPage> {
       title: "ps-f-wishlist".tr(),
       dragDownToDismiss: true,
       horizontalPaddingConstrained: true,
-      actions: [IconButton(icon: Icon(Icons.add_rounded), onPressed: _add)],
+      actions: [IconButton(icon: Icon(Icons.add_rounded), onPressed: () => _add())],
       listWidgets: [
         Padding(padding: const EdgeInsetsDirectional.all(18), child: TextFont(text: "ps-wish-intro".tr(), fontSize: 15, maxLines: 5)),
         if (saved > 0)
@@ -98,6 +112,7 @@ class _WishlistPageState extends State<WishlistPage> {
             return Opacity(
               opacity: done == null ? 1 : 0.5,
               child: ListTile(
+                onTap: () => _add(i),
                 leading: Icon(done == "bought" ? Icons.shopping_bag_rounded : done == "skipped" ? Icons.savings_rounded : left.isNegative ? Icons.notifications_active_rounded : Icons.hourglass_top_rounded),
                 title: Text(i["name"]),
                 subtitle: Text(done == "bought"
@@ -111,6 +126,7 @@ class _WishlistPageState extends State<WishlistPage> {
                   Text(psMoney(context, (i["price"] as num).toDouble()), style: TextStyle(fontWeight: FontWeight.bold)),
                   PopupMenuButton<String>(
                     onSelected: (v) async {
+                      if (v == "edit") return _add(i);
                       final l = _list("psWishlist");
                       if (v == "delete") {
                         l.removeWhere((x) => x["id"] == i["id"]);
@@ -122,6 +138,7 @@ class _WishlistPageState extends State<WishlistPage> {
                       setState(() {});
                     },
                     itemBuilder: (c) => [
+                      PopupMenuItem(value: "edit", child: Text("edit".tr())),
                       if (done == null) PopupMenuItem(value: "bought", child: Text("ps-wish-mark-bought".tr())),
                       if (done == null) PopupMenuItem(value: "skipped", child: Text("ps-wish-mark-skipped".tr())),
                       PopupMenuItem(value: "delete", child: Text("delete".tr())),
@@ -131,7 +148,7 @@ class _WishlistPageState extends State<WishlistPage> {
               ),
             );
           }),
-        Padding(padding: const EdgeInsetsDirectional.all(18), child: FilledButton.icon(onPressed: _add, icon: Icon(Icons.add_rounded), label: Text("ps-wish-add".tr()))),
+        Padding(padding: const EdgeInsetsDirectional.all(18), child: FilledButton.icon(onPressed: () => _add(), icon: Icon(Icons.add_rounded), label: Text("ps-wish-add".tr()))),
       ],
     );
   }
@@ -146,26 +163,59 @@ class WarrantyPage extends StatefulWidget {
 }
 
 class _WarrantyPageState extends State<WarrantyPage> {
-  Future _add() async {
-    final name = await askText(context, "ps-war-name".tr());
-    if (name == null || name.trim().isEmpty || !mounted) return;
-    final bought = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime.now());
-    if (bought == null || !mounted) return;
-    final months = await askAmount(context, "ps-war-months".tr(), initial: 36); // 3 years for goods bought in Portugal since 2022
-    if (months == null || !mounted) return;
-    final id = Uuid().v4();
-    String? photo;
-    final XFile? x = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 80).catchError((_) => null);
-    if (x != null) {
+  Future _delete(Map<String, dynamic> i) async {
+    await _save("psWarranties", _list("psWarranties")..removeWhere((x) => x["id"] == i["id"]));
+    await flutterLocalNotificationsPlugin.cancel(_nid(i["id"], 78000));
+    final photo = i["photo"] as String?;
+    if (photo != null && File(photo).existsSync()) File(photo).deleteSync();
+    if (mounted) setState(() {});
+  }
+
+  /// One page for a new warranty or for editing [item].
+  Future _add([Map<String, dynamic>? item]) async {
+    final String? oldPhoto = item?["photo"];
+    final v = await psForm(context,
+        title: (item == null ? "ps-war-add" : "ps-war-edit").tr(),
+        onDelete: item == null ? null : () => _delete(item),
+        fields: [
+          PsField.text("name", "ps-war-name".tr(), initial: item?["name"], icon: Icons.inventory_2_rounded, required: true),
+          PsField.date("bought", "ps-war-bought".tr(),
+              initial: item == null ? DateTime.now() : DateTime.fromMillisecondsSinceEpoch(item["bought"]),
+              first: DateTime(2000),
+              last: DateTime.now(),
+              icon: Icons.event_rounded,
+              required: true),
+          // 3 years for goods bought in Portugal since 2022
+          PsField.number("months", "ps-war-months".tr(),
+              initial: ((item?["months"] ?? 36) as num).toDouble(), suffix: " " + "ps-war-months-unit".tr(), icon: Icons.verified_user_rounded, required: true),
+          PsField.pick("photo", "ps-war-photo".tr(),
+              icon: Icons.photo_camera_rounded,
+              initialLabel: (oldPhoto == null ? "ps-war-photo-none" : "ps-war-photo-taken").tr(),
+              pick: (c) async {
+                final XFile? x = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 80).catchError((_) => null);
+                return x == null ? null : (x.path, "ps-war-photo-taken".tr());
+              }),
+        ]);
+    if (v == null || !mounted) return;
+    final String name = (v["name"] as String).trim();
+    final DateTime bought = v["bought"];
+    final int months = (v["months"] as num).round();
+    final id = item?["id"] ?? Uuid().v4();
+    String? photo = oldPhoto;
+    final String? xPath = v["photo"];
+    if (xPath != null) {
       final dir = Directory("${(await getApplicationDocumentsDirectory()).path}/warranties")..createSync(recursive: true);
-      photo = (await File(x.path).copy("${dir.path}/$id.jpg")).path;
+      photo = (await File(xPath).copy("${dir.path}/$id.jpg")).path;
+      imageCache.clear(); // same file name: show the new photo
     }
-    final end = DateTime(bought.year, bought.month + months.round(), bought.day);
+    final end = DateTime(bought.year, bought.month + months, bought.day);
+    final l = _list("psWarranties")..removeWhere((x) => x["id"] == id);
     await _save("psWarranties", [
-      ..._list("psWarranties"),
-      {"id": id, "name": name.trim(), "bought": bought.millisecondsSinceEpoch, "months": months.round(), "photo": photo}
+      ...l,
+      {"id": id, "name": name, "bought": bought.millisecondsSinceEpoch, "months": months, "photo": photo}
     ]);
-    await _schedule(_nid(id, 78000), "ps-war-ending-title".tr(), "ps-war-ending-body".tr(namedArgs: {"name": name.trim()}),
+    await flutterLocalNotificationsPlugin.cancel(_nid(id, 78000));
+    await _schedule(_nid(id, 78000), "ps-war-ending-title".tr(), "ps-war-ending-body".tr(namedArgs: {"name": name}),
         end.subtract(Duration(days: 30)));
     setState(() {});
   }
@@ -183,7 +233,7 @@ class _WarrantyPageState extends State<WarrantyPage> {
       title: "ps-f-warranty".tr(),
       dragDownToDismiss: true,
       horizontalPaddingConstrained: true,
-      actions: [IconButton(icon: Icon(Icons.add_rounded), onPressed: _add)],
+      actions: [IconButton(icon: Icon(Icons.add_rounded), onPressed: () => _add())],
       listWidgets: [
         Padding(padding: const EdgeInsetsDirectional.all(18), child: TextFont(text: "ps-war-intro".tr(), fontSize: 15, maxLines: 5)),
         for (final i in items)
@@ -201,18 +251,10 @@ class _WarrantyPageState extends State<WarrantyPage> {
               onTap: photo == null || !File(photo).existsSync()
                   ? null
                   : () => showDialog(context: context, builder: (c) => Dialog(child: InteractiveViewer(child: Image.file(File(photo))))),
-              trailing: IconButton(
-                icon: Icon(Icons.delete_outline_rounded),
-                onPressed: () async {
-                  await _save("psWarranties", _list("psWarranties")..removeWhere((x) => x["id"] == i["id"]));
-                  await flutterLocalNotificationsPlugin.cancel(_nid(i["id"], 78000));
-                  if (photo != null && File(photo).existsSync()) File(photo).deleteSync();
-                  setState(() {});
-                },
-              ),
+              trailing: IconButton(icon: Icon(Icons.edit_rounded), tooltip: "edit".tr(), onPressed: () => _add(i)),
             );
           }),
-        Padding(padding: const EdgeInsetsDirectional.all(18), child: FilledButton.icon(onPressed: _add, icon: Icon(Icons.add_rounded), label: Text("ps-war-add".tr()))),
+        Padding(padding: const EdgeInsetsDirectional.all(18), child: FilledButton.icon(onPressed: () => _add(), icon: Icon(Icons.add_rounded), label: Text("ps-war-add".tr()))),
       ],
     );
   }

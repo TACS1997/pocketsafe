@@ -75,6 +75,9 @@ void main() {
   test("payday: the day before the next one", () {
     expect(beforePayday(25, DateTime(2026, 12, 23)).day, 24);
     expect(beforePayday(10, DateTime(2026, 12, 23)), DateTime(2027, 1, 10).subtract(Duration(milliseconds: 1)));
+    // payday 31: in February it is the 28th, so "before payday" ends on the 27th
+    expect(beforePayday(31, DateTime(2027, 2, 5)), DateTime(2027, 2, 28).subtract(Duration(milliseconds: 1)));
+    expect(beforePayday(31, DateTime(2027, 1, 31)), DateTime(2027, 2, 28).subtract(Duration(milliseconds: 1)));
     expect(beforePayday(0, DateTime(2026, 12, 23)).day, 31);
   });
   test("pay off by a date", () {

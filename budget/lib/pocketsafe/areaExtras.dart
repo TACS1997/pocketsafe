@@ -26,6 +26,7 @@ List<Widget> psTransactionsAreaExtras(BuildContext context) => [
           title: "ps-f-irs".tr(),
           description: "ps-f-irs-desc".tr(),
           icon: Icons.receipt_long_rounded,
+          afterWidget: Icon(Icons.chevron_right_rounded),
           onTap: () => pushRoute(context, IrsPage()),
         ),
       if (psOn("repeatingSplits") && repeatSplits().isNotEmpty)
@@ -33,8 +34,10 @@ List<Widget> psTransactionsAreaExtras(BuildContext context) => [
           title: "ps-f-repeatingSplits".tr(),
           description: "ps-f-repeatingSplits-desc".tr(),
           icon: Icons.repeat_rounded,
+          afterWidget: Icon(Icons.chevron_right_rounded),
           onTap: () => pushRoute(context, RepeatSplitsPage()),
         ),
+      psFeatureSwitch("categoryFirst", Icons.category_rounded),
       psFeatureSwitch("receiptQr", Icons.qr_code_scanner_rounded),
       psFeatureSwitch("mbRefs", Icons.pin_rounded),
     ];

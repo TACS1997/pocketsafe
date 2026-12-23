@@ -13,6 +13,7 @@ import 'package:budget/widgets/textWidgets.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pocketsafe/psForm.dart';
 import 'package:uuid/uuid.dart';
 
 List<Map<String, dynamic>> repeatSplits() =>
@@ -72,7 +73,42 @@ class RepeatSplitsPage extends StatefulWidget {
   State<RepeatSplitsPage> createState() => _RepeatSplitsPageState();
 }
 
+/// Pure: [shares] (cents) scaled to a new [total]; rounding is fixed on the first share so they add up.
+Map<String, int> scaleShares(Map<String, int> shares, int total) {
+  final old = shares.values.fold<int>(0, (a, b) => a + b);
+  if (old == 0 || shares.isEmpty) return shares;
+  final out = {for (final e in shares.entries) e.key: (e.value * total / old).round()};
+  final diff = total - out.values.fold<int>(0, (a, b) => a + b);
+  out[out.keys.first] = out[out.keys.first]! + diff;
+  return out;
+}
+
 class _RepeatSplitsPageState extends State<RepeatSplitsPage> {
+  Future _edit(Map<String, dynamic> t) async {
+    final v = await psForm(context,
+        title: "ps-repeat-edit".tr(),
+        onDelete: () async {
+          await _save(repeatSplits()..removeWhere((x) => x["id"] == t["id"]));
+          if (mounted) setState(() {});
+        },
+        fields: [
+          PsField.text("title", "ps-repeat-title".tr(), initial: t["title"], icon: Icons.title_rounded, required: true),
+          PsField.money("total", "ps-repeat-total".tr(), initial: (t["total"] as int) / 100, icon: Icons.euro_rounded, required: true),
+          PsField.number("day", "ps-repeat-day".tr(), initial: (t["day"] as int).toDouble(), icon: Icons.event_repeat_rounded, required: true),
+        ]);
+    if (v == null) return;
+    final int total = ((v["total"] as num) * 100).round();
+    final int day = (v["day"] as num).round().clamp(1, 31);
+    await _save([
+      for (final x in repeatSplits())
+        if (x["id"] != t["id"])
+          x
+        else
+          {...x, "title": (v["title"] as String).trim(), "total": total, "day": day, "shares": scaleShares(Map<String, int>.from(x["shares"]), total)}
+    ]);
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = repeatSplits();
@@ -85,6 +121,7 @@ class _RepeatSplitsPageState extends State<RepeatSplitsPage> {
         for (final t in l)
           ListTile(
             leading: Icon(Icons.repeat_rounded),
+            onTap: () => _edit(t),
             title: Text(t["title"]),
             subtitle: Text("ps-repeat-when".tr(namedArgs: {
               "day": "${t["day"]}",
@@ -92,13 +129,7 @@ class _RepeatSplitsPageState extends State<RepeatSplitsPage> {
             })),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(psMoney(context, (t["total"] as int) / 100), style: TextStyle(fontWeight: FontWeight.bold)),
-              IconButton(
-                icon: Icon(Icons.delete_outline_rounded),
-                onPressed: () async {
-                  await _save(repeatSplits()..removeWhere((x) => x["id"] == t["id"]));
-                  setState(() {});
-                },
-              ),
+              IconButton(icon: Icon(Icons.edit_rounded), tooltip: "edit".tr(), onPressed: () => _edit(t)),
             ]),
           ),
       ],

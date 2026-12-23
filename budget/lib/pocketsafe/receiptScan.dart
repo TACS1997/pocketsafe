@@ -13,6 +13,7 @@ import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pocketsafe/psForm.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
@@ -100,10 +101,16 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
   String money(double v) => caughtMoney(context, (v * 100).round());
 
   Future editItem(ReceiptItem? item) async {
-    final String? name = await askText(context, "ps-scan-line".tr(), initial: item?.name ?? "");
-    if (name == null || name.isEmpty || !mounted) return;
-    final double? price = await askAmount(context, name, initial: item?.price ?? 0);
-    if (price == null) return;
+    final v = await psForm(context,
+        title: "ps-scan-line".tr(),
+        onDelete: item == null ? null : () => setState(() => items.remove(item)),
+        fields: [
+          PsField.text("name", "ps-scan-line-name".tr(), initial: item?.name, icon: Icons.title_rounded, required: true),
+          PsField.money("price", "ps-scan-line-price".tr(), initial: item?.price, icon: Icons.euro_rounded, required: true),
+        ]);
+    if (v == null || !mounted) return;
+    final String name = (v["name"] as String).trim();
+    final double price = (v["price"] as num).toDouble();
     setState(() {
       totalOverride = null;
       if (item == null) {

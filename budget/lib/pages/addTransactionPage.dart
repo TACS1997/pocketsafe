@@ -1,3 +1,5 @@
+import 'package:budget/pocketsafe/payees.dart' show PayeePicker;
+import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/database/generatePreviewData.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -804,7 +806,9 @@ class _AddTransactionPageState extends State<AddTransactionPage>
           anim.removeStatusListener(l);
         }
         if (!mounted) return;
-        if (appStateSettings["askForTransactionTitle"]) {
+        if (appStateSettings["askForTransactionTitle"] && psOn("categoryFirst")) {
+          psCategoryThenPayee();
+        } else if (appStateSettings["askForTransactionTitle"]) {
           openBottomSheet(
             context,
             // Only allow full snap when entering a title
@@ -922,8 +926,43 @@ class _AddTransactionPageState extends State<AddTransactionPage>
     }
   }
 
+  /// PocketSafe "category first": category, then the payee list (names of that category first), then the amount.
+  Future psCategoryThenPayee() async {
+    final m = await _pickCategory();
+    if (m.main == null || m.ignoredSubcategorySelection || !mounted) return;
+    final String? payee = await openBottomSheet(
+      context,
+      PayeePicker(categoryPk: selectedCategory?.categoryPk ?? m.main!.categoryPk, initial: selectedTitle ?? ""),
+    );
+    if (payee == null || !mounted) return; // closed: stay on the page with what was chosen
+    setSelectedTitleController(payee);
+    selectAmountPopup(
+      next: () async {
+        await addTransaction();
+        popRoute(context);
+        popRoute(context);
+      },
+      nextLabel: textAddTransaction,
+    );
+  }
+
   Future afterSetTitle() async {
-    MainAndSubcategory mainAndSubcategory = await selectCategorySequence(
+    MainAndSubcategory mainAndSubcategory = await _pickCategory();
+
+    if (mainAndSubcategory.main != null &&
+        mainAndSubcategory.ignoredSubcategorySelection == false) {
+      selectAmountPopup(
+        next: () async {
+          await addTransaction();
+          popRoute(context);
+          popRoute(context);
+        },
+        nextLabel: textAddTransaction,
+      );
+    }
+  }
+
+  Future<MainAndSubcategory> _pickCategory() => selectCategorySequence(
       context,
       selectedCategory: selectedCategory,
       setSelectedCategory: (TransactionCategory category) {
@@ -955,19 +994,6 @@ class _AddTransactionPageState extends State<AddTransactionPage>
         ],
       ),
     );
-
-    if (mainAndSubcategory.main != null &&
-        mainAndSubcategory.ignoredSubcategorySelection == false) {
-      selectAmountPopup(
-        next: () async {
-          await addTransaction();
-          popRoute(context);
-          popRoute(context);
-        },
-        nextLabel: textAddTransaction,
-      );
-    }
-  }
 
   selectAmountPopup({VoidCallback? next, String? nextLabel}) async {
     await openBottomSheet(

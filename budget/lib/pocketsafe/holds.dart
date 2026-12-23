@@ -15,6 +15,8 @@ import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pocketsafe/analysisPages.dart' show psMoney;
+import 'package:budget/pocketsafe/psForm.dart';
 
 List<Map<String, dynamic>> holdsOf(String walletPk) =>
     List<Map<String, dynamic>>.from(((appStateSettings["psHolds"] ?? {}) as Map)[walletPk] ?? [])
@@ -47,6 +49,12 @@ Future addHold(String walletPk, String name, double amount, {bool counted = fals
         "created": DateTime.now().millisecondsSinceEpoch,
         "counted": counted,
       }
+    ]);
+
+/// Changes a cativo (null = removes it).
+Future editHold(String walletPk, String id, Map<String, dynamic>? changes) => _saveHolds(walletPk, [
+      for (final h in holdsOf(walletPk))
+        if (h["id"] != id) h else if (changes != null) {...h, ...changes}
     ]);
 
 /// Takes [amount] off a cativo; it's removed once nothing is left.
@@ -83,8 +91,8 @@ Future psCheckHolds(Transaction t) async {
       title: Text("ps-hold".tr()),
       content: Text((same ? "ps-hold-release-q" : "ps-hold-take-q").tr(namedArgs: {
         "name": h["name"],
-        "amount": (-t.amount).toStringAsFixed(2),
-        "left": left.toStringAsFixed(2),
+        "amount": psMoney(context, -t.amount),
+        "left": psMoney(context, left),
       })),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text("ps-hold-keep".tr())),
@@ -109,7 +117,7 @@ class _HoldsSettingState extends State<HoldsSetting> {
     final double total = holdTotal(widget.walletPk);
     return SettingsContainer(
       title: "ps-hold".tr(),
-      description: total == 0 ? "ps-hold-none".tr() : "ps-hold-total".tr(namedArgs: {"amount": total.toStringAsFixed(2)}),
+      description: total == 0 ? "ps-hold-none".tr() : "ps-hold-total".tr(namedArgs: {"amount": psMoney(context, total)}),
       icon: Icons.lock_clock_rounded,
       onTap: () async {
         await openBottomSheet(context, PopupFramework(title: "ps-hold".tr(), child: _HoldsList(walletPk: widget.walletPk)));
@@ -139,7 +147,31 @@ class _HoldsListState extends State<_HoldsList> {
         ListTile(
           leading: Icon(Icons.lock_clock_rounded),
           title: Text(h["name"]),
-          trailing: Text((h["amount"] as num).toStringAsFixed(2)),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(psMoney(context, (h["amount"] as num).toDouble())),
+            IconButton(
+              icon: Icon(Icons.edit_rounded),
+              tooltip: "edit".tr(),
+              onPressed: () async {
+                final v = await psForm(context,
+                    title: "ps-hold-edit".tr(),
+                    onDelete: () async {
+                      await editHold(widget.walletPk, h["id"], null);
+                      if (mounted) setState(() {});
+                    },
+                    fields: [
+                      PsField.text("name", "ps-hold-name".tr(), initial: h["name"], icon: Icons.title_rounded, required: true),
+                      PsField.money("amount", "ps-hold-amount".tr(), initial: (h["amount"] as num).toDouble(), icon: Icons.euro_rounded, required: true),
+                      PsField.choice("counted", "ps-hold-counted-q".tr(),
+                          initial: h["counted"] == true, options: [(false, "ps-hold-counted-no".tr()), (true, "ps-hold-counted-yes".tr())]),
+                    ]);
+                if (v == null || ((v["amount"] ?? 0) as num) <= 0) return;
+                await editHold(widget.walletPk, h["id"],
+                    {"name": (v["name"] as String).trim(), "amount": (v["amount"] as num).toDouble(), "counted": v["counted"] == true});
+                if (mounted) setState(() {});
+              },
+            ),
+          ]),
           subtitle: Text("ps-hold-tap".tr()),
           onTap: () async {
             final double? a = await askAmount(context, "ps-hold-take".tr(), initial: (h["amount"] as num).toDouble());
@@ -155,24 +187,15 @@ class _HoldsListState extends State<_HoldsList> {
         icon: Icon(Icons.add_rounded),
         label: Text("ps-hold-add".tr()),
         onPressed: () async {
-          final String? name = await askText(context, "ps-hold-name".tr());
-          if (name == null || name.trim().isEmpty || !mounted) return;
-          final double? a = await askAmount(context, "ps-hold-amount".tr());
-          if (a == null || a <= 0 || !mounted) return;
-          // Is it already taken off the balance here (e.g. the expense was already added)?
-          final bool? counted = await showDialog<bool>(
-            context: context,
-            builder: (c) => AlertDialog(
-              title: Text("ps-hold".tr()),
-              content: Text("ps-hold-counted-q".tr()),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(c, false), child: Text("ps-hold-counted-no".tr())),
-                FilledButton(onPressed: () => Navigator.pop(c, true), child: Text("ps-hold-counted-yes".tr())),
-              ],
-            ),
-          );
-          if (counted == null) return;
-          await addHold(widget.walletPk, name.trim(), a, counted: counted);
+          final v = await psForm(context, title: "ps-hold-add".tr(), fields: [
+            PsField.text("name", "ps-hold-name".tr(), icon: Icons.title_rounded, required: true),
+            PsField.money("amount", "ps-hold-amount".tr(), icon: Icons.euro_rounded, required: true),
+            // Is it already taken off the balance here (e.g. the expense was already added)?
+            PsField.choice("counted", "ps-hold-counted-q".tr(),
+                initial: false, options: [(false, "ps-hold-counted-no".tr()), (true, "ps-hold-counted-yes".tr())]),
+          ]);
+          if (v == null || ((v["amount"] ?? 0) as num) <= 0 || !mounted) return;
+          await addHold(widget.walletPk, (v["name"] as String).trim(), (v["amount"] as num).toDouble(), counted: v["counted"] == true);
           setState(() {});
         },
       ),

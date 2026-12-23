@@ -43,26 +43,37 @@ Future<String?> askText(BuildContext context, String title, {String initial = ""
   );
 }
 
-/// [money] false: a plain number (a percentage or a rate), no currency sign.
-Future<double?> askAmount(BuildContext context, String title, {double initial = 0, bool money = true}) async {
+/// [money] false: a plain number (a percentage, rate, months or day): Cashew's numbers-only keypad, no
+/// calculator keys and no currency sign; [suffix] (e.g. "%") is shown after the number.
+Future<double?> askAmount(BuildContext context, String title, {double initial = 0, bool money = true, String suffix = ""}) async {
   double amount = initial;
   bool done = false;
+  void finish() {
+    done = true;
+    popRoute(context);
+  }
+
   await openBottomSheet(
     context,
     PopupFramework(
       title: title,
-      child: SelectAmount(
-        amountPassed: initial == 0 ? "0" : removeTrailingZeroes(initial.toString()),
-        allowZero: true,
-        onlyShowCurrencyIcon: true,
-        convertToMoney: money,
-        setSelectedAmount: (a, _) => amount = a.abs(),
-        next: () {
-          done = true;
-          popRoute(context);
-        },
-        nextLabel: "set-amount".tr(),
-      ),
+      child: money
+          ? SelectAmount(
+              amountPassed: initial == 0 ? "0" : removeTrailingZeroes(initial.toString()),
+              allowZero: true,
+              onlyShowCurrencyIcon: true,
+              setSelectedAmount: (a, _) => amount = a.abs(),
+              next: finish,
+              nextLabel: "set-amount".tr(),
+            )
+          : SelectAmountValue(
+              amountPassed: initial == 0 ? "" : removeTrailingZeroes(initial.toString()),
+              allowZero: true,
+              suffix: suffix,
+              setSelectedAmount: (a, _) => amount = a.abs(),
+              next: finish,
+              nextLabel: "ps-form-set".tr(),
+            ),
     ),
   );
   return done ? amount : null;

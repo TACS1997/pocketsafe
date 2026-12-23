@@ -140,7 +140,47 @@ Future _checkPriceRise(Transaction t) async {
 
 // ---------- Round-ups ----------
 
-Map<String, dynamic> psRoundUps() => Map<String, dynamic>.from(appStateSettings["psRoundUps"] ?? {});
+Map<String, dynamic> psRoundUps() {
+  final m = Map<String, dynamic>.from(appStateSettings["psRoundUps"] ?? {});
+  // before 0.18.2 there was one goal: {goalPk}; now {goals: {goalPk: percent or null}}
+  if (m["goals"] == null && m["goalPk"] != null) m["goals"] = {m["goalPk"]: 100.0};
+  m.remove("goalPk");
+  return m;
+}
+
+/// Goals that get round-ups: {goalPk: percent, or null when not set yet (it can take the rest)}.
+Map<String, double?> psRoundUpGoals() =>
+    {for (final e in Map<String, dynamic>.from(psRoundUps()["goals"] ?? {}).entries) e.key: (e.value as num?)?.toDouble()};
+
+/// The percent not given to any goal yet (never below 0).
+double roundUpRest(Map<String, double?> goals, {String? except}) {
+  final used = goals.entries.where((e) => e.key != except).fold(0.0, (a, e) => a + (e.value ?? 0));
+  return used >= 100 ? 0 : 100 - used;
+}
+
+/// Pure: share [cents] by the goals' percents; the part no goal has goes under "" (savings without a goal).
+/// Whole cents; what rounding leaves over goes to "".
+Map<String, int> splitRoundUps(int cents, Map<String, double?> goals) {
+  final out = <String, int>{};
+  double total = 0;
+  for (final e in goals.entries) {
+    final p = (e.value ?? 0).clamp(0, 100 - total).toDouble();
+    total += p;
+    final c = (cents * p / 100).floor();
+    if (c > 0) out[e.key] = c;
+  }
+  final int rest = cents - out.values.fold<int>(0, (a, b) => a + b);
+  if (rest > 0) out[""] = rest;
+  return out;
+}
+
+/// Turns round-ups on or off for one goal, with its percent (null = not set).
+Future psSetRoundUpGoal(String goalPk, bool use, double? pct) async {
+  final m = psRoundUps();
+  final goals = Map<String, dynamic>.from(m["goals"] ?? {});
+  use ? goals[goalPk] = pct : goals.remove(goalPk);
+  await savePsRoundUps({...m, "goals": goals});
+}
 Future savePsRoundUps(Map<String, dynamic> m) => updateSettings("psRoundUps", m, updateGlobalState: true);
 
 /// Pure: cents to the next euro (0 when already round).
@@ -151,13 +191,13 @@ int roundUpCents(double amount) {
 
 Future _addRoundUp(Transaction t) async {
   final m = psRoundUps();
-  if (m["goalPk"] == null) return;
+  if (psRoundUpGoals().isEmpty) return;
   m["pending"] = ((m["pending"] ?? 0) as num).toInt() + roundUpCents(t.amount);
   await savePsRoundUps(m);
 }
 
 /// Money moved to savings: out of [fromWalletPk], into [toWalletPk] linked to the goal; total money unchanged.
-Future psMoveToGoal({required String goalPk, required String fromWalletPk, required String toWalletPk, required double amount, required String title}) async {
+Future psMoveToGoal({required String? goalPk, required String fromWalletPk, required String toWalletPk, required double amount, required String title}) async {
   final now = DateTime.now();
   Transaction line(String wallet, double a, String? goal) => Transaction(
         transactionPk: "-1",
