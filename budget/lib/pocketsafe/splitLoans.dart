@@ -1,6 +1,7 @@
 // PocketSafe: splits live in Loans. Each friend is a loan; what they owe (or you owe them) is the loan's amount,
 // so a split adds no extra lines to your accounts. Only real money moving (your payment, their repayment) is a transaction.
-import 'package:budget/pocketsafe/people.dart' show people;
+import 'package:budget/pocketsafe/splitSync.dart' show addSplitLine;
+import 'package:budget/pocketsafe/people.dart' show people, personByName, loanPerson, setLoanPerson;
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pocketsafe/splitModel.dart';
@@ -33,7 +34,7 @@ Future<List<String>> splitPeople() async {
 }
 
 /// Adds [cents] to the friend's loan ("they owe you", theyOweMe) or debt ("you owe them"); creates it if needed.
-Future addToSplitLoan(String name, int cents, {required bool theyOweMe, String? walletPk}) async {
+Future addToSplitLoan(String name, int cents, {required bool theyOweMe, String? walletPk, String? title}) async {
   if (cents <= 0) return;
   final all = await database.getAllObjectives(objectiveType: ObjectiveType.loan, isArchived: false);
   Objective? o = all
@@ -62,6 +63,9 @@ Future addToSplitLoan(String name, int cents, {required bool theyOweMe, String? 
   }
   // A non-difference loan's amount is what is owed on top of its transactions, so no account line is needed.
   await database.createOrUpdateObjective(o.copyWith(amount: o.amount + cents / 100));
+  if (title != null) await addSplitLine(o.objectivePk, title, cents); // shows on the loan, syncs if shared
+  final person = personByName(name);
+  if (person != null && loanPerson(o.objectivePk) == null) await setLoanPerson(o.objectivePk, person.id);
   if (theyOweMe && !psSplitLoanPks.contains(o.objectivePk)) {
     psSplitLoanPks = [...psSplitLoanPks, o.objectivePk];
     await updateSettings("psSplitLoans", psSplitLoanPks, updateGlobalState: false);

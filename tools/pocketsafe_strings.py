@@ -261,6 +261,10 @@ S = {
  "ps-hold-counted-no": ("No", "Não"),
  "ps-hold-authorised": ("Authorised balance", "Saldo autorizado"),
  "ps-hold-book": ("Book balance", "Saldo contabilístico"),
+ "ps-split-lines": ("Splits", "Divisões"),
+ "ps-split-save-people-q": ("Save {names} to People? Then you can pick them, add their Gmail and share splits with them.", "Guardar {names} em Pessoas? Depois pode escolhê-los, juntar o Gmail e partilhar as divisões."),
+ "ps-split-sync-q": ("Share splits with {name}? They get an invite once (Settings → Sharing); after that every split appears on their phone too.", "Partilhar as divisões com {name}? Recebe um convite uma vez (Definições → Partilha); depois cada divisão aparece também no telemóvel dessa pessoa."),
+ "ps-share-yes": ("Share", "Partilhar"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

@@ -1,4 +1,6 @@
-import 'package:budget/pocketsafe/people.dart' show PeopleChips;
+import 'package:budget/pocketsafe/people.dart' show PeopleChips, personByName;
+import 'package:budget/pocketsafe/splitSync.dart';
+import 'package:budget/pocketsafe/splitLoans.dart' show addToSplitLoan;
 import 'dart:convert';
 
 import 'package:budget/database/tables.dart';
@@ -1500,6 +1502,9 @@ Future<bool> generateLoanTransactionsFromBillSummary(
     allowReorder: false,
   );
   if (mainAndSubcategory.main?.categoryPk == null) return false;
+  // PocketSafe: new names → People; my People's shares go to their loan as a split line (synced if shared)
+  await offerSaveNames(context, billSummary.map((s) => s.splitPerson.name).where((n) => n != payee));
+  final Map<String, int> peopleShares = {};
   int i = 0;
   await openLoadingPopupTryCatch(() async {
     for (SplitPersonSummary summary in billSummary) {
@@ -1542,6 +1547,10 @@ Future<bool> generateLoanTransactionsFromBillSummary(
       }
       note = note.trim();
       bool isThePayee = summary.splitPerson.name == payee;
+      if (!isThePayee && personByName(summary.splitPerson.name) != null) {
+        peopleShares[summary.splitPerson.name] = (amountSpentTotal.abs() * 100).round();
+        continue;
+      }
 
       Objective? associatedPersonLoan;
       if (appStateSettings["longTermLoansDifferenceFeature"] == true) {
@@ -1572,7 +1581,29 @@ Future<bool> generateLoanTransactionsFromBillSummary(
       );
       i++;
     }
+    if (peopleShares.isNotEmpty) {
+      // what you paid for them: one real line (matches the bank); what they owe goes to their loans
+      await database.createOrUpdateTransaction(
+        insert: true,
+        Transaction(
+          transactionPk: "-1",
+          name: billName.trim(),
+          amount: peopleShares.values.fold<int>(0, (a, b) => a + b) / -100,
+          note: peopleShares.keys.join(", "),
+          categoryFk: mainAndSubcategory.main?.categoryPk ?? "0",
+          subCategoryFk: mainAndSubcategory.sub?.categoryPk,
+          walletFk: appStateSettings["selectedWalletPk"],
+          dateCreated: (setDateTime ?? DateTime.now()).add(Duration(seconds: i)),
+          income: false,
+          paid: true,
+          skipPaid: false,
+        ),
+      );
+      for (final e in peopleShares.entries)
+        await addToSplitLoan(e.key, e.value, theyOweMe: true, title: billName.trim());
+    }
   });
+  await offerSyncSplits(context, peopleShares.keys);
 
   openSnackbar(
     SnackbarMessage(

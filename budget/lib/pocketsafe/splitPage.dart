@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/splitSync.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -124,12 +125,16 @@ class _SplitEntryPageState extends State<SplitEntryPage> {
         if (subcategory != null) "subcategoryPk": subcategory!.categoryPk,
       }, quiet: true);
       for (final p in people)
-        if (p != me) await addToSplitLoan(p, s[p] ?? 0, theyOweMe: true, walletPk: walletPk);
+        if (p != me) await addToSplitLoan(p, s[p] ?? 0, theyOweMe: true, walletPk: walletPk, title: title.text.trim());
     } else {
       // Someone else paid: your share is a debt to them, spending when you pay it.
-      await addToSplitLoan(paidBy, s[me] ?? 0, theyOweMe: false);
+      await addToSplitLoan(paidBy, s[me] ?? 0, theyOweMe: false, title: title.text.trim());
     }
-    Navigator.pop(context, true);
+    // PocketSafe: new names → People; People with a Gmail → share their loan (asked once)
+    final others = [...people, paidBy].where((p) => p != me);
+    await offerSaveNames(context, others);
+    if (mounted) await offerSyncSplits(context, others);
+    if (mounted) Navigator.pop(context, true);
   }
 
   @override

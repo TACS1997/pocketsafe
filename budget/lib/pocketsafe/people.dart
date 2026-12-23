@@ -38,6 +38,8 @@ Future savePerson(Person p) => savePeople([...people().where((x) => x.id != p.id
 Person? personById(String? id) => people().where((p) => p.id == id).firstOrNull;
 Person? personByEmail(String? email) =>
     email == null ? null : people().where((p) => p.email?.toLowerCase() == email.toLowerCase()).firstOrNull;
+Person? personByName(String? name) =>
+    name == null ? null : people().where((p) => p.name.trim().toLowerCase() == name.trim().toLowerCase()).firstOrNull;
 /// Nickname if the email is one of my people, else the email.
 String personLabel(String email) => personByEmail(email)?.name ?? email;
 

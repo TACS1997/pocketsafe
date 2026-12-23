@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/splitSync.dart' show SplitLinesList;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addObjectivePage.dart';
@@ -561,6 +562,9 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
                   },
                 ),
               ),
+              // PocketSafe: splits that changed this loan (same list on both phones when shared)
+              if (widget.objective.type == ObjectiveType.loan)
+                SliverToBoxAdapter(child: SplitLinesList(loan: widget.objective)),
               if (getIsDifferenceOnlyLoan(widget.objective) == true)
                 SliverToBoxAdapter(child: SizedBox(height: 20)),
               if (getIsDifferenceOnlyLoan(widget.objective) == false)

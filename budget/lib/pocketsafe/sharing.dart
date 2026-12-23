@@ -10,7 +10,8 @@ import 'dart:async';
 
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
-import 'package:budget/pocketsafe/people.dart' show saveShareMembers, shareMembers;
+import 'package:budget/pocketsafe/people.dart' show saveShareMembers, shareMembers, personLabel;
+import 'package:budget/pocketsafe/splitSync.dart' show splitLines, mergeSplitLines;
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
@@ -256,7 +257,11 @@ Future startSharingSync() async {
         }
       }, onError: (err) => print("PocketSafe sharing listen error: $err")),
       if (shareType(e.key) != "wallet")
-        doc.snapshots().listen((snap) => _applyMeta(e.key, snap.data()?["meta"]),
+        doc.snapshots().listen((snap) {
+          _applyMeta(e.key, snap.data()?["meta"]);
+          final pk = shareLinks()[e.key];
+          if (pk != null && snap.data()?["lines"] is List) mergeSplitLines(pk, snap.data()!["lines"]);
+        },
             onError: (err) => print("PocketSafe sharing listen error: $err")),
     ];
   }
@@ -302,6 +307,7 @@ Future _applyMeta(String shareId, Map<String, dynamic>? meta) async {
   final String? pk = shareLinks()[shareId];
   if (meta == null || pk == null) return;
   final m = _metaOf(meta, flip: shareType(shareId) == "loan-flip");
+  if (shareType(shareId).startsWith("loan")) m.remove("name"); // each side names the loan after the other person
   _applyingRemote = true;
   try {
     if (shareType(shareId) == "budget") {
@@ -343,6 +349,7 @@ Future<String?> shareThing(BuildContext context,
       "currency": currency,
       "decimals": decimals,
       if (meta != null) "meta": _metaOf(meta),
+      if (type == "loan") "lines": splitLines(pk),
       "owner": myEmail,
       "members": [myEmail, email.trim().toLowerCase()],
       "created": DateTime.now().millisecondsSinceEpoch,
@@ -408,13 +415,17 @@ Future acceptShare(QueryDocumentSnapshot<Map<String, dynamic>> s) async {
           }));
       await _link(s.id, (await database.getBudgetFromRowId(rowId)).budgetPk, "budget");
     } else {
-      final Objective o = Objective.fromJson(
-          {...m, ...local, "objectivePk": "-1", "order": (await database.getAllObjectivesWithoutType()).length});
+      final Objective o = Objective.fromJson({
+        ...m, ...local, "objectivePk": "-1", "order": (await database.getAllObjectivesWithoutType()).length,
+        // "between us": on this phone the loan is named after who shared it
+        if (localType == "loan-flip") "name": personLabel(d["owner"] ?? "").split("@").first,
+      });
       final int rowId = await database.createOrUpdateObjective(insert: true, o);
       final Objective saved = await database.getObjectiveFromRowId(rowId);
       // a new loan is saved with offset 0: put the shared amount back
       if (saved.amount != o.amount) await database.createOrUpdateObjective(saved.copyWith(amount: o.amount));
       await _link(s.id, saved.objectivePk, localType);
+      if (d["lines"] is List) await mergeSplitLines(saved.objectivePk, d["lines"]);
     }
   }
   await startSharingSync();
@@ -424,10 +435,19 @@ Future acceptShare(QueryDocumentSnapshot<Map<String, dynamic>> s) async {
 Future leaveShare(String shareId) async {
   for (final l in _listeners.remove(shareId) ?? []) await l.cancel();
   final db = await shareDb();
-  if (myEmail != null)
-    await db?.collection("shares").doc(shareId).update({
-      "members": FieldValue.arrayRemove([myEmail])
-    }).catchError((_) {});
+  final ref = db?.collection("shares").doc(shareId);
+  try {
+    final snap = await ref?.get();
+    if (snap?.data()?["owner"] == myEmail) {
+      // the owner stopping ends the share for everyone (each phone keeps its own copy)
+      for (final item in (await ref!.collection("items").get()).docs) await item.reference.delete();
+      await ref.delete();
+    } else if (myEmail != null) {
+      await ref?.update({"members": FieldValue.arrayRemove([myEmail])});
+    }
+  } catch (e) {
+    print("PocketSafe leave share failed: $e");
+  }
   await saveShareLinks(shareLinks()..remove(shareId));
   await saveShareMembers(shareId, null);
   await updateSettings("psShareTypes", shareTypes()..remove(shareId), updateGlobalState: false);

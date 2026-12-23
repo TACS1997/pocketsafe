@@ -1404,5 +1404,9 @@
   "ps-hold-counted-yes": "Sim, já descontado",
   "ps-hold-counted-no": "Não",
   "ps-hold-authorised": "Saldo autorizado",
-  "ps-hold-book": "Saldo contabilístico"
+  "ps-hold-book": "Saldo contabilístico",
+  "ps-split-lines": "Divisões",
+  "ps-split-save-people-q": "Guardar {names} em Pessoas? Depois pode escolhê-los, juntar o Gmail e partilhar as divisões.",
+  "ps-split-sync-q": "Partilhar as divisões com {name}? Recebe um convite uma vez (Definições → Partilha); depois cada divisão aparece também no telemóvel dessa pessoa.",
+  "ps-share-yes": "Partilhar"
 }

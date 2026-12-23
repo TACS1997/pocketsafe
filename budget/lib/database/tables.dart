@@ -7050,14 +7050,15 @@ class FinanceDatabase extends _$FinanceDatabase {
                 : isCredit
                     ? objectives.income.equals(true)
                     : objectives.income.equals(false)));
-      mergedStreams.add(queryTotalObjectiveAmountOffset.map((row) {
-        // print(row.rawData.data);
-        return TotalWithCount(
-            total: (row.read(totalAmtObjective) ?? 0).abs() *
-                ((row.read(objectiveIncome) ?? true) ? -1 : 1) *
-                (amountRatioToPrimaryCurrency(allWallets, wallet.currency)),
-            count: 0);
-      }).watchSingle());
+      // PocketSafe: one row per side (lent / borrowed); one sum over both took a random row's sign
+      queryTotalObjectiveAmountOffset.groupBy([objectives.income]);
+      mergedStreams.add(queryTotalObjectiveAmountOffset
+          .map((row) =>
+              (row.read(totalAmtObjective) ?? 0).abs() *
+              ((row.read(objectiveIncome) ?? true) ? -1 : 1) *
+              (amountRatioToPrimaryCurrency(allWallets, wallet.currency)))
+          .watch()
+          .map((rows) => TotalWithCount(total: rows.fold(0.0, (a, b) => a + b), count: 0)));
     }
     return totalTotalWithCountStream(mergedStreams);
   }

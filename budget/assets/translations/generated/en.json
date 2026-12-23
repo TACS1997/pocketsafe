@@ -1404,5 +1404,9 @@
   "ps-hold-counted-yes": "Yes, already taken off",
   "ps-hold-counted-no": "No",
   "ps-hold-authorised": "Authorised balance",
-  "ps-hold-book": "Book balance"
+  "ps-hold-book": "Book balance",
+  "ps-split-lines": "Splits",
+  "ps-split-save-people-q": "Save {names} to People? Then you can pick them, add their Gmail and share splits with them.",
+  "ps-split-sync-q": "Share splits with {name}? They get an invite once (Settings → Sharing); after that every split appears on their phone too.",
+  "ps-share-yes": "Share"
 }
