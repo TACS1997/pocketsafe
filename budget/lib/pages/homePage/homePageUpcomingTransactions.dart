@@ -35,6 +35,7 @@ class HomePageUpcomingTransactions extends StatelessWidget {
                   openPage:
                       UpcomingOverdueTransactions(overdueTransactions: false),
                   label: "upcoming".tr(),
+                      colourKey: "home:overdueUpcoming:upcoming",
                   absolute: false,
                   totalWithCountStream:
                       database.watchTotalWithCountOfUpcomingOverdue(
@@ -58,6 +59,7 @@ class HomePageUpcomingTransactions extends StatelessWidget {
                   openPage:
                       UpcomingOverdueTransactions(overdueTransactions: true),
                   label: "overdue".tr(),
+                      colourKey: "home:overdueUpcoming:overdue",
                   absolute: false,
                   totalWithCountStream:
                       database.watchTotalWithCountOfUpcomingOverdue(

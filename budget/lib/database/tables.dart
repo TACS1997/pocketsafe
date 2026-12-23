@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addBudgetPage.dart';
 import 'package:budget/pages/homePage/homePageLineGraph.dart';
@@ -3603,6 +3604,7 @@ class FinanceDatabase extends _$FinanceDatabase {
     final int rowId = await into(transactions)
         .insert((companionToInsert), mode: InsertMode.insertOrReplace);
     psAfterTransactionSaved(transaction); // PocketSafe: shared accounts
+    if (insert) psCheckHolds(transaction); // PocketSafe: saldo cativo
     return rowId;
   }
 

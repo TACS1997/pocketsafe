@@ -520,6 +520,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                         await addObjective();
                       },
                       disabled: !(canAddObjective ?? false),
+                      onDisabled: widget.objective == null ? null : () async => discardChangesPopup(context, previousObject: widget.objective, currentObject: await createObjective()),
                     ),
         ),
         slivers: [

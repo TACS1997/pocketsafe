@@ -611,7 +611,7 @@ class HomePageEditRowEntry extends StatelessWidget {
                     ? Icon(Icons.format_color_fill_rounded)
                     : Icon(Icons.circle, color: psCardColour(colourKey!)),
                 onPressed: () async {
-                  await pickCardColour(context, colourKey!);
+                  await pickHomeCardColour(context, colourKey!.substring(5));
                   setRow(() {});
                 },
               ),

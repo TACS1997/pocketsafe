@@ -28,6 +28,7 @@ class TransactionsAmountBox extends StatelessWidget {
     this.invertSign = false,
     this.getTextColor,
     this.currencyKey,
+    this.colourKey,
     super.key,
   });
   final Widget? openPage;
@@ -39,6 +40,7 @@ class TransactionsAmountBox extends StatelessWidget {
   final bool absolute;
   final bool invertSign;
   final String? currencyKey;
+  final String? colourKey; // PocketSafe: this card's own colour (Edit home page)
   final Function(double)? getTextColor;
 
   @override
@@ -47,12 +49,12 @@ class TransactionsAmountBox extends StatelessWidget {
       decoration:
           BoxDecoration(boxShadow: boxShadowCheck(boxShadowGeneral(context))),
       child: OpenContainerNavigation(
-        closedColor: psCardBg(context),
+        closedColor: psCardBg(context, key: colourKey),
         openPage: openPage ?? SizedBox.shrink(),
         borderRadius: 15,
         button: (openContainer) {
           return Tappable(
-            color: psCardBg(context),
+            color: psCardBg(context, key: colourKey),
             onTap: () {
               if (openPage != null) openContainer();
             },

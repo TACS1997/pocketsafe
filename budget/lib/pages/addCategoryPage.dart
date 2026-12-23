@@ -501,6 +501,7 @@ class _AddCategoryPageState extends State<AddCategoryPage>
                         await addCategory();
                       },
                       disabled: !(canAddCategory ?? false),
+                      onDisabled: widget.category == null ? null : () async => discardChangesPopup(context, previousObject: widget.category!, currentObject: await createTransactionCategory()),
                     ),
         ),
         slivers: [

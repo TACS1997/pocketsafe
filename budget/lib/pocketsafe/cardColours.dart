@@ -68,6 +68,35 @@ Future pickCardColour(BuildContext context, String key) => openBottomSheet(
       ),
     );
 
+/// Home blocks with more than one card: each card can have its own colour (label keys).
+const Map<String, List<String>> psHomeSubCards = {
+  "allSpendingSummary": ["expense", "income"],
+  "overdueUpcoming": ["upcoming", "overdue"],
+  "creditDebts": ["lent", "borrowed"],
+};
+
+/// Colour for a Home block: asks which card first when the block has several.
+Future pickHomeCardColour(BuildContext context, String section) async {
+  final List<String>? cards = psHomeSubCards[section];
+  if (cards == null) return pickCardColour(context, "home:" + section);
+  final String? key = await openBottomSheet(
+    context,
+    PopupFramework(
+      title: "ps-card-colour".tr(),
+      child: Column(children: [
+        for (final String k in ["", ...cards])
+          ListTile(
+            leading: Icon(Icons.circle,
+                color: psCardColour(k == "" ? "home:" + section : "home:$section:$k") ?? Colors.grey.withOpacity(0.4)),
+            title: Text(k == "" ? "ps-card-colour-all".tr() : k.tr()),
+            onTap: () => Navigator.pop(context, k == "" ? "home:" + section : "home:$section:$k"),
+          ),
+      ]),
+    ),
+  );
+  if (key != null && context.mounted) await pickCardColour(context, key);
+}
+
 /// "Card colour" row for edit pages.
 class CardColourSetting extends StatefulWidget {
   const CardColourSetting({required this.storeKey, this.onChanged, super.key});

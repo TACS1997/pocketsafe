@@ -11,6 +11,7 @@ class SaveBottomButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.disabled = false,
+    this.onDisabled,
     this.color,
     this.labelColor,
   });
@@ -18,6 +19,7 @@ class SaveBottomButton extends StatelessWidget {
   final String label;
   final Function() onTap;
   final bool disabled;
+  final VoidCallback? onDisabled; // PocketSafe: a tap on a greyed-out Save when editing acts like Back
   final Color? color;
   final Color? labelColor;
 
@@ -28,6 +30,7 @@ class SaveBottomButton extends StatelessWidget {
       child: Button(
         label: label,
         disabled: disabled,
+        onDisabled: onDisabled,
         onTap: onTap,
         hasBottomExtraSafeArea: true,
         expandToFillBottomExtraSafeArea: false,

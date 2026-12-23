@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -433,6 +434,7 @@ class _AddWalletPageState extends State<AddWalletPage> {
                     await addWallet();
                   },
                   disabled: !(canAddWallet ?? false),
+                  onDisabled: widget.wallet == null ? null : () async => discardChangesPopup(context, previousObject: walletInitial, currentObject: await createTransactionWallet()),
                 ),
         ),
         slivers: [
@@ -508,6 +510,14 @@ class _AddWalletPageState extends State<AddWalletPage> {
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
                 child: CardColourSetting(storeKey: "wallet:" + widget.wallet!.walletPk, onChanged: () => setState(() => canAddWallet = true)),
+              ),
+            ),
+          // PocketSafe: saldo cativo of this account
+          if (widget.wallet != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: HoldsSetting(walletPk: widget.wallet!.walletPk),
               ),
             ),
           // PocketSafe: low-balance alert for this account

@@ -72,6 +72,9 @@ String? get myEmail =>
     Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser?.email?.toLowerCase();
 
 /// Firebase + Google sign-in. [interactive]: may show the Google account picker.
+/// The last sign-in error, shown on the Sharing page so a failure can be reported.
+String? shareLastError;
+
 Future<FirebaseFirestore?> shareDb({BuildContext? context, bool interactive = false}) async {
   try {
     if (Firebase.apps.isEmpty) await Firebase.initializeApp(); // config comes from google-services.json
@@ -81,12 +84,16 @@ Future<FirebaseFirestore?> shareDb({BuildContext? context, bool interactive = fa
       if (googleUser == null && interactive) await signInGoogle(context: context, waitForCompletion: true);
     }
     final auth = await googleUser?.authentication;
-    if (auth?.idToken == null) return null;
+    if (auth?.idToken == null) {
+      shareLastError = googleUser == null ? "Google sign-in cancelled or failed" : "Google gave no ID token";
+      return null;
+    }
     await FirebaseAuth.instance
         .signInWithCredential(GoogleAuthProvider.credential(accessToken: auth!.accessToken, idToken: auth.idToken));
     return FirebaseFirestore.instance;
   } catch (e) {
     print("PocketSafe sharing sign-in failed: $e");
+    shareLastError = "$e";
     return null;
   }
 }

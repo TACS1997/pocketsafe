@@ -415,6 +415,7 @@ class _AddEmailTemplateState extends State<AddEmailTemplate> {
               addTemplate();
             },
             disabled: !(canAddTemplate ?? false),
+                      onDisabled: widget.scannerTemplate == null ? null : () => discardChangesPopup(context, previousObject: widget.scannerTemplate, currentObject: createTemplate()),
           ),
         ),
         resizeToAvoidBottomInset: true,

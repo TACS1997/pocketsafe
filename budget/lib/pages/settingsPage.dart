@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/currencyChoice.dart';
 import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/catchingPage.dart';
 import 'package:budget/colors.dart';
@@ -718,6 +719,7 @@ class MoreOptionsPagePreferences extends StatelessWidget {
         SettingsHeader(title: "accounts".tr()),
         WalletsSettings(),
         PrimaryCurrencySetting(),
+        CurrencyChoiceSetting(),
         SettingsHeader(title: "budgets".tr()),
         BudgetSettings(),
         SettingsHeader(title: "goals".tr()),

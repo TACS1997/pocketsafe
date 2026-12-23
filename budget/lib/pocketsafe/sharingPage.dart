@@ -31,17 +31,31 @@ class _SharingPageState extends State<SharingPage> {
   }
 
   Future load() async {
-    final s = await myShares(context);
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> s = [];
+    try {
+      s = await myShares(context);
+    } catch (e) {
+      openSnackbar(SnackbarMessage(title: "ps-share-failed".tr(), description: "$e", timeout: Duration(seconds: 12)));
+    }
     if (mounted) setState(() => shares = s);
   }
 
   Future run(Future<String?> Function() job, String done) async {
     setState(() => busy = true);
-    final String? err = await job();
+    String? err;
+    try {
+      shareLastError = null;
+      err = await job();
+      if (err == "sign-in") err = shareLastError ?? "ps-share-not-signed".tr();
+    } catch (e) {
+      err = "$e"; // e.g. Firestore PERMISSION_DENIED: shown so it can be reported
+    }
     if (!mounted) return;
     setState(() => busy = false);
     if (err != "cancel") openSnackbar(SnackbarMessage(
       title: err == null ? done.tr() : "ps-share-failed".tr(),
+      description: err,
+      timeout: Duration(milliseconds: err == null ? 3500 : 12000),
       icon: err == null ? Icons.check_circle_rounded : Icons.warning_rounded,
     ));
     load();

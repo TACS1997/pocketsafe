@@ -695,6 +695,7 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
                         await addBudget();
                       },
                       disabled: !(canAddBudget ?? false),
+                      onDisabled: widget.budget == null ? null : () => discardChangesPopupIfBudgetPassed(),
                     ),
         ),
         slivers: [

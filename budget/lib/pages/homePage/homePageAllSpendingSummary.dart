@@ -47,6 +47,7 @@ class HomePageAllSpendingSummary extends StatelessWidget {
                         homePageStateKey.currentState?.refreshState();
                       },
                       label: "expense".tr(),
+                      colourKey: "home:allSpendingSummary:expense",
                       totalWithCountStream:
                           database.watchTotalWithCountOfWallet(
                         isIncome: false,
@@ -76,6 +77,7 @@ class HomePageAllSpendingSummary extends StatelessWidget {
                         homePageStateKey.currentState?.refreshState();
                       },
                       label: "income".tr(),
+                      colourKey: "home:allSpendingSummary:income",
                       totalWithCountStream:
                           database.watchTotalWithCountOfWallet(
                         isIncome: true,

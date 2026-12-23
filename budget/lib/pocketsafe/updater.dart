@@ -65,7 +65,7 @@ Future<bool> installUpdate(Release r, {ValueNotifier<String>? live}) async {
   try {
     final dir = Directory("${(await getTemporaryDirectory()).path}/updates")..createSync(recursive: true);
     final f = File("${dir.path}/PocketSafe.apk");
-    // Streamed, so the progress bar moves (about 45 MB: it can take a while on mobile data)
+    // Streamed, so the progress bar moves (about 60 MB: it can take a while on mobile data)
     final res = await http.Client().send(http.Request("GET", Uri.parse(r.apkUrl))).timeout(Duration(minutes: 1));
     if (res.statusCode != 200) return false;
     final int total = res.contentLength ?? 0;

@@ -28,6 +28,7 @@ class HomePageCreditDebts extends StatelessWidget {
             Expanded(
               child: TransactionsAmountBox(
                 label: "lent".tr(),
+                      colourKey: "home:creditDebts:lent",
                 absolute: false,
                 invertSign: true,
                 totalWithCountStream: database.watchTotalWithCountOfCreditDebt(
@@ -57,6 +58,7 @@ class HomePageCreditDebts extends StatelessWidget {
             Expanded(
               child: TransactionsAmountBox(
                 label: "borrowed".tr(),
+                      colourKey: "home:creditDebts:borrowed",
                 absolute: false,
                 totalWithCountStream: database.watchTotalWithCountOfCreditDebt(
                   allWallets: Provider.of<AllWallets>(context),

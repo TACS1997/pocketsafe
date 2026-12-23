@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/currencyChoice.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/exchangeRatesPage.dart';
@@ -39,7 +40,7 @@ class _CurrencyPickerState extends State<CurrencyPicker> {
   String? searchText = "";
   Map<String, dynamic> currencies = {};
   late String? initialCurrency = widget.initialCurrency;
-  List<String> popularCurrenciesLocal = popularCurrencies;
+  List<String> popularCurrenciesLocal = psQuickCurrencies(); // PocketSafe: Settings → Currencies shown
 
   @override
   void initState() {
@@ -51,10 +52,10 @@ class _CurrencyPickerState extends State<CurrencyPicker> {
     } else {
       setState(() {
         selectedCurrency = widget.initialCurrency;
-        if (!popularCurrencies.contains(widget.initialCurrency) &&
+        if (!psQuickCurrencies().contains(widget.initialCurrency) &&
             selectedCurrency != "") {
           popularCurrenciesLocal =
-              popularCurrencies.sublist(0, popularCurrencies.length - 1);
+              List<String>.from(psQuickCurrencies())..removeLast();
           // Don't add again if selected and custom currency
           if (currenciesJSON[widget.initialCurrency] != null)
             popularCurrenciesLocal.insert(0, widget.initialCurrency!);
@@ -107,10 +108,10 @@ class _CurrencyPickerState extends State<CurrencyPicker> {
     setState(() {
       selectedCurrency = currency;
     });
-    if (!popularCurrencies.contains(currency) && selectedCurrency != "") {
+    if (!psQuickCurrencies().contains(currency) && selectedCurrency != "") {
       setState(() {
         popularCurrenciesLocal =
-            popularCurrencies.sublist(0, popularCurrencies.length - 1);
+            List<String>.from(psQuickCurrencies())..removeLast();
         // Don't add again if selected and custom currency
         if (currenciesJSON[currency] != null)
           popularCurrenciesLocal.insert(0, currency);

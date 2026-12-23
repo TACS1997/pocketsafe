@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/database/tables.dart';
@@ -331,23 +332,26 @@ class AmountAccount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // PocketSafe: balance minus saldo cativo
+    final double hold = holdTotal(walletWithDetails.wallet.walletPk);
+    final double spent = (walletWithDetails.totalSpent ?? 0) - hold;
     double? roundedWalletWithTotal = (double.tryParse(
-        absoluteZero(walletWithDetails.totalSpent ?? 0)
+        absoluteZero(spent)
             .toStringAsFixed(walletWithDetails.wallet.decimals)));
     Color textColor =
         appStateSettings["accountColorfulAmountsWithArrows"] == true
             ? roundedWalletWithTotal == 0
                 ? getColor(context, "black")
-                : (walletWithDetails.totalSpent ?? 0) > 0
+                : (spent) > 0
                     ? getColor(context, "incomeAmount")
                     : getColor(context, "expenseAmount")
             : getColor(context, "black");
-    textColor = psAmountColour(context, walletWithDetails.totalSpent ?? 0, textColor);
+    textColor = psAmountColour(context, spent, textColor);
     double finalTotal =
         appStateSettings["accountColorfulAmountsWithArrows"] == true
-            ? (walletWithDetails.totalSpent ?? 0).abs()
-            : (absoluteZero(walletWithDetails.totalSpent ?? 0));
-    return Row(
+            ? (spent).abs()
+            : (absoluteZero(spent));
+    final Widget amount = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (appStateSettings["accountColorfulAmountsWithArrows"] == true)
@@ -358,7 +362,7 @@ class AmountAccount extends StatelessWidget {
                   )
                 : IncomeOutcomeArrow(
                     key: ValueKey(2),
-                    isIncome: (walletWithDetails.totalSpent ?? 0) > 0,
+                    isIncome: (spent) > 0,
                     iconSize: 24,
                     width: 14,
                     height: 10,
@@ -388,6 +392,22 @@ class AmountAccount extends StatelessWidget {
               fontWeight: FontWeight.bold,
             );
           },
+        ),
+      ],
+    );
+    if (hold == 0) return amount;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: textAlign == TextAlign.end ? CrossAxisAlignment.end : textAlign == TextAlign.center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        amount,
+        TextFont(
+          text: "ps-hold-short".tr(namedArgs: {
+            "amount": convertToMoney(Provider.of<AllWallets>(context), hold,
+                currencyKey: walletWithDetails.wallet.currency, decimals: walletWithDetails.wallet.decimals)
+          }),
+          fontSize: fontSize * 0.55,
+          textColor: getColor(context, "textLight"),
         ),
       ],
     );
