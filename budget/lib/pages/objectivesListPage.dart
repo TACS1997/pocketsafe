@@ -229,7 +229,7 @@ class ObjectiveList extends StatelessWidget {
               ? SliverGrid(
                   gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 500.0,
-                    mainAxisExtent: 160,
+                    mainAxisExtent: 185, // PocketSafe: room for the bottom padding under the progress bar
                     mainAxisSpacing:
                         getPlatform() == PlatformOS.isIOS ? 0 : 15.0,
                     crossAxisSpacing:
