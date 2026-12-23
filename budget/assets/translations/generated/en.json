@@ -1348,9 +1348,9 @@
   "ps-currencies-desc": "Pick the currencies offered first when choosing one; empty = the usual list",
   "ps-hold": "Held balance (cativo)",
   "ps-hold-none": "None held. Tap to add a pre-authorisation (hotel, fuel, car rental)",
-  "ps-hold-total": "{amount} held: taken off the balance shown",
+  "ps-hold-total": "{amount} held",
   "ps-hold-short": "{amount} held",
-  "ps-hold-desc": "Money the bank is holding. The account shows balance minus this. When an expense of the same value (or less) comes in, PocketSafe asks to release it or take that part.",
+  "ps-hold-desc": "Money the bank is holding. The account card shows the authorised balance (what you can spend now). When an expense of the same value (or less) comes in, PocketSafe asks to release it or take that part.",
   "ps-hold-tap": "Tap to take part of it · hold to remove",
   "ps-hold-add": "Add a held amount",
   "ps-hold-name": "What is it? (e.g. Hotel)",
@@ -1399,5 +1399,10 @@
   "ps-people-delete-desc": "Shares, loans and splits stay as they are.",
   "ps-people-loan": "Person",
   "ps-people-loan-none": "Not linked. Tap to pick who this loan is with",
-  "ps-people-loan-clear": "Unlink"
+  "ps-people-loan-clear": "Unlink",
+  "ps-hold-counted-q": "Is this amount already taken off this account's balance in the app (e.g. you already added the expense)?",
+  "ps-hold-counted-yes": "Yes, already taken off",
+  "ps-hold-counted-no": "No",
+  "ps-hold-authorised": "Authorised balance",
+  "ps-hold-book": "Book balance"
 }

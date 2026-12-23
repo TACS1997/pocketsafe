@@ -55,7 +55,7 @@
   "watch-categories": "Ver categorias",
   "upcoming": "Próximas",
   "overdue": "Em atraso",
-  "lent": "Empréstimo - Dado",
+  "lent": "Emprestado",
   "borrowed": "Dívida",
   "all": "Tudo",
   "no-transactions-within-time-range": "Sem transações dentro do intervalo de tempo",
@@ -1348,9 +1348,9 @@
   "ps-currencies-desc": "Escolha as moedas propostas primeiro ao escolher uma; vazio = a lista habitual",
   "ps-hold": "Saldo cativo",
   "ps-hold-none": "Nada cativo. Toque para adicionar uma pré-autorização (hotel, combustível, aluguer)",
-  "ps-hold-total": "{amount} cativo: descontado do saldo apresentado",
+  "ps-hold-total": "{amount} cativo",
   "ps-hold-short": "{amount} cativo",
-  "ps-hold-desc": "Dinheiro que o banco tem cativo. A conta mostra o saldo menos este valor. Quando entra uma despesa do mesmo valor (ou menor), o PocketSafe pergunta se quer libertá-lo ou descontar essa parte.",
+  "ps-hold-desc": "Dinheiro que o banco tem cativo. O cartão da conta mostra o saldo autorizado (o que pode gastar agora). Quando entra uma despesa do mesmo valor (ou menor), o PocketSafe pergunta se quer libertá-lo ou descontar essa parte.",
   "ps-hold-tap": "Toque para descontar uma parte · mantenha premido para remover",
   "ps-hold-add": "Adicionar saldo cativo",
   "ps-hold-name": "O que é? (ex.: Hotel)",
@@ -1399,5 +1399,10 @@
   "ps-people-delete-desc": "As partilhas, empréstimos e divisões ficam como estão.",
   "ps-people-loan": "Pessoa",
   "ps-people-loan-none": "Sem pessoa. Toque para escolher com quem é este empréstimo",
-  "ps-people-loan-clear": "Desligar"
+  "ps-people-loan-clear": "Desligar",
+  "ps-hold-counted-q": "Este valor já está descontado no saldo desta conta na app (por exemplo, já adicionou a despesa)?",
+  "ps-hold-counted-yes": "Sim, já descontado",
+  "ps-hold-counted-no": "Não",
+  "ps-hold-authorised": "Saldo autorizado",
+  "ps-hold-book": "Saldo contabilístico"
 }

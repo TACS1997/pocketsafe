@@ -70,7 +70,7 @@ Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
 
   final forecasts = <MapEntry<TransactionWallet, double>>[];
   for (final w in await database.getAllWallets()) {
-    final double balance = (await database.watchTotalOfWalletNoConversion(w.walletPk).first ?? 0) - holdTotal(w.walletPk);
+    final double balance = (await database.watchTotalOfWalletNoConversion(w.walletPk).first ?? 0) - holdUncounted(w.walletPk);
     final unpaid = all.where((t) =>
         t.walletFk == w.walletPk &&
         !t.paid &&

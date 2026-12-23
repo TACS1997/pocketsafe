@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/holds.dart' show HoldsSummary;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addBudgetPage.dart';
@@ -724,6 +725,8 @@ class WalletDetailsPageState extends State<WalletDetailsPage>
                       padding: const EdgeInsetsDirectional.only(bottom: 13),
                       child: selectedTabCurrent,
                     ),
+                    // PocketSafe: saldo cativo / autorizado / contabilístico
+                    HoldsSummary(wallet: widget.wallet!),
                     // TipBox(
                     //   padding: const EdgeInsetsDirectional.only(bottom: 13),
                     //   onTap: () {

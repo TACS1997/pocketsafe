@@ -342,9 +342,9 @@ class AmountAccount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // PocketSafe: balance minus saldo cativo
+    // PocketSafe: saldo autorizado (balance minus the cativo not yet taken off)
     final double hold = holdTotal(walletWithDetails.wallet.walletPk);
-    final double spent = (walletWithDetails.totalSpent ?? 0) - hold;
+    final double spent = authorisedBalance(walletWithDetails.wallet.walletPk, walletWithDetails.totalSpent ?? 0);
     double? roundedWalletWithTotal = (double.tryParse(
         absoluteZero(spent)
             .toStringAsFixed(walletWithDetails.wallet.decimals)));

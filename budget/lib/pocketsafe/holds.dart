@@ -1,8 +1,12 @@
 // PocketSafe: saldo cativo (money held on an account, e.g. a hotel or fuel pre-authorisation).
 // Stored in the settings (psHolds: {walletPk: [{id, name, amount, created}]}), so backups carry it.
-// The account card shows balance − cativo. A new expense in that account that matches a cativo asks to release it
+// The account card shows saldo autorizado (balance − holds not yet taken off; a hold can be marked as already taken off). A new expense in that account that matches a cativo asks to release it
 // (same value) or to take that much from it (smaller value), so one cativo can be used by several transactions.
 import 'package:budget/database/tables.dart';
+import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/widgets/textWidgets.dart';
+import 'package:budget/functions.dart' show convertToMoney;
+import 'package:provider/provider.dart';
 import 'package:budget/pocketsafe/splitPage.dart' show askAmount, askText;
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
@@ -19,15 +23,30 @@ List<Map<String, dynamic>> holdsOf(String walletPk) =>
 
 double holdTotal(String walletPk) => holdsOf(walletPk).fold(0.0, (s, h) => s + (h["amount"] as num).toDouble());
 
+/// Holds whose amount is NOT yet taken off the app's balance ("counted" = already taken off).
+double holdUncounted(String walletPk) =>
+    holdsOf(walletPk).where((h) => h["counted"] != true).fold(0.0, (s, h) => s + (h["amount"] as num).toDouble());
+double holdCounted(String walletPk) => holdTotal(walletPk) - holdUncounted(walletPk);
+
+/// Saldo autorizado (what can be spent now) and saldo contabilístico (with the holds) from the app's balance.
+double authorisedBalance(String walletPk, double balance) => balance - holdUncounted(walletPk);
+double bookBalance(String walletPk, double balance) => balance + holdCounted(walletPk);
+
 Future _saveHolds(String walletPk, List<Map<String, dynamic>> list) {
   final m = Map<String, dynamic>.from(appStateSettings["psHolds"] ?? {});
   list.isEmpty ? m.remove(walletPk) : m[walletPk] = list;
   return updateSettings("psHolds", m, updateGlobalState: true);
 }
 
-Future addHold(String walletPk, String name, double amount) => _saveHolds(walletPk, [
+Future addHold(String walletPk, String name, double amount, {bool counted = false}) => _saveHolds(walletPk, [
       ...holdsOf(walletPk),
-      {"id": DateTime.now().microsecondsSinceEpoch.toString(), "name": name, "amount": amount, "created": DateTime.now().millisecondsSinceEpoch}
+      {
+        "id": DateTime.now().microsecondsSinceEpoch.toString(),
+        "name": name,
+        "amount": amount,
+        "created": DateTime.now().millisecondsSinceEpoch,
+        "counted": counted,
+      }
     ]);
 
 /// Takes [amount] off a cativo; it's removed once nothing is left.
@@ -136,10 +155,58 @@ class _HoldsListState extends State<_HoldsList> {
           final String? name = await askText(context, "ps-hold-name".tr());
           if (name == null || name.trim().isEmpty || !mounted) return;
           final double? a = await askAmount(context, "ps-hold-amount".tr());
-          if (a != null && a > 0) await addHold(widget.walletPk, name.trim(), a);
+          if (a == null || a <= 0 || !mounted) return;
+          // Is it already taken off the balance here (e.g. the expense was already added)?
+          final bool? counted = await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: Text("ps-hold".tr()),
+              content: Text("ps-hold-counted-q".tr()),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text("ps-hold-counted-no".tr())),
+                FilledButton(onPressed: () => Navigator.pop(c, true), child: Text("ps-hold-counted-yes".tr())),
+              ],
+            ),
+          );
+          if (counted == null) return;
+          await addHold(widget.walletPk, name.trim(), a, counted: counted);
           setState(() {});
         },
       ),
     ]);
+  }
+}
+
+
+/// On the account's page: saldo cativo, autorizado and contabilístico (only when it has a hold).
+class HoldsSummary extends StatelessWidget {
+  const HoldsSummary({required this.wallet, super.key});
+  final TransactionWallet wallet;
+  @override
+  Widget build(BuildContext context) {
+    if (holdsOf(wallet.walletPk).isEmpty) return SizedBox.shrink();
+    String money(double v) =>
+        convertToMoney(Provider.of<AllWallets>(context), v, currencyKey: wallet.currency, decimals: wallet.decimals);
+    Widget row(String key, double v, {bool bold = false}) => Padding(
+          padding: const EdgeInsetsDirectional.symmetric(vertical: 2),
+          child: Row(children: [
+            Expanded(child: TextFont(text: key.tr(), fontSize: 15, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+            TextFont(text: money(v), fontSize: 15, fontWeight: bold ? FontWeight.bold : FontWeight.normal),
+          ]),
+        );
+    return StreamBuilder<double?>(
+      stream: database.watchTotalOfWalletNoConversion(wallet.walletPk),
+      builder: (context, snap) {
+        final double b = snap.data ?? 0;
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: 13, start: 6, end: 6),
+          child: Column(children: [
+            row("ps-hold", holdTotal(wallet.walletPk)),
+            row("ps-hold-authorised", authorisedBalance(wallet.walletPk, b), bold: true),
+            row("ps-hold-book", bookBalance(wallet.walletPk, b)),
+          ]),
+        );
+      },
+    );
   }
 }
