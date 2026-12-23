@@ -6,8 +6,10 @@ import 'dart:ui' as ui;
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart' show convertToMoney, pushRoute;
+import 'package:budget/widgets/selectAmount.dart' show removeTrailingZeroes;
 import 'package:budget/pages/objectivesListPage.dart' show getIsDifferenceOnlyLoan;
 import 'package:budget/pocketsafe/analysis.dart';
+import 'package:budget/pocketsafe/insightsLogic.dart' show Line;
 import 'package:budget/pocketsafe/features.dart';
 import 'package:budget/pocketsafe/psData.dart';
 import 'package:budget/pocketsafe/splitPage.dart' show askAmount;
@@ -16,14 +18,22 @@ import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
 import 'package:budget/widgets/openBottomSheet.dart';
+import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:budget/widgets/navigationFramework.dart' show navigatorKey;
 
 String psMoney(BuildContext context, double v) => convertToMoney(Provider.of<AllWallets>(context, listen: false), v);
+
+/// For notifications and other places without a widget context.
+String psMoneyNoContext(double v) {
+  final c = navigatorKey.currentContext;
+  return c == null ? "€" + v.toStringAsFixed(2) : psMoney(c, v);
+}
 
 Widget psHeader(String key) => Padding(
       padding: const EdgeInsetsDirectional.only(start: 20, end: 20, top: 18, bottom: 6),
@@ -112,9 +122,39 @@ class NetWorthChart extends StatelessWidget {
 // ---------- Spending calendar (heatmap) ----------
 
 class SpendingHeatmap extends StatelessWidget {
-  const SpendingHeatmap({super.key, required this.month, required this.daily});
+  const SpendingHeatmap({super.key, required this.month, required this.daily, this.lines = const []});
   final DateTime month;
   final Map<int, double> daily;
+  final Iterable<Line> lines; // spending lines, for the day sheet
+
+  void _openDay(BuildContext context, int d) {
+    final day = [
+      for (final l in lines)
+        if (l.amount < 0 && l.date.year == month.year && l.date.month == month.month && l.date.day == d) l
+    ]..sort((a, b) => a.amount.compareTo(b.amount));
+    openBottomSheet(
+      context,
+      PopupFramework(
+        title: DateFormat.yMMMMEEEEd(context.locale.toString()).format(DateTime(month.year, month.month, d)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextFont(
+              text: day.isEmpty ? "ps-nospend-day".tr() : "ps-day-total".tr(namedArgs: {"amount": psMoney(context, daily[d] ?? 0)}),
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              textAlign: TextAlign.center,
+              maxLines: 2),
+          SizedBox(height: 8),
+          for (final l in day)
+            ListTile(
+              dense: true,
+              title: Text(l.title.isEmpty ? (l.category ?? "") : l.title),
+              subtitle: l.category == null || l.title.isEmpty ? null : Text(l.category!),
+              trailing: Text(psMoney(context, -l.amount), style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+        ]),
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     final days = DateTime(month.year, month.month + 1, 0).day;
@@ -147,8 +187,8 @@ class SpendingHeatmap extends StatelessWidget {
                 final v = daily[d] ?? 0;
                 final future = DateTime(month.year, month.month, d).isAfter(today);
                 final t = maxV == 0 ? 0.0 : (v / maxV).clamp(0.0, 1.0);
-                return Tooltip(
-                  message: v == 0 ? "ps-nospend-day".tr() : psMoney(context, v),
+                return GestureDetector(
+                  onTap: future ? null : () => _openDay(context, d),
                   child: Container(
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
@@ -658,14 +698,59 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
     if (mounted) setState(() => debts = out);
   }
 
+  /// The month payment of a debt: from its "pay off by" date when it has one, else the payment chosen.
+  double _pay(Map? t, double remaining) {
+    final by = DateTime.tryParse((t?["by"] ?? "").toString());
+    if (by != null) return paymentToClear(remaining, ((t?["rate"] ?? 0) as num).toDouble(), monthsUntil(by, DateTime.now()));
+    return ((t?["pay"] ?? (remaining / 24).ceilToDouble()) as num).toDouble();
+  }
+
   Future _edit(Objective o, double remaining) async {
     final t = Map<String, dynamic>.from(_terms()[o.objectivePk] ?? {});
-    final rate = await askAmount(context, "ps-debt-rate".tr(namedArgs: {"name": o.name}), initial: ((t["rate"] ?? 0) as num).toDouble());
+    final rate = await askAmount(context, "ps-debt-rate".tr(namedArgs: {"name": o.name}), initial: ((t["rate"] ?? 0) as num).toDouble(), money: false);
     if (rate == null || !mounted) return;
-    final pay = await askAmount(context, "ps-debt-pay".tr(namedArgs: {"name": o.name}),
-        initial: ((t["pay"] ?? (remaining / 24).ceilToDouble()) as num).toDouble());
-    if (pay == null) return;
-    await updateSettings("psDebtTerms", {..._terms(), o.objectivePk: {"rate": rate, "pay": pay}}, updateGlobalState: false);
+    bool? byDate;
+    await openBottomSheet(
+      context,
+      PopupFramework(
+        title: "ps-debt-how".tr(namedArgs: {"name": o.name}),
+        child: Column(children: [
+          SettingsContainer(title: "ps-debt-how-pay".tr(), icon: Icons.payments_rounded, onTap: () {
+            byDate = false;
+            Navigator.pop(context);
+          }),
+          SettingsContainer(title: "ps-debt-how-date".tr(), icon: Icons.event_rounded, onTap: () {
+            byDate = true;
+            Navigator.pop(context);
+          }),
+          if (_terms().containsKey(o.objectivePk))
+            SettingsContainer(title: "ps-debt-how-reset".tr(), icon: Icons.restart_alt_rounded, onTap: () async {
+              await updateSettings("psDebtTerms", _terms()..remove(o.objectivePk), updateGlobalState: false);
+              Navigator.pop(context);
+              setState(() {});
+            }),
+        ]),
+      ),
+    );
+    if (byDate == null || !mounted) return;
+    final Map<String, dynamic> next = {"rate": rate};
+    if (byDate == true) {
+      final now = DateTime.now();
+      final by = await showDatePicker(
+        context: context,
+        initialDate: DateTime.tryParse((t["by"] ?? "").toString()) ?? DateTime(now.year + 2, now.month, now.day),
+        firstDate: DateTime(now.year, now.month + 1, now.day),
+        lastDate: DateTime(now.year + 50),
+        helpText: "ps-debt-by".tr(namedArgs: {"name": o.name}),
+      );
+      if (by == null) return;
+      next["by"] = DateTime(by.year, by.month, by.day).toIso8601String().substring(0, 10);
+    } else {
+      final pay = await askAmount(context, "ps-debt-pay".tr(namedArgs: {"name": o.name}), initial: _pay(t, remaining));
+      if (pay == null) return;
+      next["pay"] = pay;
+    }
+    await updateSettings("psDebtTerms", {..._terms(), o.objectivePk: next}, updateGlobalState: false);
     setState(() {});
   }
 
@@ -675,8 +760,7 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
     final terms = _terms();
     final list = [
       for (final (o, r) in ds ?? <(Objective, double)>[])
-        Debt(o.name, r, ((terms[o.objectivePk]?["rate"] ?? 0) as num).toDouble(),
-            ((terms[o.objectivePk]?["pay"] ?? (r / 24).ceilToDouble()) as num).toDouble())
+        Debt(o.name, r, ((terms[o.objectivePk]?["rate"] ?? 0) as num).toDouble(), _pay(terms[o.objectivePk], r))
     ];
     final snow = list.isEmpty ? null : payoff(list, extra);
     final aval = list.isEmpty ? null : payoff(list, extra, avalanche: true);
@@ -696,9 +780,16 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
             leading: Icon(Icons.trending_down_rounded),
             title: Text(o.name),
             subtitle: Text("ps-debt-terms".tr(namedArgs: {
-              "rate": ((terms[o.objectivePk]?["rate"] ?? 0) as num).toString(),
-              "pay": psMoney(context, ((terms[o.objectivePk]?["pay"] ?? (r / 24).ceilToDouble()) as num).toDouble()),
-            })),
+                  "rate": removeTrailingZeroes(((terms[o.objectivePk]?["rate"] ?? 0) as num).toString()),
+                  "pay": psMoney(context, _pay(terms[o.objectivePk], r)),
+                }) +
+                (DateTime.tryParse((terms[o.objectivePk]?["by"] ?? "").toString()) == null
+                    ? ""
+                    : " · " +
+                        "ps-debt-until".tr(namedArgs: {
+                          "date": DateFormat.yMMMM(context.locale.toString())
+                              .format(DateTime.parse(terms[o.objectivePk]!["by"]))
+                        }))),
             trailing: Text(psMoney(context, r), style: TextStyle(fontWeight: FontWeight.bold)),
             onTap: () => _edit(o, r),
           ),

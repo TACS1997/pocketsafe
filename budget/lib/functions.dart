@@ -184,15 +184,8 @@ String convertToMoney(AllWallets allWallets, double amount,
     bool forceAbsoluteZero = true,
     NumberFormat Function(int? decimalDigits, String? locale, String? symbol)?
         getCustomNumberFormat}) {
-  int numberDecimals = decimals ??
-      allWallets.indexedByPk[appStateSettings["selectedWalletPk"]]?.decimals ??
-      2;
-  numberDecimals = numberDecimals > 2 &&
-          (finalNumber ?? amount).toString().split('.').length > 1
-      ? (finalNumber ?? amount).toString().split('.')[1].length < numberDecimals
-          ? (finalNumber ?? amount).toString().split('.')[1].length
-          : numberDecimals
-      : numberDecimals;
+  // PocketSafe: money always shows exactly 2 decimals, everywhere.
+  int numberDecimals = 2;
 
   if (amount == double.infinity || amount == double.negativeInfinity) {
     return "Infinity";
@@ -204,11 +197,13 @@ String convertToMoney(AllWallets allWallets, double amount,
     if (forceAbsoluteZero) finalNumber = absoluteZero(finalNumber);
   }
 
-  int? decimalDigits = forceAllDecimals
-      ? decimals
-      : allDecimals == true ||
-              hasDecimalPoints(finalNumber) ||
-              hasDecimalPoints(amount)
+  bool compact = forceDefaultNumberFormatter == false &&
+      (forceCompactNumberFormatter ||
+          appStateSettings["shortNumberFormat"] == "compact");
+  // Compact labels (e.g. chart axes, "€1.5K") keep their short form.
+  int? decimalDigits = !compact
+      ? 2
+      : hasDecimalPoints(finalNumber) || hasDecimalPoints(amount)
           ? numberDecimals
           : 0;
   String? locale = appStateSettings["customNumberFormat"] == true

@@ -13,17 +13,19 @@ import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/widgets/selectAmount.dart' show removeTrailingZeroes;
+import 'package:budget/pocketsafe/analysisPages.dart' show psMoney, psMoneyNoContext;
 import 'package:budget/struct/notificationsGlobal.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Pick an account; [anyLabel] adds an "any account" choice (returns "").
-Future<String?> pickWallet(BuildContext context, {String? anyLabel}) async {
-  final wallets = await database.getAllWallets();
+Future<String?> pickWallet(BuildContext context, {String? anyLabel, String? title, String? exclude}) async {
+  final wallets = (await database.getAllWallets()).where((w) => w.walletPk != exclude).toList();
   String? picked;
   await openBottomSheet(
     context,
     PopupFramework(
-      title: "account".tr(),
+      title: title ?? "account".tr(),
       child: Column(children: [
         if (anyLabel != null)
           SettingsContainer(title: anyLabel, icon: Icons.all_inclusive_rounded, onTap: () {
@@ -178,12 +180,12 @@ class _RoundUpsSettingState extends State<RoundUpsSetting> {
       title: "ps-f-roundUps".tr(),
       description: m["goalPk"] == null
           ? "ps-roundups-off".tr()
-          : "ps-roundups-on".tr(namedArgs: {"goal": goalName, "amount": "€" + (((m["pending"] ?? 0) as num) / 100).toStringAsFixed(2)}),
+          : "ps-roundups-on".tr(namedArgs: {"goal": goalName, "amount": psMoney(context, ((m["pending"] ?? 0) as num) / 100)}),
       icon: Icons.toll_rounded,
       onTap: () async {
         final o = await pickGoal(context);
         if (o == null || !mounted) return;
-        final to = await pickWallet(context);
+        final to = await pickWallet(context, title: "ps-pick-savings".tr());
         if (to == null) return;
         await savePsRoundUps({...m, "goalPk": o.objectivePk, "toWalletPk": to});
         _load();
@@ -217,10 +219,15 @@ Future psSaveRoundUps(BuildContext context) async {
   final m = psRoundUps();
   final int cents = ((m["pending"] ?? 0) as num).toInt();
   if (cents <= 0 || m["goalPk"] == null || m["toWalletPk"] == null) return;
-  final from = await pickWallet(context);
-  if (from == null || from == m["toWalletPk"]) return;
+  final from = await pickWallet(context, title: "ps-pick-from".tr(), exclude: m["toWalletPk"]);
+  if (from == null || from.isEmpty) return;
   await psMoveToGoal(goalPk: m["goalPk"], fromWalletPk: from, toWalletPk: m["toWalletPk"], amount: cents / 100, title: "ps-f-roundUps".tr());
   await savePsRoundUps({...m, "pending": 0});
+  final goal = (await database.getAllObjectives(objectiveType: ObjectiveType.goal)).where((o) => o.objectivePk == m["goalPk"]).firstOrNull;
+  if (context.mounted) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text("ps-roundups-moved".tr(namedArgs: {"amount": psMoney(context, cents / 100), "goal": goal?.name ?? ""}))));
+  }
 }
 
 // ---------- Salary sorting ----------
@@ -273,7 +280,7 @@ class _SalarySortPageState extends State<SalarySortPage> {
         ),
         SettingsContainer(
           title: "ps-salary-min".tr(),
-          description: "€" + ((s["min"] ?? 500) as num).toStringAsFixed(0),
+          description: psMoney(context, ((s["min"] ?? 500) as num).toDouble()),
           icon: Icons.euro_rounded,
           onTap: () async {
             final a = await askAmount(context, "ps-salary-min".tr(), initial: ((s["min"] ?? 500) as num).toDouble());
@@ -293,11 +300,12 @@ class _SalarySortPageState extends State<SalarySortPage> {
         for (int i = 0; i < splits.length; i++)
           SettingsContainer(
             title: names[splits[i]["goalPk"]] ?? "?",
-            description: "${splits[i]["pct"]}%",
+            description: "${removeTrailingZeroes("${splits[i]["pct"]}")}%",
             icon: Icons.savings_rounded,
             afterWidget: IconButton(
               icon: Icon(Icons.delete_outline_rounded),
-              onPressed: () => _save({...s, "splits": [...splits]..removeAt(i)}),
+              // the last goal removed turns salary sorting off completely
+              onPressed: () => _save(splits.length == 1 ? {} : {...s, "splits": [...splits]..removeAt(i)}),
             ),
           ),
         Padding(
@@ -308,7 +316,7 @@ class _SalarySortPageState extends State<SalarySortPage> {
             onPressed: () async {
               final o = await pickGoal(context);
               if (o == null || !mounted) return;
-              final pct = await askAmount(context, "ps-salary-pct".tr(), initial: 10);
+              final pct = await askAmount(context, "ps-salary-pct".tr(), initial: 10, money: false);
               if (pct == null || pct <= 0) return;
               _save({...s, "splits": [...splits, {"goalPk": o.objectivePk, "pct": pct}]});
             },
@@ -341,6 +349,6 @@ Future psRoundUpReminder() async {
   if (((m["pending"] ?? 0) as num) <= 0 || m["goalPk"] == null || m["reminded"] == key) return;
   await savePsRoundUps({...m, "reminded": key});
   await flutterLocalNotificationsPlugin.show(76002, "ps-f-roundUps".tr(),
-      "ps-roundups-remind".tr(namedArgs: {"amount": "€" + (((m["pending"] as num)) / 100).toStringAsFixed(2)}),
+      "ps-roundups-remind".tr(namedArgs: {"amount": psMoneyNoContext(((m["pending"] as num)) / 100)}),
       NotificationDetails(android: AndroidNotificationDetails("psAlerts", "Alerts", importance: Importance.high)));
 }

@@ -90,7 +90,7 @@ class _InsightsMoreState extends State<InsightsMore> {
           if (psOn("heatmap") || psOn("noSpend")) ...[
             psHeader(psOn("heatmap") ? "ps-f-heatmap" : "ps-f-noSpend"),
             MonthPicker(month: month, onChanged: (v) => setState(() => month = v)),
-            if (psOn("heatmap")) SpendingHeatmap(month: month, daily: daily),
+            if (psOn("heatmap")) SpendingHeatmap(month: month, daily: daily, lines: m.d.spending),
             if (psOn("noSpend"))
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 20, end: 20, top: 10),

@@ -681,8 +681,7 @@ class _SelectAmountState extends State<SelectAmount> {
     String amountConverted = amount;
     if (amountConverted == "") amountConverted = "0";
     amountConverted = widget.convertToMoney == false
-        ? calculateResult(amountConverted)
-            .toString()
+        ? removeTrailingZeroes(calculateResult(amountConverted).toString())
             .replaceAll(".", getDecimalSeparator())
         : convertToMoney(
             forceAbsoluteZero: false,

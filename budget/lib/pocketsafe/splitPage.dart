@@ -43,7 +43,8 @@ Future<String?> askText(BuildContext context, String title, {String initial = ""
   );
 }
 
-Future<double?> askAmount(BuildContext context, String title, {double initial = 0}) async {
+/// [money] false: a plain number (a percentage or a rate), no currency sign.
+Future<double?> askAmount(BuildContext context, String title, {double initial = 0, bool money = true}) async {
   double amount = initial;
   bool done = false;
   await openBottomSheet(
@@ -51,9 +52,10 @@ Future<double?> askAmount(BuildContext context, String title, {double initial = 
     PopupFramework(
       title: title,
       child: SelectAmount(
-        amountPassed: initial == 0 ? "0" : initial.toString(),
+        amountPassed: initial == 0 ? "0" : removeTrailingZeroes(initial.toString()),
         allowZero: true,
         onlyShowCurrencyIcon: true,
+        convertToMoney: money,
         setSelectedAmount: (a, _) => amount = a.abs(),
         next: () {
           done = true;

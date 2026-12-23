@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // PocketSafe: pure maths for the charts and reports (no database, so it can be tested).
 import 'package:budget/pocketsafe/insightsLogic.dart' show Line;
 
@@ -120,14 +121,27 @@ Report report(Iterable<Line> spending, DateTime from, DateTime to, DateTime prev
 }
 
 /// How much to put aside each month to reach [target] (already [saved]) by [end].
+/// Whole months left until [end] (at least 1), the same count the goal card shows.
+int monthsUntil(DateTime end, DateTime now) {
+  final m = (end.year - now.year) * 12 + end.month - now.month + (end.day >= now.day ? 0 : -1);
+  return m < 1 ? 1 : m;
+}
+
 double? perMonthNeeded(double target, double saved, DateTime end, DateTime now) {
   final left = target - saved;
   if (left <= 0 || !end.isAfter(now)) return null;
-  final months = (end.year - now.year) * 12 + end.month - now.month + (end.day >= now.day ? 0 : -1);
-  return left / (months < 1 ? 1 : months);
+  return left / monthsUntil(end, now);
 }
 
 // ---------- Debt payoff ----------
+
+/// Monthly payment that clears [balance] in [months] at [ratePct] a year (standard loan formula), rounded up to cents.
+double paymentToClear(double balance, double ratePct, int months) {
+  final n = months < 1 ? 1 : months;
+  final r = ratePct / 100 / 12;
+  final p = r <= 0 ? balance / n : balance * r / (1 - math.pow(1 + r, -n));
+  return (p * 100).ceil() / 100;
+}
 
 class Debt {
   Debt(this.name, this.balance, this.ratePct, this.minPay);

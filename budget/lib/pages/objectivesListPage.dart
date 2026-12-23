@@ -1,5 +1,5 @@
 import 'package:budget/pocketsafe/features.dart' show psOn;
-import 'package:budget/pocketsafe/analysis.dart' show perMonthNeeded;
+import 'package:budget/pocketsafe/analysis.dart' show perMonthNeeded, monthsUntil;
 import 'package:budget/pocketsafe/people.dart' show SharedBadge;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
@@ -568,7 +568,11 @@ class ObjectiveContainer extends StatelessWidget {
                                         return Padding(
                                           padding:
                                               const EdgeInsetsDirectional.only(
-                                                  bottom: 2),
+                                                  bottom: 2, end: 8),
+                                          // PocketSafe: shrink a little instead of cutting "transactio…"
+                                          child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: AlignmentDirectional.centerStart,
                                           child: TextFont(
                                             textAlign: TextAlign.start,
                                             text: (objective.type ==
@@ -590,7 +594,7 @@ class ObjectiveContainer extends StatelessWidget {
                                             textColor:
                                                 getColor(context, "black")
                                                     .withOpacity(0.65),
-                                          ),
+                                          )),
                                         );
                                       },
                                     );
@@ -980,7 +984,7 @@ String getObjectiveStatus(BuildContext context, Objective objective,
             ? "ps-goal-per-month".tr(namedArgs: {
                 "amount": convertToMoney(Provider.of<AllWallets>(context),
                     (perMonthNeeded(objectiveAmount.abs(), totalAmount.abs(), objective.endDate!, DateTime.now()) ?? 0)),
-                "n": ((objective.endDate!.year - DateTime.now().year) * 12 + objective.endDate!.month - DateTime.now().month).clamp(1, 9999).toString(),
+                "n": monthsUntil(objective.endDate!, DateTime.now()).toString(),
               })
             : convertToMoney(Provider.of<AllWallets>(context), amount.abs()) +
         "/" +

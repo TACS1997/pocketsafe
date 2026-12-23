@@ -3844,6 +3844,7 @@ class FinanceDatabase extends _$FinanceDatabase {
       batch.insertAll(transactions, transactionsInserting,
           mode: InsertMode.insert);
     });
+    psDataChanged();
     return true;
   }
 

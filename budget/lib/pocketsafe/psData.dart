@@ -1,6 +1,7 @@
 // PocketSafe: one shared read of all transactions for the charts and reports, cached for 30 s
 // (so Home and Insights don't read the whole database again and again).
 import 'package:budget/database/tables.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:budget/pocketsafe/insightsLogic.dart' show Line;
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -48,7 +49,11 @@ Future<PsData> psData({bool fresh = false}) async {
 }
 
 /// Drops the cached read (called by the database after any transaction change).
+/// Goes up on every change, so screens like the Home insights card can reload.
+final psDataVersion = ValueNotifier<int>(0);
+
 void psDataChanged() {
   _cache = null;
+  psDataVersion.value++;
   psWidgetsChanged();
 }

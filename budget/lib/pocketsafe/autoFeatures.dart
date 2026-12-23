@@ -12,6 +12,7 @@ import 'package:budget/widgets/navigationFramework.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pocketsafe/analysisPages.dart' show psMoneyNoContext;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 // ---------- Rules ----------
@@ -48,12 +49,14 @@ Future _notify(int id, String title, String body) => flutterLocalNotificationsPl
           android: AndroidNotificationDetails("psAlerts", "Alerts", importance: Importance.high, priority: Priority.high)),
     );
 
-String _eur(double v) => "€" + v.abs().toStringAsFixed(2);
+String _eur(double v) => psMoneyNoContext(v.abs());
 
 Future psAfterInsert(Transaction t) async {
   try {
     if (t.sharedKey != null && t.transactionOwnerEmail != null && t.transactionOwnerEmail != myEmail) return; // the other phone's line
     if (t.categoryFk == "0") return; // balance corrections and transfers
+    if (t.methodAdded == MethodAdded.csv) return; // imported history
+    if (t.dateCreated.difference(DateTime.now()).inDays.abs() > 3) return; // back-dated or far-future lines
     if (!t.income && t.amount < 0 && t.paid) {
       if (psOn("duplicates")) await _checkDuplicate(t);
       if (psOn("unusual")) await _checkUnusual(t);
@@ -181,7 +184,7 @@ Future savePsSalary(Map<String, dynamic> m) => updateSettings("psSalary", m, upd
 Future _offerSalarySort(Transaction t) async {
   final s = psSalary();
   final List splits = s["splits"] ?? [];
-  if (splits.isEmpty || s["walletPk"] != t.walletFk || t.amount < ((s["min"] ?? 0) as num) || s["toWalletPk"] == null) return;
+  if (splits.isEmpty || s["walletPk"] != t.walletFk || t.amount < ((s["min"] ?? 500) as num) || s["toWalletPk"] == null) return;
   final context = navigatorKey.currentContext;
   if (context == null) return;
   final goals = {for (final o in await database.getAllObjectives(objectiveType: ObjectiveType.goal)) o.objectivePk: o};

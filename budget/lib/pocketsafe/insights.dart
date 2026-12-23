@@ -1,3 +1,4 @@
+import 'dart:async';
 // PocketSafe: Insights (More → Insights, Home card, summary on the 1st): month-end forecast per account,
 // spending per category vs last month, payments that look like subscriptions, and budget rollover.
 import 'package:budget/database/tables.dart';
@@ -8,7 +9,7 @@ import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/pocketsafe/insightsLogic.dart';
 import 'package:budget/pocketsafe/insightsMore.dart';
 import 'package:budget/pocketsafe/features.dart';
-import 'package:budget/pocketsafe/psData.dart';
+import 'package:budget/pocketsafe/psData.dart' show psData, psDataVersion;
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -227,8 +228,28 @@ class HomePageInsights extends StatefulWidget {
 }
 
 class _HomePageInsightsState extends State<HomePageInsights> {
-  // loaded once per Home visit, not on every rebuild (it reads all transactions)
+  // loaded once per Home visit and again (debounced) after transactions change, not on every rebuild
   late Future<InsightsData> future = loadInsights();
+  Timer? _reload;
+  void _changed() {
+    _reload?.cancel();
+    _reload = Timer(Duration(milliseconds: 800), () {
+      if (mounted) setState(() => future = loadInsights());
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    psDataVersion.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    psDataVersion.removeListener(_changed);
+    _reload?.cancel();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     return Padding(

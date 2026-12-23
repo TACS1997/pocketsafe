@@ -588,8 +588,10 @@ class SettingsPageContent extends StatelessWidget {
               SettingsHeader(title: "import-and-export".tr()),
               ExportCSV(),
               ImportCSV(),
-              SettingsHeader(title: "ps-security".tr()),
-              BiometricsSettingToggle(),
+              if (authAvailable || appStateSettings["requireAuth"] == true) ...[
+                SettingsHeader(title: "ps-security".tr()),
+                BiometricsSettingToggle(),
+              ],
             ]),
         SettingsContainerOpenPage(
           openPage: FeaturesPage(),

@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/autoFeatures.dart' show psApplyRules;
 import 'dart:convert';
 
 import 'package:budget/colors.dart';
@@ -1078,7 +1079,7 @@ class _ImportingEntriesPopupState extends State<ImportingEntriesPopup> {
         : selectedCategory.categoryPk;
 
     return ImportingTransactionAndTitle(
-      Transaction(
+      psApplyRules(Transaction(
         transactionPk: "-1",
         name: name,
         amount: amount,
@@ -1092,7 +1093,7 @@ class _ImportingEntriesPopupState extends State<ImportingEntriesPopup> {
         paid: true,
         skipPaid: false,
         methodAdded: MethodAdded.csv,
-      ),
+      )),
       name == ""
           ? null
           : TransactionAssociatedTitle(
