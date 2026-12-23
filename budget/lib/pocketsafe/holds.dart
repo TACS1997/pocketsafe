@@ -49,7 +49,7 @@ Map<String, dynamic>? holdMatch(List<Map<String, dynamic>> holds, double spent, 
 
 /// Called after a new transaction is saved.
 Future psCheckHolds(Transaction t) async {
-  if (t.income || t.amount >= 0) return;
+  if (t.income || t.amount >= 0 || !t.paid) return;
   final h = holdMatch(holdsOf(t.walletFk), -t.amount, t.dateCreated);
   final BuildContext? context = navigatorKey.currentContext;
   if (h == null || context == null) return;

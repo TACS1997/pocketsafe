@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/currencyChoice.dart';
 import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/catchingPage.dart';
@@ -182,6 +183,20 @@ class MorePages extends StatelessWidget {
               ],
             ),
           // PocketSafe: About, Feedback and the Google login live in Settings (owner: app things go there)
+          // PocketSafe: Insights (forecast, vs last month, subscription finder)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Expanded(
+                child: SettingsContainerOpenPage(
+                  openPage: InsightsPage(),
+                  title: "ps-insights".tr(),
+                  icon: Icons.insights_rounded,
+                  isOutlined: true,
+                ),
+              ),
+            ],
+          ),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [

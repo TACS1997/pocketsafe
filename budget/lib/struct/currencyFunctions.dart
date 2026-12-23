@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/insights.dart' show psRollover;
 import 'package:budget/struct/settings.dart';
 import 'dart:convert';
 import 'package:budget/database/tables.dart';
@@ -129,9 +130,10 @@ double getCurrencyExchangeRate(
   }
 }
 
-double budgetAmountToPrimaryCurrency(AllWallets allWallets, Budget budget) {
+double budgetAmountToPrimaryCurrency(AllWallets allWallets, Budget budget, {bool withRollover = true}) {
   return budget.amount *
-      (amountRatioToPrimaryCurrencyGivenPk(allWallets, budget.walletFk));
+          (amountRatioToPrimaryCurrencyGivenPk(allWallets, budget.walletFk)) +
+      (withRollover ? psRollover(budget.budgetPk) : 0); // PocketSafe: budget rollover
 }
 
 double objectiveAmountToPrimaryCurrency(

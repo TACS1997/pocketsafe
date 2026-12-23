@@ -167,6 +167,14 @@ class _EditHomePageState extends State<EditHomePage> {
               openOverdueUpcomingSettings(context);
             },
           ),
+          "insights": EditHomePageItem(
+            icon: Icons.insights_rounded,
+            name: "ps-insights".tr(),
+            isEnabled: isHomeScreenSectionEnabled(context, "showInsights"),
+            onSwitched: (value) {
+              switchHomeScreenSection(context, "showInsights", value);
+            },
+          ),
           "creditDebts": EditHomePageItem(
             icon: getTransactionTypeIcon(TransactionSpecialType.credit),
             // name: "lent-and-borrowed".tr(),

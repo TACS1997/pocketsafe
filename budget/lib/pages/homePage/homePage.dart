@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/generatePreviewData.dart';
@@ -192,6 +193,9 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
           isHomeScreenSectionEnabled(context, "showOverdueUpcoming")
               ? HomePageUpcomingTransactions()
               : null,
+      "insights": isHomeScreenSectionEnabled(context, "showInsights")
+          ? HomePageInsights()
+          : null,
       "allSpendingSummary":
           isHomeScreenSectionEnabled(context, "showAllSpendingSummary")
               ? HomePageAllSpendingSummary()
