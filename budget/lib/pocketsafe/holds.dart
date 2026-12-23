@@ -57,19 +57,22 @@ Future takeFromHold(String walletPk, String id, double amount) => _saveHolds(
         .where((h) => (h["amount"] as num) > 0.005)
         .toList());
 
-/// The cativo a spend of [spent] fits: same value first, else the oldest one bigger than it. Only cativos made
-/// before [when], so old transactions (imports) don't match.
-Map<String, dynamic>? holdMatch(List<Map<String, dynamic>> holds, double spent, DateTime when) {
+/// The cativo a spend of [spent] (titled [title]) fits: same value first, then one whose name is in the title,
+/// then the oldest one the spend is at least half of. Only cativos made before [when], so imports don't match.
+Map<String, dynamic>? holdMatch(List<Map<String, dynamic>> holds, double spent, DateTime when, {String title = ""}) {
   final ok = holds.where((h) => (h["created"] as int) <= when.millisecondsSinceEpoch + 60000).toList();
   for (final h in ok) if (((h["amount"] as num) - spent).abs() < 0.005) return h;
-  for (final h in ok) if ((h["amount"] as num) > spent) return h;
+  final t = title.toLowerCase();
+  bool named(Map h) => (h["name"] ?? "").toString().toLowerCase().split(RegExp(r"\W+")).any((w) => w.length >= 3 && t.contains(w));
+  for (final h in ok) if ((h["amount"] as num) > spent && named(h)) return h;
+  for (final h in ok) if ((h["amount"] as num) > spent && spent >= (h["amount"] as num) / 2) return h;
   return null;
 }
 
 /// Called after a new transaction is saved.
 Future psCheckHolds(Transaction t) async {
   if (t.income || t.amount >= 0 || !t.paid) return;
-  final h = holdMatch(holdsOf(t.walletFk), -t.amount, t.dateCreated);
+  final h = holdMatch(holdsOf(t.walletFk), -t.amount, t.dateCreated, title: t.name);
   final BuildContext? context = navigatorKey.currentContext;
   if (h == null || context == null) return;
   final double left = (h["amount"] as num).toDouble();

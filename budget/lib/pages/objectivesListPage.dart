@@ -1,3 +1,5 @@
+import 'package:budget/pocketsafe/features.dart' show psOn;
+import 'package:budget/pocketsafe/analysis.dart' show perMonthNeeded;
 import 'package:budget/pocketsafe/people.dart' show SharedBadge;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
@@ -973,7 +975,14 @@ String getObjectiveStatus(BuildContext context, Objective objective,
                         : "spend".tr()) +
                     " ")
             : "") +
-        convertToMoney(Provider.of<AllWallets>(context), amount.abs()) +
+        // PocketSafe: far-off dates read better per month
+        (psOn("goalMonthly") && remainingDays >= 60
+            ? "ps-goal-per-month".tr(namedArgs: {
+                "amount": convertToMoney(Provider.of<AllWallets>(context),
+                    (perMonthNeeded(objectiveAmount.abs(), totalAmount.abs(), objective.endDate!, DateTime.now()) ?? 0)),
+                "n": ((objective.endDate!.year - DateTime.now().year) * 12 + objective.endDate!.month - DateTime.now().month).clamp(1, 9999).toString(),
+              })
+            : convertToMoney(Provider.of<AllWallets>(context), amount.abs()) +
         "/" +
         "day".tr() +
         " " +
@@ -981,7 +990,7 @@ String getObjectiveStatus(BuildContext context, Objective objective,
         " " +
         remainingDays.toString() +
         " " +
-        (remainingDays == 1 ? "day".tr() : "days".tr());
+        (remainingDays == 1 ? "day".tr() : "days".tr()));
   }
   return content;
 }

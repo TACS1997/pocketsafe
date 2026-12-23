@@ -963,7 +963,7 @@ class PastBudgetContainer extends StatelessWidget {
         Theme.of(context).colorScheme.secondaryContainer;
     Color progressOverageColor = Theme.of(context).colorScheme.tertiary;
     double budgetAmount = budgetAmountToPrimaryCurrency(
-        Provider.of<AllWallets>(context, listen: true), budget);
+        Provider.of<AllWallets>(context, listen: true), budget, at: dateForRange);
     DateTime dateForRangeLocal =
         dateForRange == null ? DateTime.now() : dateForRange!;
     DateTimeRange budgetRange = getBudgetDate(budget, dateForRangeLocal);

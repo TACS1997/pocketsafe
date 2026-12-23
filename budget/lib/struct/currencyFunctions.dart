@@ -130,10 +130,10 @@ double getCurrencyExchangeRate(
   }
 }
 
-double budgetAmountToPrimaryCurrency(AllWallets allWallets, Budget budget, {bool withRollover = true}) {
+double budgetAmountToPrimaryCurrency(AllWallets allWallets, Budget budget, {bool withRollover = true, DateTime? at}) {
   return budget.amount *
           (amountRatioToPrimaryCurrencyGivenPk(allWallets, budget.walletFk)) +
-      (withRollover ? psRollover(budget.budgetPk) : 0); // PocketSafe: budget rollover
+      (withRollover ? psRollover(budget, at: at) : 0); // PocketSafe: budget rollover ([at]: which period)
 }
 
 double objectiveAmountToPrimaryCurrency(

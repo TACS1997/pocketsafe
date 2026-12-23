@@ -228,7 +228,7 @@ class _BudgetPageContentState extends State<_BudgetPageContent> {
   @override
   Widget build(BuildContext context) {
     double budgetAmount = budgetAmountToPrimaryCurrency(
-        Provider.of<AllWallets>(context, listen: true), widget.budget);
+        Provider.of<AllWallets>(context, listen: true), widget.budget, at: dateForRange);
     DateTimeRange budgetRange = getBudgetDate(widget.budget, dateForRange);
     String pageId = budgetRange.start.millisecondsSinceEpoch.toString() +
         widget.budget.name +

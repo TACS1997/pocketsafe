@@ -1,3 +1,6 @@
+import 'package:budget/pocketsafe/repeatSplits.dart' show runRepeatSplits;
+import 'package:budget/pocketsafe/irs.dart' show psIrsReminder;
+import 'package:budget/pocketsafe/autoSettings.dart' show psRoundUpReminder;
 import 'package:budget/pocketsafe/shareInvites.dart';
 import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/sharing.dart';
@@ -76,6 +79,9 @@ void initPocketSafeCatching() {
     await refreshRollovers();
     await showMonthlySummary();
     await startShareInviteChecks();
+    await psIrsReminder();
+    await psRoundUpReminder();
+    await runRepeatSplits();
   });
   pocketSafeChannel.setMethodCallHandler((call) async {
     if (call.method == "caughtChanged") syncCaught();

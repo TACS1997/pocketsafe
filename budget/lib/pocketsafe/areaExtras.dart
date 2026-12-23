@@ -3,6 +3,7 @@ import 'package:budget/functions.dart' show pushRoute;
 import 'package:budget/pocketsafe/analysisPages.dart' show psBudgetsRows;
 import 'package:budget/pocketsafe/autoSettings.dart';
 import 'package:budget/pocketsafe/irs.dart';
+import 'package:budget/pocketsafe/repeatSplits.dart';
 import 'package:budget/pocketsafe/settle.dart' show psSettleRows;
 import 'package:budget/pocketsafe/features.dart';
 import 'package:budget/widgets/settingsContainers.dart';
@@ -26,6 +27,13 @@ List<Widget> psTransactionsAreaExtras(BuildContext context) => [
           description: "ps-f-irs-desc".tr(),
           icon: Icons.receipt_long_rounded,
           onTap: () => pushRoute(context, IrsPage()),
+        ),
+      if (psOn("repeatingSplits") && repeatSplits().isNotEmpty)
+        SettingsContainer(
+          title: "ps-f-repeatingSplits".tr(),
+          description: "ps-f-repeatingSplits-desc".tr(),
+          icon: Icons.repeat_rounded,
+          onTap: () => pushRoute(context, RepeatSplitsPage()),
         ),
       psFeatureSwitch("receiptQr", Icons.qr_code_scanner_rounded),
       psFeatureSwitch("mbRefs", Icons.pin_rounded),

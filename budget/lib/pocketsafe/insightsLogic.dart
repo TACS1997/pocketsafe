@@ -18,8 +18,8 @@ DateTime _addRepeat(DateTime d, int days) =>
 
 /// Balance at the end of [now]'s month: today's balance plus the unpaid scheduled lines until then
 /// (overdue ones included; repeating ones counted every time they fall in the month).
-double forecast(double balance, Iterable<Line> unpaid, DateTime now) {
-  final DateTime end = monthEnd(now);
+double forecast(double balance, Iterable<Line> unpaid, DateTime now, {DateTime? until}) {
+  final DateTime end = until ?? monthEnd(now);
   double out = balance;
   for (final l in unpaid) {
     DateTime d = l.date;
@@ -79,3 +79,10 @@ List<Line> findSubscriptions(Iterable<Line> paid, DateTime now, Set<String> know
 /// Unspent money adds up; overspending is taken off.
 double rolloverCarry(double amount, List<double> spentPerPastPeriod) =>
     spentPerPastPeriod.fold(0.0, (carry, spent) => carry + amount - spent);
+
+/// The last moment before the next payday ([payday] 0 = the month's last day).
+DateTime beforePayday(int payday, DateTime now) {
+  if (payday <= 0) return monthEnd(now);
+  final next = now.day < payday ? DateTime(now.year, now.month, payday) : DateTime(now.year, now.month + 1, payday);
+  return next.subtract(Duration(milliseconds: 1));
+}

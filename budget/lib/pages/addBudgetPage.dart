@@ -1,3 +1,5 @@
+import 'package:budget/pocketsafe/features.dart' show psOn;
+import 'package:budget/pocketsafe/budgetSuggest.dart';
 import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
@@ -737,6 +739,14 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
                   ),
                 ),
               ),
+              if (widget.budget == null && psOn("budgetSuggest"))
+                BudgetSuggestion(
+                  categoryPks: selectedCategoryPks,
+                  onPick: (v) {
+                    setSelectedAmount(v, v.toString());
+                    _budgetDetailsStateKey.currentState?.setState(() => _budgetDetailsStateKey.currentState!.selectedAmount = v);
+                  },
+                ),
               BudgetDetails(
                 showCurrentPeriod: true,
                 key: _budgetDetailsStateKey,

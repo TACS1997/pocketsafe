@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/psData.dart' show psDataChanged;
 import 'package:budget/pocketsafe/autoFeatures.dart' show psApplyRules, psAfterInsert;
 import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/functions.dart';
@@ -3609,6 +3610,7 @@ class FinanceDatabase extends _$FinanceDatabase {
 
     final int rowId = await into(transactions)
         .insert((companionToInsert), mode: InsertMode.insertOrReplace);
+    psDataChanged();
     psAfterTransactionSaved(transaction, before: psBefore); // PocketSafe: shared accounts
     if (insert) psCheckHolds(transaction); // PocketSafe: saldo cativo
     if (insert) psAfterInsert(transaction.copyWith(transactionPk: (await (select(transactions)..where((x) => x.rowId.equals(rowId))).getSingleOrNull())?.transactionPk ?? transaction.transactionPk)); // PocketSafe: alerts, round-ups, salary
@@ -4905,6 +4907,7 @@ class FinanceDatabase extends _$FinanceDatabase {
   //delete transaction given key
   Future deleteTransaction(String transactionPk,
       {bool updateSharedEntry = true}) async {
+    psDataChanged();
     await psBeforeTransactionsDeleted([transactionPk]); // PocketSafe: shared accounts
     if (updateSharedEntry == true && appStateSettings["sharedBudgets"] == false)
       updateSharedEntry = false;
@@ -4927,6 +4930,7 @@ class FinanceDatabase extends _$FinanceDatabase {
 
   Future deleteTransactions(List<String> transactionPks,
       {bool updateSharedEntry = true}) async {
+    psDataChanged();
     await psBeforeTransactionsDeleted(transactionPks); // PocketSafe: shared accounts
     if (updateSharedEntry == true && appStateSettings["sharedBudgets"] == false)
       updateSharedEntry = false;

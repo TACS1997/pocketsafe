@@ -1,5 +1,6 @@
 // PocketSafe: scan a receipt (photo or gallery) → Portuguese fiscal QR for the total/date, ML Kit OCR for the lines.
 // Everything is shown for checking first: untick what isn't yours, tap a line to fix it.
+import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/functions.dart' hide DateUtils;
 import 'package:budget/pocketsafe/catchingPage.dart' show caughtMoney;
 import 'package:budget/pocketsafe/receiptParse.dart';
@@ -51,7 +52,7 @@ Future<ScannedReceipt?> scanReceipt(BuildContext context) async {
   PtFiscalQr? qr;
   ReceiptRead read = ReceiptRead(items: []);
   final input = InputImage.fromFilePath(photo.path);
-  try {
+  if (psOn("receiptQr")) try {
     final scanner = BarcodeScanner(formats: [BarcodeFormat.qrCode]);
     qr = (await scanner.processImage(input)).map((b) => parsePtFiscalQr(b.rawValue ?? "")).nonNulls.firstOrNull;
     scanner.close();

@@ -9,7 +9,10 @@ void main() {
     {"id": "b", "name": "Fuel", "amount": 60.0, "created": t0.millisecondsSinceEpoch},
   ];
   test("same value wins over bigger one", () => expect(holdMatch(holds, 60, DateTime(2026, 12, 2))?["id"], "b"));
-  test("smaller value takes from the oldest bigger one", () => expect(holdMatch(holds, 40, DateTime(2026, 12, 2))?["id"], "a"));
+  test("smaller value takes from a cativo it's at least half of", () => expect(holdMatch(holds, 40, DateTime(2026, 12, 2))?["id"], "b"));
+  test("a small unrelated spend matches nothing", () => expect(holdMatch(holds, 2, DateTime(2026, 12, 2)), null));
+  test("the cativo's name in the title matches", () =>
+      expect(holdMatch(holds, 20, DateTime(2026, 12, 2), title: "HOTEL LISBOA")?["id"], "a"));
   test("too big matches nothing", () => expect(holdMatch(holds, 150, DateTime(2026, 12, 2)), null));
   test("expense before the cativo was made doesn't match", () => expect(holdMatch(holds, 60, DateTime(2026, 11, 1)), null));
   test("authorised and book balance with counted and uncounted holds", () {

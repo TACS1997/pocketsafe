@@ -1,4 +1,6 @@
 import 'package:budget/pocketsafe/splitSync.dart';
+import 'package:budget/pocketsafe/features.dart' show psOn;
+import 'package:budget/pocketsafe/repeatSplits.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -84,6 +86,7 @@ class _SplitEntryPageState extends State<SplitEntryPage> {
   final Map<String, TextEditingController> values = {};
   TransactionCategory? category, subcategory;
   late String walletPk = widget.walletPk ?? appStateSettings["selectedWalletPk"];
+  bool repeat = false;
 
   @override
   void initState() {
@@ -130,6 +133,16 @@ class _SplitEntryPageState extends State<SplitEntryPage> {
       // Someone else paid: your share is a debt to them, spending when you pay it.
       await addToSplitLoan(paidBy, s[me] ?? 0, theyOweMe: false, title: title.text.trim());
     }
+    if (repeat)
+      await addRepeatSplit({
+        "title": title.text.trim(),
+        "total": total,
+        "shares": s,
+        "paidBy": paidBy,
+        "walletPk": walletPk,
+        "categoryPk": category?.categoryPk,
+        "subcategoryPk": subcategory?.categoryPk,
+      });
     // PocketSafe: new names → People; People with a Gmail → share their loan (asked once)
     final others = [...people, paidBy].where((p) => p != me);
     await offerSaveNames(context, others);
@@ -271,6 +284,14 @@ class _SplitEntryPageState extends State<SplitEntryPage> {
             getLabel: (w) => w.name,
             getSelected: (w) => w.walletPk == walletPk,
             onSelected: (w) => setState(() => walletPk = w.walletPk),
+          ),
+        if (psOn("repeatingSplits"))
+          SettingsContainerSwitch(
+            title: "ps-split-repeat".tr(),
+            description: "ps-split-repeat-desc".tr(),
+            icon: Icons.repeat_rounded,
+            initialValue: repeat,
+            onSwitched: (v) => setState(() => repeat = v),
           ),
         Padding(
           padding: const EdgeInsetsDirectional.all(18),

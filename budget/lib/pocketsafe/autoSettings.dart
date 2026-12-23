@@ -13,6 +13,8 @@ import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/struct/notificationsGlobal.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Pick an account; [anyLabel] adds an "any account" choice (returns "").
 Future<String?> pickWallet(BuildContext context, {String? anyLabel}) async {
@@ -188,7 +190,16 @@ class _RoundUpsSettingState extends State<RoundUpsSetting> {
       },
       afterWidget: m["goalPk"] == null
           ? null
-          : IconButton(
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              if (((m["pending"] ?? 0) as num) > 0)
+                TextButton(
+                  onPressed: () async {
+                    await psSaveRoundUps(context);
+                    setState(() {});
+                  },
+                  child: Text("ps-roundups-move".tr()),
+                ),
+              IconButton(
               icon: Icon(Icons.close_rounded),
               tooltip: "ps-turn-off".tr(),
               onPressed: () async {
@@ -196,6 +207,7 @@ class _RoundUpsSettingState extends State<RoundUpsSetting> {
                 setState(() {});
               },
             ),
+            ]),
     );
   }
 }
@@ -319,3 +331,16 @@ List<Widget> psRulesRows(BuildContext context) => [
     ];
 
 void openRules(BuildContext context) => pushRoute(context, RulesPage());
+
+/// From the 1st of each month, once: "€X of round-ups waiting: move them to <goal>".
+Future psRoundUpReminder() async {
+  if (!psOn("roundUps")) return;
+  final m = psRoundUps();
+  final now = DateTime.now();
+  final key = "${now.year}-${now.month}";
+  if (((m["pending"] ?? 0) as num) <= 0 || m["goalPk"] == null || m["reminded"] == key) return;
+  await savePsRoundUps({...m, "reminded": key});
+  await flutterLocalNotificationsPlugin.show(76002, "ps-f-roundUps".tr(),
+      "ps-roundups-remind".tr(namedArgs: {"amount": "€" + (((m["pending"] as num)) / 100).toStringAsFixed(2)}),
+      NotificationDetails(android: AndroidNotificationDetails("psAlerts", "Alerts", importance: Importance.high)));
+}

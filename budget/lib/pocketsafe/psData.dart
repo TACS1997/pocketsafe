@@ -45,3 +45,6 @@ Future<PsData> psData({bool fresh = false}) async {
   _cachedAt = DateTime.now();
   return _cache = d;
 }
+
+/// Drops the cached read (called by the database after any transaction change).
+void psDataChanged() => _cache = null;

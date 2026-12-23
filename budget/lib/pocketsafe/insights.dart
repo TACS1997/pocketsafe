@@ -7,6 +7,8 @@ import 'package:budget/pages/budgetPage.dart' show determineBudgetPolarity;
 import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/pocketsafe/insightsLogic.dart';
 import 'package:budget/pocketsafe/insightsMore.dart';
+import 'package:budget/pocketsafe/features.dart';
+import 'package:budget/pocketsafe/psData.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -39,7 +41,8 @@ int? _repeatDays(Transaction t) {
 }
 
 class InsightsData {
-  InsightsData(this.forecasts, this.changes, this.subscriptions, this.subscriptionTx);
+  InsightsData(this.forecasts, this.changes, this.subscriptions, this.subscriptionTx, {this.leftToSpend = const {}});
+  final Map<String, double> leftToSpend; // walletPk → what's left until payday after the bills
   final List<MapEntry<TransactionWallet, double>> forecasts;
   final List<Change> changes;
   final List<Line> subscriptions;
@@ -49,8 +52,9 @@ class InsightsData {
 /// Month-to-date vs the same days of last month (or, with [fullLastMonth], last month vs the one before).
 Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
   final now = DateTime.now();
-  final all = await database.select(database.transactions).get();
-  final cats = {for (final c in await database.getAllCategories()) c.categoryPk: c.name};
+  final data = await psData(); // shared, cached read
+  final all = data.all;
+  final cats = {for (final c in data.categories.values) c.categoryPk: c.name};
   final txOf = <Line, Transaction>{};
   Line lineOf(Transaction t) {
     final l = Line(t.name, t.amount, t.dateCreated,
@@ -70,6 +74,7 @@ Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
       spend.where((t) => inRange(t, bStart, bEnd)).map(lineOf));
 
   final forecasts = <MapEntry<TransactionWallet, double>>[];
+  final left = <String, double>{};
   for (final w in await database.getAllWallets()) {
     final double balance = (await database.watchTotalOfWalletNoConversion(w.walletPk).first ?? 0) - holdUncounted(w.walletPk);
     final unpaid = all.where((t) =>
@@ -78,6 +83,9 @@ Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
         t.skipPaid != true &&
         [TransactionSpecialType.upcoming, TransactionSpecialType.subscription, TransactionSpecialType.repetitive].contains(t.type));
     forecasts.add(MapEntry(w, forecast(balance, unpaid.map(lineOf), now)));
+    if (psOn("leftToSpend"))
+      left[w.walletPk] = forecast(balance, unpaid.where((t) => !t.income).map(lineOf), now,
+          until: beforePayday(appStateSettings["psPayday"] ?? 0, now));
   }
 
   final known = all
@@ -88,7 +96,7 @@ Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
   final subs = findSubscriptions(spend.where((t) => t.type == null).map(lineOf), now, known)
       .where((l) => !ignored.contains(l.title.trim().toLowerCase()))
       .toList();
-  return InsightsData(forecasts, changes, subs, txOf);
+  return InsightsData(forecasts, changes, subs, txOf, leftToSpend: left);
 }
 
 String _money(BuildContext context, double v, {String? currency}) =>
@@ -245,6 +253,26 @@ class _HomePageInsightsState extends State<HomePageInsights> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   TextFont(text: "ps-insights".tr(), fontSize: 18, fontWeight: FontWeight.bold),
                   SizedBox(height: 6),
+                  if (f != null && d!.leftToSpend[f.key.walletPk] != null)
+                    Builder(builder: (context) {
+                      final v = d.leftToSpend[f.key.walletPk]!;
+                      final now = DateTime.now();
+                      final days = beforePayday(appStateSettings["psPayday"] ?? 0, now).difference(DateTime(now.year, now.month, now.day)).inDays + 1;
+                      return Padding(
+                        padding: const EdgeInsetsDirectional.only(bottom: 4),
+                        child: TextFont(
+                          text: "ps-left-to-spend".tr(namedArgs: {
+                            "amount": _money(context, v, currency: f.key.currency),
+                            "day": _money(context, v > 0 ? v / days : 0, currency: f.key.currency),
+                            "days": "$days",
+                          }),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          maxLines: 2,
+                          textColor: v < 0 ? Colors.redAccent : null,
+                        ),
+                      );
+                    }),
                   if (f != null)
                     TextFont(
                       text: "ps-ins-home-forecast".tr(namedArgs: {
@@ -310,9 +338,16 @@ Future showMonthlySummary() async {
 }
 
 // ---------- Budget rollover ----------
-// psRollover: {budgetPk: start of the first period that counts (ms)}; psRolloverCarry: {budgetPk: carry, primary currency}.
+// psRollover: {budgetPk: start of the first period that counts (ms)};
+// psRolloverCarry: {budgetPk: {period start ms: carry into that period, primary currency}}.
 
-double psRollover(String budgetPk) => ((appStateSettings["psRolloverCarry"] ?? {})[budgetPk] as num?)?.toDouble() ?? 0;
+/// What carries into the period holding [at] (default: now).
+double psRollover(Budget b, {DateTime? at}) {
+  final v = (appStateSettings["psRolloverCarry"] ?? {})[b.budgetPk];
+  if (v is num) return v.toDouble(); // older format: current period only
+  if (v is! Map) return 0;
+  return (v[getBudgetDate(b, at ?? DateTime.now()).start.millisecondsSinceEpoch.toString()] as num?)?.toDouble() ?? 0;
+}
 
 bool psRolloverOn(String budgetPk) => (appStateSettings["psRollover"] ?? {})[budgetPk] != null;
 
@@ -326,13 +361,12 @@ Future setPsRollover(Budget b, bool on) async {
 }
 
 /// Works out each rollover budget's carry from its past periods. Run at start and when a rollover changes.
-// shortcut: the carry is for the current period only (past periods in history show their plain amount); fine for planning.
 Future refreshRollovers() async {
   final BuildContext? context = navigatorKey.currentContext;
   final Map on = appStateSettings["psRollover"] ?? {};
   if (context == null) return;
   final AllWallets allWallets = Provider.of<AllWallets>(context, listen: false);
-  final carries = <String, double>{};
+  final carries = <String, Map<String, double>>{};
   for (final b in await database.getAllBudgets()) {
     if (on[b.budgetPk] == null) continue;
     final DateTime cur = getBudgetDate(b, DateTime.now()).start;
@@ -355,7 +389,15 @@ Future refreshRollovers() async {
       spent.add(cats.fold(0.0, (s, c) => s + c.total) * determineBudgetPolarity(b));
       r = getBudgetDate(b, r.end.add(Duration(days: 1)));
     }
-    carries[b.budgetPk] = rolloverCarry(budgetAmountToPrimaryCurrency(allWallets, b, withRollover: false), spent);
+    final amount = budgetAmountToPrimaryCurrency(allWallets, b, withRollover: false);
+    // every period from the second one gets what the ones before it left over (history shows it too)
+    final m = <String, double>{};
+    DateTimeRange p = getBudgetDate(b, DateTime.fromMillisecondsSinceEpoch(on[b.budgetPk]));
+    for (int i = 0; i <= spent.length; i++) {
+      if (i > 0) m[p.start.millisecondsSinceEpoch.toString()] = rolloverCarry(amount, spent.sublist(0, i));
+      p = getBudgetDate(b, p.end.add(Duration(days: 1)));
+    }
+    carries[b.budgetPk] = m;
   }
   await updateSettings("psRolloverCarry", carries, updateGlobalState: true);
 }
