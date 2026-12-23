@@ -58,6 +58,17 @@ Future<Release?> checkForUpdate() async {
   }
 }
 
+/** Share text with a direct link to the newest APK by its versioned name, so a phone never reopens an old "PocketSafe.apk" from Downloads. Offline: the releases page. */
+Future<String> shareAppText() async {
+  String link = "https://github.com/TACS1997/pocketsafe-releases/releases/latest";
+  try {
+    final r = await http.get(Uri.parse(releasesApi), headers: {"Accept": "application/vnd.github+json"}).timeout(Duration(seconds: 5));
+    final String tag = jsonDecode(r.body)["tag_name"];
+    link = "https://github.com/TACS1997/pocketsafe-releases/releases/download/$tag/PocketSafe-${tag.replaceFirst("v", "")}.apk";
+  } catch (e) {}
+  return "ps-share-text".tr(namedArgs: {"link": link});
+}
+
 Future<bool> _is64Bit() async => (await pocketSafeChannel.invokeMethod<bool>("is64")) ?? true;
 
 /** Downloads the APK and opens Android's installer. False if the download failed (or installs from PocketSafe aren't allowed yet). */

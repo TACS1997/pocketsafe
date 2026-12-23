@@ -1246,7 +1246,7 @@
   "ps-exit-question": "Close PocketSafe?",
   "ps-exit": "Close",
   "ps-share-app": "Share PocketSafe",
-  "ps-share-text": "PocketSafe: free budget app for Android that catches your card and MB WAY payments. Download: https://github.com/TACS1997/pocketsafe-releases/releases/latest (install PocketSafe.apk)",
+  "ps-share-text": "PocketSafe: free budget app for Android that catches your card and MB WAY payments. Download: {link}",
   "ps-translate-categories": "Category names in the app's language",
   "ps-translate-categories-desc": "Default names like Groceries/Mercearia follow the language; names you typed stay as they are",
   "ps-cards-progress": "{n} of {total}",

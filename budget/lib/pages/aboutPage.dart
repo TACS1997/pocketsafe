@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/updater.dart';
 import 'package:budget/pocketsafe/updateUi.dart';
 import 'dart:math';
 import 'package:budget/functions.dart';
@@ -863,7 +864,7 @@ class AboutLinks extends StatelessWidget {
               builder: (c) => _buildTappable(
                 context: c,
                 isExternalLink: false,
-                onTap: () => shareToClipboard("ps-share-text".tr(), context: c),
+                onTap: () async => shareToClipboard(await shareAppText(), context: c),
                 icon: Icons.share_rounded,
                 text: "ps-share-app".tr(),
               ),

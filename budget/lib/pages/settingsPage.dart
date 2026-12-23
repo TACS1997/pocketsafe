@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/updater.dart';
 import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/currencyChoice.dart';
 import 'package:budget/pocketsafe/sharingPage.dart';
@@ -105,7 +106,7 @@ class MoreActionsPageState extends State<MoreActionsPage> {
             builder: (c) => IconButton(
               tooltip: "ps-share-app".tr(),
               icon: Icon(Icons.share_rounded),
-              onPressed: () => shareToClipboard("ps-share-text".tr(), context: c),
+              onPressed: () async => shareToClipboard(await shareAppText(), context: c),
             ),
           ),
           CustomPopupMenuButton(
