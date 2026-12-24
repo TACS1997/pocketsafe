@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * Caught payments waiting on the phone (filesDir/caught.json) until the Flutter side adds them to the database.
- * state: new (waiting for Add/Edit/Ignore) · add (Add tapped: the app adds it next time it runs) · edit · ignored ·
+ * state: new (waiting for Add/Ignore) · add (old Add button, before 0.18.7: added without the page) · ignored ·
  * done (in the database) · unknown (from a watched app, has an amount, not read as a payment; kept to improve the reader).
  */
 object CatchStore {
@@ -25,20 +25,20 @@ object CatchStore {
 
     @Synchronized fun add(ctx: Context, pkg: String, text: String, c: Catch?, time: Long): Long? {
         val list = all(ctx)
-        // The same payment often comes twice: from one app, or from MB WAY and the bank at once. Ask once;
-        // the bank's version wins over MB WAY's (it names the account), replacing the question already shown.
+        // The same payment often comes twice: from one app, or from MB WAY and the bank at once. Ask once, joining
+        // both texts: MB WAY names the shop, the bank names the card and time. The bank's app is kept (it is the account).
         val dup = if (c == null) null else list.firstOrNull { it.optLong("cents") == c.cents && kotlin.math.abs(time - it.optLong("time")) < 180_000 }
         if (dup != null) {
-            if (dup.optString("pkg") == MBWAY && pkg != MBWAY && dup.optString("state") == "new") {
-                dup.put("pkg", pkg).put("text", text).put("merchant", c!!.merchant)
-                save(ctx, list)
-                return dup.optLong("id")
-            }
-            return null
+            if (dup.optString("pkg") == pkg || dup.optString("state") != "new") return null
+            dup.put("text", dup.optString("text") + "\n" + text)
+            if (!dup.optBoolean("named", true) && c!!.named) dup.put("merchant", c.merchant).put("named", true)
+            if (dup.optString("pkg") == MBWAY) dup.put("pkg", pkg)
+            save(ctx, list)
+            return dup.optLong("id")
         }
         val id = (list.maxOfOrNull { it.optLong("id") } ?: 0) + 1
         list += JSONObject().put("id", id).put("pkg", pkg).put("text", text).put("cents", c?.cents ?: 0)
-            .put("merchant", c?.merchant ?: "").put("time", time).put("state", if (c == null) "unknown" else "new")
+            .put("merchant", c?.merchant ?: "").put("named", c?.named ?: false).put("time", time).put("state", if (c == null) "unknown" else "new")
         save(ctx, list)
         return id
     }

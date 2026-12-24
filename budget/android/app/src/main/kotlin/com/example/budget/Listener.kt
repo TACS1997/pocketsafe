@@ -8,7 +8,7 @@ private val HAS_AMOUNT = Regex("""(€|EUR)\s?\d|\d\s?(€|EUR\b)""")
 
 /**
  * PocketSafe: reads notifications from watched apps (Google Wallet, MB WAY, Revolut, banks, any app turned on).
- * A payment becomes an "Add this?" notification; nothing is added without Add or Edit. Nothing leaves the phone.
+ * A payment becomes an "Add this?" notification; nothing is added until it is saved on the Add page. Nothing leaves the phone.
  */
 class PaymentListener : NotificationListenerService() {
     // Health marks for the "Purchase catching" page: when Android last connected us and when we last heard anything.
@@ -29,7 +29,7 @@ class PaymentListener : NotificationListenerService() {
         val c = catchPayment(pkg, title, text)
         if (c == null && !hasAmount) return
         val id = CatchStore.add(this, pkg, "$title\n$text", c, sbn.postTime) ?: return
-        if (c != null) Notify.ask(this, id, c)
+        if (c != null) CatchStore.get(this, id)?.let { Notify.ask(this, id, Catch(it.optLong("cents"), it.optString("merchant"))) }
         Bridge.changed()
     }
 }

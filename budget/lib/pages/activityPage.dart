@@ -74,6 +74,16 @@ Future<void> loadRecentlyDeletedTransactions() async {
   }
 }
 
+/// PocketSafe: puts deleted transactions back at once (the "Undo" on the deleted snackbar).
+Future psUndoDelete(List<Transaction> transactions) async {
+  for (final t in transactions) {
+    await database.createOrUpdateTransaction(t);
+    final logs = await (database.select(database.deleteLogs)..where((l) => l.entryPk.equals(t.transactionPk))).get();
+    for (final l in logs) await database.deleteDeleteLog(l.deleteLogPk);
+  }
+  openSnackbar(SnackbarMessage(title: "transaction-restored".tr(), icon: Icons.restore_page_rounded));
+}
+
 void restoreTransaction(
     BuildContext context, DeleteLog deleteLog, Transaction transaction) async {
   if (await database.getCategoryInstanceOrNull(transaction.categoryFk) ==
@@ -134,7 +144,8 @@ void restoreTransaction(
 }
 
 class ActivityPage extends StatefulWidget {
-  const ActivityPage({super.key});
+  const ActivityPage({this.deletedOnly = false, super.key});
+  final bool deletedOnly; // PocketSafe: the "Deleted transactions" page, each one can be restored
 
   @override
   State<ActivityPage> createState() => ActivityPageState();
@@ -163,7 +174,7 @@ class ActivityPageState extends State<ActivityPage> {
       child: PageFramework(
         key: pageState,
         dragDownToDismiss: true,
-        title: "activity-log".tr(),
+        title: widget.deletedOnly ? "deleted-transactions".tr() : "activity-log".tr(),
         listID: pageId,
         floatingActionButton: AnimateFABDelayed(
           fab: AddFAB(
@@ -175,12 +186,14 @@ class ActivityPageState extends State<ActivityPage> {
         ),
         slivers: [
           StreamBuilder<List<TransactionActivityLog>>(
-            stream: database.watchAllTransactionActivityLog(limit: 30),
+            stream: widget.deletedOnly
+                ? Stream.value(<TransactionActivityLog>[])
+                : database.watchAllTransactionActivityLog(limit: 30),
             builder: (context, snapshot1) {
               return Container(
                 child: StreamBuilder<List<TransactionActivityLog>>(
                   stream:
-                      database.watchAllTransactionDeleteActivityLog(limit: 30),
+                      database.watchAllTransactionDeleteActivityLog(limit: widget.deletedOnly ? 50 : 30),
                   builder: (context, snapshot2) {
                     // print(snapshot1.data);
                     // print(snapshot2.data);

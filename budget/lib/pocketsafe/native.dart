@@ -14,6 +14,7 @@ class Caught {
   String get text => json["text"] ?? "";
   int get cents => (json["cents"] as num?)?.toInt() ?? 0;
   String get merchant => json["merchant"] ?? "";
+  bool get named => json["named"] ?? true; // false: the merchant is only the app's title ("novobanco")
   DateTime get time => DateTime.fromMillisecondsSinceEpoch((json["time"] as num).toInt());
   String get state => json["state"] ?? "";
 }

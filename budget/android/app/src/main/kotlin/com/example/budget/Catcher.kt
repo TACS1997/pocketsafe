@@ -4,8 +4,8 @@ import java.text.Normalizer
 
 // PocketSafe purchase catching (not in Cashew): reads payment notifications on the phone, no templates needed.
 
-/** A payment read from a notification. [cents] < 0 = money out. */
-data class Catch(val cents: Long, val merchant: String)
+/** A payment read from a notification. [cents] < 0 = money out; [named] = false when [merchant] is only the app's title. */
+data class Catch(val cents: Long, val merchant: String, val named: Boolean = true)
 
 const val WALLET = "com.google.android.apps.walletnfcrel"
 
@@ -55,8 +55,10 @@ fun catchPayment(pkg: String, title: String, text: String): Catch? {
     val cents = parseAmount(m.groupValues[1].ifEmpty { m.groupValues[2] })?.takeIf { it > 0 } ?: return null
     val incoming = IN.any { n.contains(it) }
     if (pkg != WALLET && !incoming && OUT.none { n.contains(it) }) return null
-    val merchant = if (pkg == WALLET || NO_NAME.any { n.contains(it) }) title.trim()
+    val noName = NO_NAME.any { n.contains(it) }
+    val found = if (pkg == WALLET || noName) null
     else MERCHANT.findAll(text.replace(m.value, " ")).map { it.groupValues[1].trim().replace(LEADING, "") }
-        .firstOrNull { it.length >= 2 && it.any(Char::isLetter) && !Regex("""^\d""").containsMatchIn(it) } ?: title.trim()
-    return Catch(if (incoming) cents else -cents, merchant.trim(' ', '.', '·', '-').take(60))
+        .firstOrNull { it.length >= 2 && it.any(Char::isLetter) && !Regex("""^\d""").containsMatchIn(it) }
+    val merchant = found ?: title.trim()
+    return Catch(if (incoming) cents else -cents, merchant.trim(' ', '.', '·', '-').take(60), named = pkg == WALLET || found != null)
 }

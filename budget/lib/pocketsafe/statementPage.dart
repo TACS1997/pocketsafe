@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:budget/pocketsafe/statementCsv.dart';
-import 'package:budget/pocketsafe/statementCards.dart';
+import 'package:budget/pocketsafe/catching.dart' show addViaPage, psLearned;
+import 'package:budget/pocketsafe/autoFeatures.dart' show psRuleFor;
+import 'package:budget/pocketsafe/caughtInfo.dart' show tidyShop, caughtKey;
 import 'package:budget/database/tables.dart';
 import 'package:budget/pocketsafe/catchingPage.dart';
 import 'package:budget/pocketsafe/native.dart';
@@ -43,7 +45,9 @@ Future openStatementCheck(BuildContext context) async {
       openSnackbar(SnackbarMessage(title: "ps-statement-unknown".tr(), icon: Icons.error_outline_rounded));
       return;
     }
-    await pushRoute(context, StatementCheckPage(rows: rows, addsUp: true));
+    final String? walletPk = await pickStatementWallet(context, "csv:" + (statementBank(text) ?? text.split("\n").first.trim()), statementBank(text));
+    if (walletPk == null) return;
+    await pushRoute(context, StatementCheckPage(rows: rows, addsUp: true, walletPk: walletPk));
     return;
   }
   Map? read;
@@ -57,21 +61,56 @@ Future openStatementCheck(BuildContext context) async {
     return;
   }
   final rows = (read["rows"] as List).map((r) => StatementRow.fromNative(r as Map)).toList();
-  await pushRoute(context, StatementCheckPage(rows: rows, addsUp: read["checked"] == true));
+  final String? walletPk = await pickStatementWallet(context, "pdf:novobanco", "novobanco");
+  if (walletPk == null) return;
+  await pushRoute(context, StatementCheckPage(rows: rows, addsUp: read["checked"] == true, walletPk: walletPk));
+}
+
+/// Which account the statement is from, asked once, before anything is compared or added. The one chosen last time
+/// for this kind of file (or whose name has the bank's name) comes first and is marked.
+Future<String?> pickStatementWallet(BuildContext context, String key, String? bank) async {
+  final wallets = Provider.of<AllWallets>(context, listen: false).list;
+  if (wallets.isEmpty) return appStateSettings["selectedWalletPk"];
+  String plain(String s) => s.toLowerCase().replaceAll(" ", "");
+  final String guess = psLearned("psStatementWallets")[key] ??
+      wallets.where((w) => bank != null && plain(w.name).contains(plain(bank))).firstOrNull?.walletPk ??
+      appStateSettings["selectedWalletPk"];
+  if (wallets.length < 2) return wallets.first.walletPk;
+  final ordered = [...wallets.where((w) => w.walletPk == guess), ...wallets.where((w) => w.walletPk != guess)];
+  final String? picked = await openBottomSheet(
+    context,
+    PopupFramework(
+      title: "ps-statement-which-account".tr(),
+      child: Column(children: [
+        for (final w in ordered)
+          SettingsContainer(
+            title: w.name,
+            icon: w.walletPk == guess ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+            onTap: () => Navigator.pop(context, w.walletPk),
+          ),
+      ]),
+    ),
+  );
+  if (picked != null) await updateSettings("psStatementWallets", psLearned("psStatementWallets")..[key] = picked, updateGlobalState: false);
+  return picked;
 }
 
 class StatementCheckPage extends StatefulWidget {
-  const StatementCheckPage({required this.rows, required this.addsUp, super.key});
+  const StatementCheckPage({required this.rows, required this.addsUp, required this.walletPk, super.key});
   final List<StatementRow> rows;
   final bool addsUp;
+  final String walletPk; // every comparison and every line added uses this account
   @override
   State<StatementCheckPage> createState() => _StatementCheckPageState();
 }
 
 class _StatementCheckPageState extends State<StatementCheckPage> {
   StatementCheck<Transaction>? check;
-  String walletPk = appStateSettings["selectedWalletPk"];
+  late final String walletPk = widget.walletPk;
   String sortBy = "date"; // date | title | amount
+  // Lines added or fixed here stay where they are with a ✓; the matching is only redone when the account changes,
+  // so adding one line never makes another one jump or vanish.
+  final Set<StatementRow> added = {}, fixed = {};
 
   @override
   void initState() {
@@ -94,61 +133,68 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
       amount: r.row.cents / 100,
       dateCreated: DateTime(d.year, d.month, d.day, t.dateCreated.hour, t.dateCreated.minute),
     ));
-    await load();
+    setState(() => fixed.add(r.row));
   }
 
+  /// The normal Add page's fields from the statement: name, amount, day, account, the category you used for this
+  /// name before (with its subcategory) and the bank's full description as the note.
   Future<Map<String, String?>> params(StatementRow r) async {
-    final similar = await database.getSimilarAssociatedTitles(title: r.title, limit: 1, tryToCompleteSearch: true);
+    final title = shownTitle(r);
+    final similar = await database.getSimilarAssociatedTitles(title: title, limit: 1, tryToCompleteSearch: true);
+    final rule = psRuleFor(title) ?? psRuleFor(r.description); // its category only: the account is the one you chose
+    final TransactionCategory? cat = rule?["categoryPk"] != null
+        ? await database.getCategoryInstanceOrNull(rule!["categoryPk"])
+        : similar.firstOrNull?.category;
+    // Never suggest Balance Correction ("0"): the app treats it as a transfer and pairs it with another account.
     return {
-      "title": r.title,
+      "title": title,
       "amount": (r.cents / 100).toString(),
       "date": r.date.add(Duration(hours: 12)).toIso8601String(),
       "walletPk": walletPk,
-      if (similar.isNotEmpty) "categoryPk": similar.first.category.categoryPk,
+      if (r.description != title) "notes": r.description, // the bank's own text, now that the name is cleaned
+      if (cat != null && cat.categoryPk != "0") "categoryPk": cat.mainCategoryPk ?? cat.categoryPk,
+      if (cat?.mainCategoryPk != null) "subcategoryPk": cat!.categoryPk,
     };
   }
 
-  Future add(StatementRow r) async {
-    await processAddTransactionRouteFromParams(context, await params(r));
-    await load();
+  /// The name you gave this line before, else the bank's text without its codes, tidied.
+  String shownTitle(StatementRow r) =>
+      psLearned("psCatchNames")[caughtKey(r.title)] ?? tidyShop(cleanStatementTitle(r.title, pt: context.locale.languageCode == "pt"));
+
+  Future<bool> add(StatementRow r) async {
+    final p = await params(r);
+    final saved = await addViaPage(context, p);
+    if (saved == null) return false;
+    // A name you changed on the Add page is used for this bank text from then on (here and in caught notifications).
+    if (saved.name.trim().isNotEmpty && saved.name != p["title"])
+      await updateSettings("psCatchNames", psLearned("psCatchNames")..[caughtKey(r.title)] = saved.name, updateGlobalState: false);
+    setState(() => added.add(r));
+    return true;
   }
 
-  /// Asks which account the statement is from (the matching is redone for it), then adds what's still missing
-  /// quietly and says once at the end how many went in.
+  /// Opens the normal Add page for each missing line in turn: saving opens the next, going back stops.
   Future addAll() async {
-    final wallets = Provider.of<AllWallets>(context, listen: false).list;
-    final String? picked = wallets.length < 2
-        ? walletPk
-        : await openBottomSheet(
-            context,
-            PopupFramework(
-              title: "ps-statement-which-account".tr(),
-              child: Column(children: [
-                for (final w in wallets)
-                  SettingsContainer(
-                    title: w.name,
-                    icon: w.walletPk == walletPk ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                    onTap: () => Navigator.pop(context, w.walletPk),
-                  ),
-              ]),
-            ),
-          );
-    if (picked == null) return;
-    walletPk = picked;
-    await load();
-    final missing = sorted(check!.rows.where((r) => r.state == RowState.missing).toList());
-    if (missing.isEmpty) return;
-    // One card per movement (see statementCards.dart); back stops, and the list shows what's left.
-    final result = CardsResult();
-    await pushRoute(context, StatementCardsPage(rows: missing.map((r) => r.row).toList(), walletPk: walletPk, result: result));
-    await load();
-    if (result.added + result.skipped > 0)
+    final todo = sorted(check!.rows.where((r) => r.state == RowState.missing && !added.contains(r.row)).toList());
+    var n = 0;
+    for (final r in todo) {
+      if (!mounted || !await add(r.row)) break;
+      n++;
+    }
+    if (n > 0 && mounted)
       openSnackbar(SnackbarMessage(
-        title: "ps-statement-added".tr(namedArgs: {"added": result.added.toString(), "total": missing.length.toString()}),
-        description: result.skipped > 0 ? "ps-cards-skipped".tr(namedArgs: {"n": result.skipped.toString()}) : null,
+        title: "ps-statement-added".tr(namedArgs: {"added": n.toString(), "total": todo.length.toString()}),
         icon: Icons.fact_check_rounded,
       ));
   }
+
+  Widget done(String key) => Padding(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary, size: 20),
+          SizedBox(width: 4),
+          TextFont(text: key.tr(), fontSize: 14),
+        ]),
+      );
 
   List<RowCheck<Transaction>> sorted(List<RowCheck<Transaction>> list) => list
     ..sort((a, b) => sortBy == "title"
@@ -177,6 +223,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     final c = check;
     final missing = sorted(c?.rows.where((r) => r.state == RowState.missing).toList() ?? []);
     final differs = sorted(c?.rows.where((r) => r.state == RowState.differs).toList() ?? []);
+    final waiting = missing.where((r) => !added.contains(r.row)).length;
     final ok = c?.rows.where((r) => r.state == RowState.ok).length ?? 0;
     return PageFramework(
       title: "ps-statement-title".tr(),
@@ -214,10 +261,10 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
             "ps-statement-bank".tr() + ": " + caughtMoney(context, r.row.cents) + " · " + day(r.row.date) + "\n" +
                 "ps-statement-app".tr() + ": " + r.entry!.title + " · " + caughtMoney(context, r.entry!.cents) +
                 " · " + day(r.entry!.date),
-            [FilledButton.tonal(onPressed: () => fix(r), child: Text("ps-statement-fix".tr()))],
+            [fixed.contains(r.row) ? done("ps-statement-fixed") : FilledButton.tonal(onPressed: () => fix(r), child: Text("ps-statement-fix".tr()))],
           ),
         if (missing.isNotEmpty) SettingsHeader(title: "ps-statement-missing".tr()),
-        if (missing.length > 1)
+        if (waiting > 1)
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 18),
             child: Align(
@@ -226,8 +273,11 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
             ),
           ),
         for (final r in missing)
-          line(r.row.title, caughtMoney(context, r.row.cents) + " · " + day(r.row.date) + "\n" + r.row.description,
-              [FilledButton.tonal(onPressed: () => add(r.row), child: Text("add".tr()))]),
+          line(shownTitle(r.row), caughtMoney(context, r.row.cents) + " · " + day(r.row.date) + "\n" + r.row.description, [
+            added.contains(r.row)
+                ? done("ps-statement-was-added")
+                : FilledButton.tonal(onPressed: () => add(r.row), child: Text("add".tr())),
+          ]),
         if ((c?.appOnly ?? []).isNotEmpty) SettingsHeader(title: "ps-statement-app-only".tr()),
         for (final e in c?.appOnly ?? <AppEntry<Transaction>>[])
           line(e.title, caughtMoney(context, e.cents) + " · " + day(e.date), []),

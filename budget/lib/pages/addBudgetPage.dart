@@ -119,8 +119,9 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
   int selectedPeriodLength = 1;
   DateTime selectedStartDate = DateTime.now().firstDayOfMonth();
   DateTime? selectedEndDate;
-  late Color? selectedColor =
-      widget.budget?.colour == null ? null : HexColor(widget.budget?.colour);
+  late Color? selectedColor = widget.budget?.colour == null
+      ? (widget.budget == null ? psRandomColour(context) : null)
+      : HexColor(widget.budget?.colour);
   String selectedRecurrence = "Monthly";
   bool selectedPin = true;
   bool selectedShared = false;

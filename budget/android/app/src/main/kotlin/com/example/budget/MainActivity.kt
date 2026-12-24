@@ -25,7 +25,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
-        editId = intent?.getLongExtra("caughtEdit", -1)?.takeIf { it > 0 }
+        editId = intent?.getLongExtra("caughtEdit", -1)?.takeIf { it > 0 }?.also { Notify.cancel(this, it) }
         val ch = MethodChannel(engine.dartExecutor.binaryMessenger, "pocketsafe/native")
         Bridge.channel = ch
         // Android (Xiaomi above all) may have dropped the notification reader while the app was closed: ask for it back.
@@ -75,7 +75,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getLongExtra("caughtEdit", -1).takeIf { it > 0 }?.let { editId = it; Bridge.changed() }
+        intent.getLongExtra("caughtEdit", -1).takeIf { it > 0 }?.let { editId = it; Notify.cancel(this, it); Bridge.changed() }
     }
 
     override fun onDestroy() { Bridge.channel = null; super.onDestroy() }

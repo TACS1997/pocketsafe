@@ -22,15 +22,23 @@ List<Map<String, dynamic>> psRules() =>
     [for (final r in (appStateSettings["psRules"] ?? []) as List) Map<String, dynamic>.from(r)];
 Future savePsRules(List<Map<String, dynamic>> r) => updateSettings("psRules", r, updateGlobalState: false);
 
-/// First rule whose word is in the title sets the category and/or account (caught, CSV and e-mail lines only).
-Transaction psApplyRules(Transaction t) {
-  if (!psOn("rules")) return t;
-  const auto = [MethodAdded.appLink, MethodAdded.csv, MethodAdded.email];
-  if (!auto.contains(t.methodAdded)) return t;
-  final title = t.name.toLowerCase();
+/// The first rule whose word is in [text] (null when rules are off or none fits).
+Map<String, dynamic>? psRuleFor(String text) {
+  if (!psOn("rules")) return null;
+  final title = text.toLowerCase();
   for (final r in psRules()) {
     final String w = (r["contains"] ?? "").toString().toLowerCase().trim();
-    if (w.isEmpty || !title.contains(w)) continue;
+    if (w.isNotEmpty && title.contains(w)) return r;
+  }
+  return null;
+}
+
+/// First rule whose word is in the title sets the category and/or account (caught, CSV and e-mail lines only).
+Transaction psApplyRules(Transaction t) {
+  const auto = [MethodAdded.appLink, MethodAdded.csv, MethodAdded.email];
+  if (!auto.contains(t.methodAdded)) return t;
+  final r = psRuleFor(t.name);
+  if (r != null) {
     return t.copyWith(
       categoryFk: r["categoryPk"] ?? t.categoryFk,
       subCategoryFk: r["categoryPk"] == null ? Value(t.subCategoryFk) : Value(null),

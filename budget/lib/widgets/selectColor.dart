@@ -52,6 +52,20 @@ class _SelectColorState extends State<SelectColor> {
   int? selectedIndex;
   bool useSystemColor = appStateSettings["accentSystemColor"];
   List<Color> selectableColorsList = [];
+  final ScrollController psScroll = ScrollController();
+
+  /// PocketSafe: show the chosen colour (new things start with a random one) without having to look for it.
+  void psShowSelected() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!psScroll.hasClients || selectedIndex == null || selectedIndex! < 0) return;
+        final double x = 12 + selectedIndex! * 65.0 - (psScroll.position.viewportDimension - 65) / 2;
+        psScroll.jumpTo(x.clamp(0, psScroll.position.maxScrollExtent));
+      });
+
+  @override
+  void dispose() {
+    psScroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -74,6 +88,7 @@ class _SelectColorState extends State<SelectColor> {
               selectedIndex = index;
               selectedColor = widget.selectedColor;
             });
+            psShowSelected();
             return;
           }
           index++;
@@ -98,8 +113,11 @@ class _SelectColorState extends State<SelectColor> {
         enableBottom: false,
         enableStart: getHorizontalPaddingConstrained(context) > 0,
         enableEnd: getHorizontalPaddingConstrained(context) > 0,
-        child: ClipRRect(
-          child: ListView.builder(
+        // PocketSafe: a plain clip and its own layer, so scrolling the colours doesn't repaint the page (was laggy)
+        child: ClipRect(
+          child: RepaintBoundary(
+           child: ListView.builder(
+            controller: psScroll,
             addAutomaticKeepAlives: true,
             clipBehavior: Clip.none,
             scrollDirection: Axis.horizontal,
@@ -175,6 +193,7 @@ class _SelectColorState extends State<SelectColor> {
                           ),
               );
             },
+           ),
           ),
         ),
       );

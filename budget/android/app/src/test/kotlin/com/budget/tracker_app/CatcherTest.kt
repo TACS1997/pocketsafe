@@ -21,20 +21,20 @@ class CatcherTest {
 
     /** Reported by the owner as "not understood" in 0.1. */
     @Test fun transferAvailableInDestination() {
-        assertEquals(Catch(-1, "Novo Banco"), catchPayment("x.bank", "Novo Banco", "O valor de 0.01€ ja esta disponivel na conta do destino."))
-        assertEquals(Catch(-2500, "MB WAY"), catchPayment("x", "MB WAY", "O valor de 25,00€ já está disponível na conta de destino"))
+        assertEquals(Catch(-1, "Novo Banco", false), catchPayment("x.bank", "Novo Banco", "O valor de 0.01€ ja esta disponivel na conta do destino."))
+        assertEquals(Catch(-2500, "MB WAY", false), catchPayment("x", "MB WAY", "O valor de 25,00€ já está disponível na conta de destino"))
     }
 
     /** Owner's notifications, 2026-12-22. */
     @Test fun novoBancoCardMovementAndTransferIn() {
-        assertEquals(Catch(-101, "novobanco"), catchPayment("pt.novobanco.nbsmarter", "novobanco", "Movimento de 1,01 EUR no Cartão 4261 50** **** 9772 em 2026-12-22 08:46."))
-        assertEquals(Catch(2852, "MB WAY"), catchPayment(MBWAY, "MB WAY", "Recebeu uma transferência de 28.52€"))
+        assertEquals(Catch(-101, "novobanco", false), catchPayment("pt.novobanco.nbsmarter", "novobanco", "Movimento de 1,01 EUR no Cartão 1111 22** **** 3344 em 2026-12-22 08:46."))
+        assertEquals(Catch(2852, "MB WAY", false), catchPayment(MBWAY, "MB WAY", "Recebeu uma transferência de 28.52€"))
     }
 
     /** Owner's notifications, 2026-12-24 (MB WAY NFC and the bank's card line for the same 6,29). */
     @Test fun mbwayNfcPurchase() {
-        assertEquals(Catch(-629, "LEROY MERLIN VISEU"), catchPayment(MBWAY, "Compra NFC", "Compra com NFC no comerciante LEROY MERLIN VISEU, no valor de 6.29€, efetuada."))
-        assertEquals(Catch(-629, "novobanco"), catchPayment("pt.novobanco.nbsmarter", "novobanco", "Movimento de 6,29 EUR no Cartão 4261 50** **** 9772 em 2026-12-24 10:55."))
+        assertEquals(Catch(-629, "LOJA EXEMPLO LISBOA"), catchPayment(MBWAY, "Compra NFC", "Compra com NFC no comerciante LOJA EXEMPLO LISBOA, no valor de 6.29€, efetuada."))
+        assertEquals(Catch(-629, "novobanco", false), catchPayment("pt.novobanco.nbsmarter", "novobanco", "Movimento de 6,29 EUR no Cartão 1111 22** **** 3344 em 2026-12-24 10:55."))
     }
 
     @Test fun notPayments() {

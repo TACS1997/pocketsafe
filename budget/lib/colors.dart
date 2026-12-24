@@ -1,3 +1,4 @@
+import 'dart:math' show Random;
 import 'package:budget/functions.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:flutter/foundation.dart';
@@ -278,6 +279,12 @@ String? toHexString(Color? color) {
   }
   String valueString = color.value.toRadixString(16);
   return "0x" + valueString;
+}
+
+/// PocketSafe: something new starts with a random colour from the picker's list; it can be changed as before.
+Color psRandomColour(context) {
+  final l = selectableColors(context);
+  return l[Random().nextInt(l.length)];
 }
 
 List<Color> selectableColors(context) {

@@ -545,6 +545,12 @@ class _SettingsPageContentState extends State<SettingsPageContent> {
                 icon: appStateSettings["outlinedIcons"] ? Icons.summarize_outlined : Icons.summarize_rounded,
               ),
               SettingsContainerOpenPage(
+                openPage: ActivityPage(deletedOnly: true),
+                title: "deleted-transactions".tr(),
+                description: "ps-deleted-desc".tr(),
+                icon: Icons.restore_from_trash_rounded,
+              ),
+              SettingsContainerOpenPage(
                 openPage: ActivityPage(),
                 title: "transaction-activity-log".tr(),
                 icon: appStateSettings["outlinedIcons"] ? Icons.ballot_outlined : Icons.ballot_rounded,

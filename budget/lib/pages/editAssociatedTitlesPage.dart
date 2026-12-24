@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/entityNames.dart' show psDeleteCodeEntities;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addAssociatedTitlePage.dart';
@@ -99,6 +100,12 @@ class _EditAssociatedTitlesPageState extends State<EditAssociatedTitlesPage> {
                     AddAssociatedTitlePage(),
                   );
                 },
+              ),
+              DropdownItemMenu(
+                id: "ps-entity-codes",
+                label: "ps-entity-codes".tr(),
+                icon: Icons.cleaning_services_rounded,
+                action: () => psDeleteCodeEntities(context),
               ),
               DropdownItemMenu(
                 id: "settings",

@@ -1,4 +1,6 @@
+import 'package:budget/pages/activityPage.dart' show psUndoDelete;
 import 'package:budget/pocketsafe/payees.dart' show PayeePicker;
+import 'package:budget/pocketsafe/entityNames.dart' show psEntityOnSave, psLooksLikeCode;
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/database/generatePreviewData.dart';
 import 'package:budget/database/tables.dart';
@@ -506,7 +508,8 @@ class _AddTransactionPageState extends State<AddTransactionPage>
         // } else {
         //   await addAssociatedTitles(selectedTitle!, selectedCategory!);
         // }
-        await addAssociatedTitles(selectedTitle!, selectedCategory!);
+        // PocketSafe: asks before saving a new entity, and whether a similar one is the same (may rename this one)
+        selectedTitle = await psEntityOnSave(context, selectedTitle!, selectedCategory!);
       }
 
       Transaction createdTransaction = await createTransaction();
@@ -3151,6 +3154,7 @@ class _EnterTextButtonState extends State<EnterTextButton> {
 
 Future<bool> addAssociatedTitles(
     String selectedTitle, TransactionCategory selectedCategory) async {
+  if (psLooksLikeCode(selectedTitle)) return false; // PocketSafe: bank codes (TRANSF.0035…) are not entities
   if (appStateSettings["autoAddAssociatedTitles"]) {
     try {
       TransactionAssociatedTitleWithCategory? foundTitle =
@@ -3616,7 +3620,9 @@ void deleteTransactionPopup(
         SnackbarMessage(
           title: "deleted-transaction".tr(),
           icon: Icons.delete,
-          description: transactionName,
+          description: (transactionName ?? "") + " · " + "ps-tap-undo".tr(), // PocketSafe
+          onTap: () => psUndoDelete([transaction]),
+          timeout: Duration(seconds: 6),
         ),
       );
     });
@@ -3699,6 +3705,10 @@ Future deleteTransactionsPopup(
       popRoute(context);
     }
     openLoadingPopupTryCatch(() async {
+      // PocketSafe: kept so the snackbar can undo
+      final List<Transaction> gone = (await (database.select(database.transactions)
+                ..where((t) => t.transactionPk.isIn(transactionPks)))
+              .get());
       await database.deleteTransactions(transactionPks);
       openSnackbar(
         SnackbarMessage(
@@ -3708,7 +3718,10 @@ Future deleteTransactionsPopup(
               " " +
               (transactionPks.length == 1
                   ? "transaction".tr().toLowerCase()
-                  : "transactions".tr().toLowerCase()),
+                  : "transactions".tr().toLowerCase()) +
+              " · " + "ps-tap-undo".tr(),
+          onTap: () => psUndoDelete(gone),
+          timeout: Duration(seconds: 6),
         ),
       );
     });

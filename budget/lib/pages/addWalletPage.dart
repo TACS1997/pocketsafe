@@ -60,8 +60,9 @@ class _AddWalletPageState extends State<AddWalletPage> {
   bool? canAddWallet;
 
   String? selectedTitle;
-  late Color? selectedColor =
-      widget.wallet?.colour == null ? null : HexColor(widget.wallet?.colour);
+  late Color? selectedColor = widget.wallet?.colour == null
+      ? (widget.wallet == null ? psRandomColour(context) : null)
+      : HexColor(widget.wallet?.colour);
   String? selectedIconName;
   Map<String, dynamic> currencies = {};
   bool customCurrencyIcon = false;

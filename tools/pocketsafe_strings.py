@@ -51,6 +51,9 @@ S = {
  "ps-loan-still-have": ("How much of it I still have", "Quanto ainda tenho dele"),
  "ps-loan-offset": ("Loan not in the account: {loan}", "Empréstimo fora da conta: {loan}"),
  # Cashew's pt-PT text was wrong for these
+ "make-subcategory": ("Move into another category", "Mover para dentro de outra categoria"),
+ "make-subcategory-of": ("Move into", "Mover para dentro de"),
+ "ps-make-sub-desc": ("Turns this category into a subcategory of another. To add a subcategory here, use + below.", "Passa esta categoria a subcategoria de outra. Para criar uma subcategoria aqui, use o + em baixo."),
  "correct-total-balance": ("Correct Total Balance", "Corrigir saldo total"),
  "default-category-account-amount-balancing": ("Balance Correction", "Correção de saldo"),
  "update-total-balance": ("Update Total Balance", "Atualizar o saldo total"),
@@ -95,10 +98,7 @@ S = {
  "ps-translate-categories": ("Category names in the app's language", "Nomes das categorias na língua da app"),
  "ps-translate-categories-desc": ("Default names like Groceries/Mercearia follow the language; names you typed stay as they are",
                                   "Nomes de origem como Mercearia/Groceries seguem a língua; os nomes que escreveu ficam como estão"),
- "ps-cards-progress": ("{n} of {total}", "{n} de {total}"),
  "ps-cards-choose-category": ("Choose a category", "Escolha uma categoria"),
- "ps-cards-skip": ("Skip", "Saltar"),
- "ps-cards-skipped": ("{n} skipped", "{n} saltados"),
  "ps-low-balance": ("Warn me when the balance is low", "Avisar quando o saldo estiver baixo"),
  "ps-low-balance-off": ("Off", "Desligado"),
  "ps-low-balance-on": ("Below {limit}", "Abaixo de {limit}"),
@@ -320,8 +320,8 @@ S = {
  "ps-f-settleUp-desc": ("Balance per person, mark as paid, settle-up message", "Saldo por pessoa, marcar como pago, mensagem para acertar"),
  "ps-f-repeatingSplits": ("Repeating splits", "Divisões que se repetem"),
  "ps-f-repeatingSplits-desc": ("Rent or internet split every month by itself", "Renda ou internet divididas todos os meses sozinhas"),
- "ps-f-household": ("Household view", "Vista da casa"),
- "ps-f-household-desc": ("Totals of everything you share", "Totais de tudo o que partilha"),
+ "ps-f-household": ("Shared spending", "Gastos partilhados"),
+ "ps-f-household-desc": ("This month, what was spent in each account, budget or goal you share, and by whom", "Este mês, quanto se gastou em cada conta, orçamento ou meta que partilha, e quem gastou"),
  "ps-f-netWorthChart": ("Net worth over time", "Património ao longo do tempo"),
  "ps-f-netWorthChart-desc": ("Chart of your total money month by month", "Gráfico do seu dinheiro total mês a mês"),
  "ps-f-reports": ("Monthly and yearly report", "Relatório do mês e do ano"),
@@ -660,6 +660,19 @@ S = {
  "ps-long-term-debt": ("Long term debt", "Dívida a longo prazo"),
  "ps-one-time-debt": ("One time debt", "Dívida única"),
  "ps-cards-order": ("Drag ☰ to change the order on Home", "Arraste ☰ para mudar a ordem no Início"),
+ "ps-statement-was-added": ("Added", "Adicionado"),
+ "ps-statement-fixed": ("Fixed", "Corrigido"),
+ "ps-entity-same": ("Same entity?", "A mesma entidade?"),
+ "ps-entity-same-desc": ("Is “{name}” the same as “{other}”, which you already have? If so, this one is saved as “{other}”, and so is this name from now on.", "«{name}» é a mesma que «{other}», que já tem? Se sim, este movimento fica como «{other}», e este nome passa a ficar assim daqui em diante."),
+ "ps-entity-save": ("Save entity?", "Guardar entidade?"),
+ "ps-entity-save-desc": ("Save “{name}” as an entity, so its name and category are suggested next time?", "Guardar «{name}» como entidade, para que o nome e a categoria sejam sugeridos da próxima vez?"),
+ "ps-entity-codes": ("Delete the ones that are codes", "Apagar as que são códigos"),
+ "ps-entity-codes-desc": ("{n} entities look like bank codes, not names:", "{n} entidades parecem códigos do banco e não nomes:"),
+ "ps-entity-codes-none": ("No entity looks like a bank code.", "Nenhuma entidade parece um código do banco."),
+ "ps-yes": ("Yes", "Sim"),
+ "ps-no": ("No", "Não"),
+ "ps-tap-undo": ("tap to undo", "toque para anular"),
+ "ps-deleted-desc": ("The last 50 you deleted; tap one to restore it", "As últimas 50 que apagou; toque numa para a restaurar"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 
@@ -670,4 +683,16 @@ for name, i in (("en.json", 0), ("pt-PT.json", 1), ("pt.json", 1)):
     for k, v in S.items():
         data[k] = v[i]
     json.dump(data, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+# Every name a default category ever had, in any language (Cashew's sheet plus ours), so a category still called
+# "Contas e taxas" or "Correção do equilíbrio" is recognised and renamed to the current language (shopCategories.dart).
+import csv
+CAT_KEYS = [r[0] for r in csv.reader(open(os.path.join(d, "..", "translations.csv"), encoding="utf-8")) if r and r[0].startswith("default-category-")]
+aliases = {}
+for r in csv.reader(open(os.path.join(d, "..", "translations.csv"), encoding="utf-8")):
+    if r and r[0] in CAT_KEYS:
+        aliases[r[0]] = sorted({c.strip().lower() for c in r[1:] if c.strip()})
+for k in CAT_KEYS + ["ps-cat-health", "ps-cat-pets"]:
+    if k in S:
+        aliases[k] = sorted(set(aliases.get(k, [])) | {v.strip().lower() for v in S[k]})
+json.dump(aliases, open(os.path.join(d, "category_aliases.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print("ok", len(S))

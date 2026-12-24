@@ -251,7 +251,7 @@ class _EditPersonPageState extends State<EditPersonPage> {
   late final email = TextEditingController(text: widget.person?.email);
   late final emoji = TextEditingController(text: widget.person?.emoji);
   late final notes = TextEditingController(text: widget.person?.notes);
-  late Color? colour = widget.person?.colour == null ? null : HexColor(widget.person!.colour);
+  late Color? colour = widget.person?.colour == null ? (widget.person == null ? psRandomColour(context) : null) : HexColor(widget.person!.colour);
   late final bool isEntity = widget.person?.entity ?? widget.entity;
 
   String? get error {

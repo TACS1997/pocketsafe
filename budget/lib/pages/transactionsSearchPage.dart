@@ -202,7 +202,8 @@ class TransactionsSearchPageState extends State<TransactionsSearchPage>
                     Expanded(
                       child: TextInput(
                         controller: searchInputController,
-                        autoFocus: true,
+                        // PocketSafe: only the search button opens the keyboard; "view all" lists (opened with filters) don't
+                        autoFocus: widget.initialFilters == null,
                         labelText: "search-placeholder".tr(),
                         icon: appStateSettings["outlinedIcons"]
                             ? Icons.search_outlined

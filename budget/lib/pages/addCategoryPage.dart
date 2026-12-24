@@ -65,7 +65,7 @@ class _AddCategoryPageState extends State<AddCategoryPage>
   late String? selectedImage = widget.category == null ? "image.png" : null;
   String? selectedEmoji;
   late Color? selectedColor = widget.category?.colour == null
-      ? null
+      ? (widget.category == null ? psRandomColour(context) : null)
       : HexColor(widget.category?.colour);
   late bool selectedIncome = widget.initiallyIsExpense == false;
   bool? canAddCategory;
@@ -776,6 +776,7 @@ class _AddCategoryPageState extends State<AddCategoryPage>
                             );
                         },
                         title: "make-subcategory".tr(),
+                        description: "ps-make-sub-desc".tr(), // PocketSafe: it moves this category, it doesn't add one
                         icon: appStateSettings["outlinedIcons"]
                             ? Icons.move_to_inbox_outlined
                             : Icons.move_to_inbox_rounded,

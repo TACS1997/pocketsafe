@@ -75,7 +75,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
 
   String? selectedTitle;
   late Color? selectedColor = widget.objective?.colour == null
-      ? null
+      ? (widget.objective == null ? psRandomColour(context) : null)
       : HexColor(widget.objective?.colour);
   late String? selectedImage = widget.objective == null ? "image.png" : null;
   String? selectedEmoji;

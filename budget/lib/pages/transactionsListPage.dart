@@ -1,3 +1,4 @@
+import 'package:budget/pages/activityPage.dart' show ActivityPage;
 import 'package:budget/pages/transactionFilters.dart';
 import 'package:budget/pages/upcomingOverdueTransactionsPage.dart';
 import 'package:budget/struct/defaultPreferences.dart';
@@ -148,6 +149,12 @@ class TransactionsListPageState extends State<TransactionsListPage>
                 : Icons.filter_alt_rounded,
             isSelected: searchFilters.isClear() == false,
           ),
+        ),
+        IconButton(
+          padding: EdgeInsetsDirectional.all(15 - 8),
+          tooltip: "deleted-transactions".tr(), // PocketSafe: deleted ones, to restore
+          onPressed: () => pushRoute(context, ActivityPage(deletedOnly: true)),
+          icon: Icon(Icons.restore_from_trash_rounded),
         ),
         IconButton(
           padding: EdgeInsetsDirectional.all(15),

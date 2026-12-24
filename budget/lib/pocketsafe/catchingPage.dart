@@ -2,6 +2,7 @@
 import 'package:budget/pocketsafe/catching.dart';
 import 'package:budget/pocketsafe/feedback.dart';
 import 'package:budget/pocketsafe/native.dart';
+import 'package:budget/pocketsafe/caughtInfo.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
 import 'package:budget/widgets/globalSnackbar.dart';
@@ -130,13 +131,12 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    TextFont(text: c.merchant, fontSize: 16, fontWeight: FontWeight.bold),
+                    TextFont(text: tidyShop(c.merchant), fontSize: 16, fontWeight: FontWeight.bold),
                     TextFont(text: caughtMoney(context, c.cents) + " · " + intl.DateFormat.MMMd(context.locale.toString()).add_Hm().format(c.time), fontSize: 13),
                   ]),
                 ),
                 TextButton(onPressed: () => act(c, "ignored"), child: Text("ps-ignore".tr())),
-                TextButton(onPressed: () async { await processEdit(c); await load(); }, child: Text("edit".tr())),
-                FilledButton.tonal(onPressed: () => act(c, "add"), child: Text("add".tr())),
+                FilledButton.tonal(onPressed: () async { await syncEdit(c); await load(); }, child: Text("add".tr())),
               ]),
             ),
           SettingsHeader(title: "ps-catch-apps".tr()),
@@ -201,10 +201,6 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
   }
 }
 
-Future processEdit(Caught c) async {
-  await setCaughtState(c.id, "done");
-  await syncEdit(c);
-}
 
 /** Sends the texts it couldn't read (with an optional note) as a bug report, so the reader can learn them. */
 Future reportUnknown(BuildContext context, List<Caught> unknown) async {

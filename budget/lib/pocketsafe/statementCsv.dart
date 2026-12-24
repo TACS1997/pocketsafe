@@ -68,3 +68,24 @@ List<StatementRow>? parseStatementCsv(String text) {
   }
   return null;
 }
+
+/// A statement line's name without the bank's codes: "TPA-CAFE EXEMPLO   LOULE" → "CAFE EXEMPLO LOULE",
+/// "TPA-LJ12345-CENTRO 1000-001 LISBOA" → "LJ12345-CENTRO LISBOA", "TRANSF.0099… 2W00…" → "Transferência".
+/// The full text stays in the note.
+String cleanStatementTitle(String s, {bool pt = true}) {
+  var t = s.replaceAll(RegExp(r"\s+"), " ").trim();
+  if (RegExp(r"^(TRANSF|TRF|TRANSFERENCIA|TRANSFERÊNCIA)[.\s]*[\d\s]*([A-Z0-9]{6,})?$", caseSensitive: false).hasMatch(t))
+    return pt ? "Transferência" : "Transfer";
+  t = t.replaceFirst(RegExp(r"^(?:(?:TPA|POS|COMPRA(?: CART[AÃ]O)?|DD|LEV)[\s.\-:]+|PAG\.)", caseSensitive: false), "");
+  t = t.replaceAll(RegExp(r"\b\d{4}-\d{3}\b"), " ").replaceAll(RegExp(r"\s+"), " ").trim(); // postcodes
+  return t.isEmpty ? s.trim() : t;
+}
+
+/// The bank a statement's text names, for picking its account: the first of these words found.
+const statementBanks = ["abanca", "novobanco", "novo banco", "caixa geral", "cgd", "millennium", "santander", "bpi",
+  "montepio", "activobank", "credito agricola", "bankinter", "revolut", "moey", "ctt", "unicre", "wizink"];
+String? statementBank(String text) {
+  final t = _plain(text);
+  for (final b in statementBanks) if (t.contains(b)) return b;
+  return null;
+}

@@ -89,6 +89,7 @@ const List<String> _defaultCategoryKeys = [
   "default-category-dining", "default-category-groceries", "default-category-shopping", "default-category-transit",
   "default-category-entertainment", "default-category-bills-fees", "default-category-gifts", "default-category-beauty",
   "default-category-work", "default-category-travel", "default-category-income", "default-category-account-amount-balancing",
+  "default-category-sports",
   "ps-cat-health", "ps-cat-pets",
 ];
 
@@ -96,13 +97,12 @@ const List<String> _defaultCategoryKeys = [
 /// app's language. Names the user typed are left alone. Off with the "translate category names" setting.
 Future translateDefaultCategoryNames() async {
   if (appStateSettings["psTranslateCategories"] == false) return;
-  final Map<String, Set<String>> known = {for (final k in _defaultCategoryKeys) k: {}};
-  for (final lang in ["en", "pt-PT"]) {
-    final Map data = jsonDecode(await rootBundle.loadString("assets/translations/generated/$lang.json"));
-    for (final k in _defaultCategoryKeys) {
-      if (data[k] is String) known[k]!.add((data[k] as String).trim().toLowerCase());
-    }
-  }
+  // Every name each default category ever had, in every language (written by tools/pocketsafe_strings.py), so old
+  // names like "Contas e taxas" (Cashew's Brazilian) or "Correção do equilíbrio" are recognised too.
+  final Map aliases = jsonDecode(await rootBundle.loadString("assets/translations/generated/category_aliases.json"));
+  final Map<String, Set<String>> known = {
+    for (final k in _defaultCategoryKeys) k: {for (final n in (aliases[k] as List? ?? [])) n.toString()}
+  };
   for (final c in await database.getAllCategories()) {
     final String name = c.name.trim().toLowerCase();
     for (final k in _defaultCategoryKeys) {

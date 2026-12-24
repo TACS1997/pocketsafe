@@ -439,7 +439,8 @@ class SettingsContainerOutlined extends StatelessWidget {
               text: title,
               fontSize: isExpanded == false ? 16 : 14.5,
               maxLines: 1,
-              overflow: TextOverflow.clip,
+              // PocketSafe: a long name slides instead of being cut ("Partilha de" lost "despesas")
+              marquee: true,
             )
           : Column(
               mainAxisAlignment: MainAxisAlignment.start,

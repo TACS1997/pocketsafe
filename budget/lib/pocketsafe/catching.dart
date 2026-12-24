@@ -8,7 +8,7 @@ import 'package:budget/pocketsafe/splitLoans.dart';
 import 'package:budget/struct/iconObjects.dart';
 import 'package:flutter/scheduler.dart';
 // PocketSafe purchase catching (not in Cashew): the native listener reads payment notifications; here the
-// confirmed ones (Add / Edit) become transactions. Nothing is added without the user's tap.
+// ones you save on the filled-in Add page become transactions. Nothing is added without the user's tap.
 import 'package:budget/main.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -18,6 +18,10 @@ import 'package:budget/pocketsafe/debts.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:budget/widgets/util/appLinks.dart';
 import 'package:budget/pocketsafe/native.dart';
+import 'package:budget/pocketsafe/caughtInfo.dart';
+import 'package:budget/pocketsafe/autoFeatures.dart' show psRuleFor;
+import 'package:budget/database/tables.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 
 bool _syncing = false;
@@ -89,18 +93,32 @@ void initPocketSafeCatching() {
   syncCaught();
 }
 
-/** Params for Cashew's app-link "add transaction" code, with the category you used last time for this shop. */
+Map<String, dynamic> psLearned(String key) => Map<String, dynamic>.from(appStateSettings[key] ?? {});
+Map<String, dynamic> _learned(String key) => Map<String, dynamic>.from(appStateSettings[key] ?? {});
+String? _card(Caught c) => caughtCard(c.text) == null ? null : "card:${caughtCard(c.text)}";
+
+/** Params for Cashew's app-link "add transaction" code: the name you gave this shop before (else tidied), the
+ * category you used for it, the account you used for this card or app, the time written in the text, and the
+ * notification's own text as the note. */
 Future<Map<String, String?>> caughtParams(Caught c) async {
-  final similar = await database.getSimilarAssociatedTitles(title: c.merchant, limit: 1, tryToCompleteSearch: true);
+  final String title = (c.named ? _learned("psCatchNames")[caughtKey(c.merchant)] : null) ?? tidyShop(c.merchant);
+  final similar = await database.getSimilarAssociatedTitles(title: title, limit: 1, tryToCompleteSearch: true);
+  final wallets = _learned("psCatchWallets");
+  final rule = psRuleFor(title) ?? psRuleFor(c.text); // your "if this then that" rules win over what was learned
+  final String? walletPk = rule?["walletPk"] ?? wallets[_card(c)] ?? wallets["app:${c.pkg}"];
   return {
-    "title": c.merchant,
+    "title": title,
     "amount": (c.cents / 100).toString(),
-    "date": c.time.toIso8601String(),
-    if (similar.isNotEmpty) "categoryPk": similar.first.category.categoryPk,
+    "date": caughtTime(c.text, c.time).toIso8601String(),
+    "notes": c.text.trim(),
+    if (rule?["categoryPk"] != null) "categoryPk": rule!["categoryPk"]
+    // Balance Correction ("0") is never suggested: it would become a transfer to another account
+    else if (similar.isNotEmpty && similar.first.category.categoryPk != "0") "categoryPk": similar.first.category.categoryPk,
+    if (walletPk != null) "walletPk": walletPk,
   };
 }
 
-/** Adds the ones you tapped Add on, and opens the one you tapped Edit on (once the app has fully loaded). */
+/** Adds the ones the old Add button left, and opens the Add page for the one you tapped (once the app has loaded). */
 Future syncCaught() async {
   if (_syncing) return;
   _syncing = true;
@@ -118,18 +136,36 @@ Future syncCaught() async {
     }
     final int? editId = await takeCaughtEdit();
     final Caught? edit = all.where((c) => c.id == editId).firstOrNull;
-    if (edit != null) {
-      await setCaughtState(edit.id, "done");
-      await syncEdit(edit);
-    }
+    if (edit != null) syncEdit(edit); // not awaited: the page stays open without holding up the next sync
   } finally {
     _syncing = false;
   }
 }
 
-/** Opens Cashew's add-transaction page filled in with the caught payment, to check or change it before saving. */
+/** Opens Cashew's normal Add page filled in with [params]; the transaction saved there, or null if closed without saving. */
+Future<Transaction?> addViaPage(BuildContext context, Map<String, String?> params) async {
+  final DateTime opened = DateTime.now().subtract(Duration(seconds: 1)); // the database keeps whole seconds
+  await processAddTransactionRouteFromParams(context, params);
+  return (database.select(database.transactions)
+        ..where((t) => t.dateTimeModified.isBiggerOrEqualValue(opened))
+        ..orderBy([(t) => OrderingTerm.asc(t.dateTimeModified)])
+        ..limit(1))
+      .getSingleOrNull();
+}
+
+/** Opens Cashew's add-transaction page filled in with the caught payment. Saved: done, and the account and shop name
+ * you chose are learned for next time. Closed without saving: it stays waiting in Purchase catching. */
 Future syncEdit(Caught c) async {
   final BuildContext? context = navigatorKey.currentContext;
   if (context == null) return;
-  await processAddTransactionRouteFromParams(context, await caughtParams(c));
+  final params = await caughtParams(c);
+  final Transaction? saved = await addViaPage(context, params);
+  if (saved == null) return;
+  await setCaughtState(c.id, "done");
+  final wallets = _learned("psCatchWallets")..["app:${c.pkg}"] = saved.walletFk;
+  if (_card(c) != null) wallets[_card(c)!] = saved.walletFk;
+  await updateSettings("psCatchWallets", wallets, updateGlobalState: false);
+  if (c.named && saved.name.trim().isNotEmpty && saved.name != params["title"]) {
+    await updateSettings("psCatchNames", _learned("psCatchNames")..[caughtKey(c.merchant)] = saved.name, updateGlobalState: false);
+  }
 }
