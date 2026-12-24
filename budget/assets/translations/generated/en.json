@@ -1723,5 +1723,9 @@
   "ps-share-how": "Their share",
   "ps-share-half": "Half",
   "ps-share-pct": "Percentage",
-  "ps-share-amount": "Amount"
+  "ps-share-amount": "Amount",
+  "ps-loan-kind": "Type",
+  "ps-loan-kind-desc": "Where it shows in Debts",
+  "ps-loan-kind-loan": "Loan (bank, car…)",
+  "ps-loan-kind-debt": "Debt to a person"
 }

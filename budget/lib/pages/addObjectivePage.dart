@@ -1,7 +1,7 @@
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/autoFeatures.dart' show psRoundUpGoals, psRoundUps, psSetRoundUpGoal;
 import 'package:budget/pocketsafe/autoSettings.dart' show RoundUpGoalRow;
-import 'package:budget/pocketsafe/people.dart' show LoanPersonSetting;
+import 'package:budget/pocketsafe/people.dart' show LoanPersonSetting, LoanKindSetting;
 import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/widgets/settingsContainers.dart';
@@ -765,6 +765,14 @@ class _AddObjectivePageState extends State<AddObjectivePage>
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
                 child: LoanPersonSetting(objectivePk: widget.objective!.objectivePk),
+              ),
+            ),
+          // PocketSafe: what I owe → which section of Debts (Loans or Debts to people)
+          if (widget.objective != null && widget.objective!.type == ObjectiveType.loan && widget.objective!.income == false)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: LoanKindSetting(objectivePk: widget.objective!.objectivePk),
               ),
             ),
           // PocketSafe: share this goal/loan from here too

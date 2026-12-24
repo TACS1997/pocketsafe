@@ -641,6 +641,10 @@ S = {
  "ps-share-half": ("Half", "Metade"),
  "ps-share-pct": ("Percentage", "Percentagem"),
  "ps-share-amount": ("Amount", "Valor"),
+ "ps-loan-kind": ("Type", "Tipo"),
+ "ps-loan-kind-desc": ("Where it shows in Debts", "Onde aparece nas Dívidas"),
+ "ps-loan-kind-loan": ("Loan (bank, car…)", "Empréstimo (banco, carro…)"),
+ "ps-loan-kind-debt": ("Debt to a person", "Dívida a uma pessoa"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

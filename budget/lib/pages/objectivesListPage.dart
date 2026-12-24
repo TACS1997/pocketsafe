@@ -1,6 +1,6 @@
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/analysis.dart' show perMonthNeeded, monthsUntil;
-import 'package:budget/pocketsafe/people.dart' show SharedBadge, loanPerson;
+import 'package:budget/pocketsafe/people.dart' show SharedBadge, psIsPersonDebt;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
@@ -150,7 +150,7 @@ class ObjectiveList extends StatelessWidget {
         // Need to use spread operator or else demo objectives glitches in and out when first loaded
         List<Objective> objectivesList = [...(snapshot.data ?? [])];
         if (psWithPerson != null)
-          objectivesList = objectivesList.where((o) => (loanPerson(o.objectivePk) != null) == psWithPerson).toList();
+          objectivesList = objectivesList.where((o) => psIsPersonDebt(o.objectivePk) == psWithPerson).toList();
         if (psHeader != null) {
           if (objectivesList.isEmpty && !showAddButton) return SliverToBoxAdapter();
           return SliverMainAxisGroup(slivers: [

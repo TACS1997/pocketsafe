@@ -314,6 +314,32 @@ class _EditPersonPageState extends State<EditPersonPage> {
   }
 }
 
+/// A debt is a "loan" (a bank, the car) or a "debt" (to a person): chosen on its page (psLoanKind {pk: "loan"|"debt"});
+/// not chosen, it's a debt when linked to one of my people.
+bool psIsPersonDebt(String objectivePk) {
+  final k = (appStateSettings["psLoanKind"] ?? {})[objectivePk];
+  return k == null ? loanPerson(objectivePk) != null : k == "debt";
+}
+
+Future setPsLoanKind(String objectivePk, String kind) =>
+    updateSettings("psLoanKind", {...Map<String, dynamic>.from(appStateSettings["psLoanKind"] ?? {}), objectivePk: kind}, updateGlobalState: true);
+
+/// Debt page row: Loan or Debt (which section of Debts it shows in).
+class LoanKindSetting extends StatelessWidget {
+  const LoanKindSetting({super.key, required this.objectivePk});
+  final String objectivePk;
+  @override
+  Widget build(BuildContext context) => SettingsContainerDropdown(
+        title: "ps-loan-kind".tr(),
+        description: "ps-loan-kind-desc".tr(),
+        icon: Icons.account_balance_rounded,
+        initial: psIsPersonDebt(objectivePk) ? "debt" : "loan",
+        items: const ["loan", "debt"],
+        getLabel: (k) => (k == "debt" ? "ps-loan-kind-debt" : "ps-loan-kind-loan").tr(),
+        onChanged: (k) => setPsLoanKind(objectivePk, k),
+      );
+}
+
 /// Loan page row: which of my people this loan is with (their emoji/colour then shows on the loan card).
 class LoanPersonSetting extends StatefulWidget {
   const LoanPersonSetting({super.key, required this.objectivePk});
