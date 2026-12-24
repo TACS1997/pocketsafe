@@ -93,20 +93,22 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
                 icon: Icons.notifications_off_rounded,
                 onTap: () => pocketSafeChannel.invokeMethod("openNotifSettings"),
               ),
-            if (health["xiaomi"] == true) ...[
+            // Each Xiaomi row goes once done: battery as Android reports it; Autostart as Xiaomi reports it,
+            // or, where it can't be read, once its page was opened.
+            if (health["xiaomi"] == true && !(health["autostart"] ?? health["autostartOpened"] == true))
               SettingsContainer(
                 title: "ps-catch-autostart".tr(),
                 description: "ps-catch-autostart-desc".tr(),
                 icon: Icons.play_circle_rounded,
                 onTap: () => pocketSafeChannel.invokeMethod("openAutostart"),
               ),
+            if (health["xiaomi"] == true && health["battery"] != true)
               SettingsContainer(
                 title: "ps-catch-battery".tr(),
                 description: "ps-catch-battery-desc".tr(),
                 icon: Icons.battery_charging_full_rounded,
                 onTap: () => pocketSafeChannel.invokeMethod("openAppInfo"),
               ),
-            ],
           ]
           else ...[
             SettingsContainer(

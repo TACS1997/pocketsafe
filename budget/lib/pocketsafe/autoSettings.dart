@@ -44,6 +44,44 @@ Future<String?> pickWallet(BuildContext context, {String? anyLabel, String? titl
   return picked;
 }
 
+/// Tick any number of accounts; none ticked = all of them. Null when closed without Done.
+Future<List<String>?> pickWallets(BuildContext context, List<TransactionWallet> wallets, List<String> initial) async {
+  final chosen = {...initial};
+  bool done = false;
+  await openBottomSheet(
+    context,
+    PopupFramework(
+      title: "ps-roundups-from".tr(),
+      child: StatefulBuilder(
+        builder: (context, setState) => Column(children: [
+          for (final w in wallets)
+            CheckboxListTile(
+              value: chosen.contains(w.walletPk),
+              title: Text(w.name),
+              onChanged: (v) => setState(() => v == true ? chosen.add(w.walletPk) : chosen.remove(w.walletPk)),
+            ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(top: 8),
+            child: Text("ps-roundups-from-hint".tr()),
+          ),
+          SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                done = true;
+                Navigator.pop(context);
+              },
+              child: Text("ps-form-set".tr()),
+            ),
+          ),
+        ]),
+      ),
+    ),
+  );
+  return done ? chosen.toList() : null;
+}
+
 Future<Objective?> pickGoal(BuildContext context) async {
   final goals = await database.getAllObjectives(objectiveType: ObjectiveType.goal);
   Objective? picked;
@@ -192,10 +230,11 @@ class RoundUpsSetting extends StatelessWidget {
   const RoundUpsSetting({super.key});
   @override
   Widget build(BuildContext context) {
-    final m = psRoundUps();
-    final goals = psRoundUpGoals();
-    return StatefulBuilder(
-      builder: (context, setState) => SettingsContainer(
+    return StatefulBuilder(builder: (context, setState) {
+      // read on every rebuild, so coming back from the page shows the new state
+      final m = psRoundUps();
+      final goals = psRoundUpGoals();
+      return SettingsContainer(
         title: "ps-f-roundUps".tr(),
         description: goals.isEmpty
             ? "ps-roundups-off".tr()
@@ -206,8 +245,8 @@ class RoundUpsSetting extends StatelessWidget {
           await pushRoute(context, RoundUpsPage());
           setState(() {});
         },
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -221,6 +260,7 @@ class RoundUpsPage extends StatefulWidget {
 class _RoundUpsPageState extends State<RoundUpsPage> {
   List<Objective> allGoals = [];
   String walletName = "";
+  List<TransactionWallet> wallets = [];
 
   @override
   void initState() {
@@ -232,9 +272,11 @@ class _RoundUpsPageState extends State<RoundUpsPage> {
     final g = await database.getAllObjectives(objectiveType: ObjectiveType.goal);
     final w = psRoundUps()["toWalletPk"];
     final n = w == null ? "" : await _walletName(w);
+    final all = await database.getAllWallets();
     if (mounted) setState(() {
       allGoals = g;
       walletName = n;
+      wallets = all;
     });
   }
 
@@ -259,6 +301,20 @@ class _RoundUpsPageState extends State<RoundUpsPage> {
             if (w == null || w.isEmpty) return;
             await savePsRoundUps({...psRoundUps(), "toWalletPk": w});
             _load();
+          },
+        ),
+        SettingsContainer(
+          title: "ps-roundups-from".tr(),
+          description: psRoundUpWallets().isEmpty
+              ? "ps-roundups-from-all".tr()
+              : wallets.where((w) => psRoundUpWallets().contains(w.walletPk)).map((w) => w.name).join(", "),
+          icon: Icons.credit_card_rounded,
+          afterWidget: Icon(Icons.chevron_right_rounded),
+          onTap: () async {
+            final picked = await pickWallets(context, wallets.where((w) => w.walletPk != m["toWalletPk"]).toList(), psRoundUpWallets());
+            if (picked == null) return;
+            await savePsRoundUps({...psRoundUps(), "fromWallets": picked});
+            setState(() {});
           },
         ),
         SettingsHeader(title: "goals".tr()),
@@ -369,13 +425,24 @@ Future psSaveRoundUps(BuildContext context) async {
   final int cents = ((m["pending"] ?? 0) as num).toInt();
   final goals = psRoundUpGoals();
   if (cents <= 0 || goals.isEmpty || m["toWalletPk"] == null) return;
-  final from = await pickWallet(context, title: "ps-pick-from".tr(), exclude: m["toWalletPk"]);
-  if (from == null || from.isEmpty) return;
-  for (final e in splitRoundUps(cents, goals).entries) {
-    await psMoveToGoal(
-        goalPk: e.key.isEmpty ? null : e.key, fromWalletPk: from, toWalletPk: m["toWalletPk"], amount: e.value / 100, title: "ps-f-roundUps".tr());
+  // Each account gives its own part; what was waiting from before accounts were kept is asked for, as before.
+  final parts = <String, int>{
+    for (final e in Map<String, dynamic>.from(m["pendingBy"] ?? {}).entries)
+      if ((e.value as num) > 0 && e.key != m["toWalletPk"]) e.key: (e.value as num).toInt()
+  };
+  final older = cents - ((Map<String, dynamic>.from(m["pendingBy"] ?? {})).values.fold<int>(0, (a, b) => a + (b as num).toInt()));
+  if (older > 0) {
+    final from = await pickWallet(context, title: "ps-pick-from".tr(), exclude: m["toWalletPk"]);
+    if (from == null || from.isEmpty) return;
+    parts[from] = (parts[from] ?? 0) + older;
   }
-  await savePsRoundUps({...m, "pending": 0});
+  for (final p in parts.entries) {
+    for (final e in splitRoundUps(p.value, goals).entries) {
+      await psMoveToGoal(
+          goalPk: e.key.isEmpty ? null : e.key, fromWalletPk: p.key, toWalletPk: m["toWalletPk"], amount: e.value / 100, title: "ps-f-roundUps".tr());
+    }
+  }
+  await savePsRoundUps({...m, "pending": 0, "pendingBy": {}});
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text("ps-roundups-moved-n".tr(namedArgs: {"amount": psMoney(context, cents / 100), "n": "${goals.length}"}))));

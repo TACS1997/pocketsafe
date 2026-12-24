@@ -1,7 +1,7 @@
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/autoFeatures.dart' show psRoundUpGoals, psRoundUps, psSetRoundUpGoal;
 import 'package:budget/pocketsafe/autoSettings.dart' show RoundUpGoalRow;
-import 'package:budget/pocketsafe/people.dart' show LoanPersonSetting, LoanKindSetting;
+import 'package:budget/pocketsafe/people.dart' show LoanPersonSetting, LoanKindSetting, setPsLoanKind, psIsPersonDebt;
 import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/widgets/settingsContainers.dart';
@@ -86,6 +86,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
   late bool psRoundUse = widget.objective != null && psRoundUpGoals().containsKey(widget.objective!.objectivePk);
   late double? psRoundPct = widget.objective == null ? null : psRoundUpGoals()[widget.objective!.objectivePk];
   late bool selectedIncome = widget.selectedIncome ?? true;
+  String? psNewLoanKind; // PocketSafe: Type picked before the debt exists
   bool selectedPin = true;
   String selectedWalletPk = appStateSettings["selectedWalletPk"];
   bool isDifferenceOnlyLoan = false;
@@ -251,6 +252,9 @@ class _AddObjectivePageState extends State<AddObjectivePage>
     print("Added objective");
     int rowId = await database.createOrUpdateObjective(
         insert: widget.objective == null, await createObjective());
+    // PocketSafe: the Type chosen while creating a debt
+    if (widget.objective == null && psNewLoanKind != null && selectedIncome == false)
+      await setPsLoanKind((await database.getObjectiveFromRowId(rowId)).objectivePk, psNewLoanKind!);
     if (objectiveType == ObjectiveType.goal && psOn("roundUps")) {
       final String pk = widget.objective?.objectivePk ?? (await database.getObjectiveFromRowId(rowId)).objectivePk;
       if (psRoundUse || psRoundUpGoals().containsKey(pk)) await psSetRoundUpGoal(pk, psRoundUse, psRoundPct);
@@ -764,7 +768,10 @@ class _AddObjectivePageState extends State<AddObjectivePage>
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
-                child: LoanPersonSetting(objectivePk: widget.objective!.objectivePk),
+                child: LoanPersonSetting(
+                    objectivePk: widget.objective!.objectivePk,
+                    // a debt of type Loan is with an entity (bank, lender) instead of a person
+                    entity: widget.objective!.income == false && !psIsPersonDebt(widget.objective!.objectivePk)),
               ),
             ),
           // PocketSafe: what I owe → which section of Debts (Loans or Debts to people)
@@ -772,7 +779,14 @@ class _AddObjectivePageState extends State<AddObjectivePage>
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
-                child: LoanKindSetting(objectivePk: widget.objective!.objectivePk),
+                child: LoanKindSetting(objectivePk: widget.objective!.objectivePk, onPick: (_) => setState(() {})),
+              ),
+            ),
+          if (widget.objective == null && widget.objectiveType == ObjectiveType.loan && selectedIncome == false)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: LoanKindSetting(onPick: (k) => psNewLoanKind = k),
               ),
             ),
           // PocketSafe: share this goal/loan from here too

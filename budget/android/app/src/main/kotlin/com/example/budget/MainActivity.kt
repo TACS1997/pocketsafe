@@ -56,10 +56,12 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null) }
                 "catchHealth" -> result.success(mapOf("connected" to CatchStore.markOf(this, "connected"), "heard" to CatchStore.markOf(this, "heard"),
                     "notifs" to NotificationManagerCompat.from(this).areNotificationsEnabled(),
-                    "xiaomi" to (android.os.Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco"))))
+                    "xiaomi" to (android.os.Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")),
+                    "battery" to getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName),
+                    "autostart" to miuiAutostart(), "autostartOpened" to (CatchStore.markOf(this, "autostartOpened") > 0)))
                 "openNotifSettings" -> { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)); result.success(null) }
                 // Xiaomi stops background apps (and their notification reader) unless "Autostart" is on.
-                "openAutostart" -> { runCatching { startActivity(Intent().setComponent(android.content.ComponentName("com.miui.securitycenter",
+                "openAutostart" -> { CatchStore.mark(this, "autostartOpened"); runCatching { startActivity(Intent().setComponent(android.content.ComponentName("com.miui.securitycenter",
                         "com.miui.permcenter.autostart.AutoStartManagementActivity"))) }
                     .onFailure { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
                     result.success(null) }
@@ -77,6 +79,13 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() { Bridge.channel = null; super.onDestroy() }
+
+    /** Xiaomi's Autostart switch (its own app-op 10008, no public API): true/false, or null when it can't be read. */
+    private fun miuiAutostart(): Boolean? = runCatching {
+        val ops = getSystemService(android.app.AppOpsManager::class.java)
+        val m = android.app.AppOpsManager::class.java.getMethod("checkOpNoThrow", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java)
+        (m.invoke(ops, 10008, applicationInfo.uid, packageName) as Int) == android.app.AppOpsManager.MODE_ALLOWED
+    }.getOrNull()
 
     /** Known payment apps that are installed, plus apps that showed € amounts or were turned on, with names. */
     private fun apps(): String {

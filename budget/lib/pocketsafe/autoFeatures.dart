@@ -181,7 +181,18 @@ Future psSetRoundUpGoal(String goalPk, bool use, double? pct) async {
   use ? goals[goalPk] = pct : goals.remove(goalPk);
   await savePsRoundUps({...m, "goals": goals});
 }
-Future savePsRoundUps(Map<String, dynamic> m) => updateSettings("psRoundUps", m, updateGlobalState: true);
+// No app-wide rebuild: only the round-ups page and its row show this, and it's saved on every new expense.
+Future savePsRoundUps(Map<String, dynamic> m) => updateSettings("psRoundUps", m, updateGlobalState: false);
+
+/// Accounts whose payments are rounded up (fromWallets); empty = every account.
+List<String> psRoundUpWallets() => [for (final w in (psRoundUps()["fromWallets"] ?? []) as List) w.toString()];
+
+/// Pure: adds [cents] waiting from [walletPk] (pendingBy keeps each account's part, pending the total).
+Map<String, dynamic> addPendingRoundUp(Map<String, dynamic> m, String walletPk, int cents) {
+  final by = Map<String, dynamic>.from(m["pendingBy"] ?? {});
+  by[walletPk] = ((by[walletPk] ?? 0) as num).toInt() + cents;
+  return {...m, "pendingBy": by, "pending": ((m["pending"] ?? 0) as num).toInt() + cents};
+}
 
 /// Pure: cents to the next euro (0 when already round).
 int roundUpCents(double amount) {
@@ -192,8 +203,10 @@ int roundUpCents(double amount) {
 Future _addRoundUp(Transaction t) async {
   final m = psRoundUps();
   if (psRoundUpGoals().isEmpty) return;
-  m["pending"] = ((m["pending"] ?? 0) as num).toInt() + roundUpCents(t.amount);
-  await savePsRoundUps(m);
+  final only = psRoundUpWallets();
+  if (only.isNotEmpty && !only.contains(t.walletFk)) return;
+  final c = roundUpCents(t.amount);
+  if (c > 0) await savePsRoundUps(addPendingRoundUp(m, t.walletFk, c));
 }
 
 /// Money moved to savings: out of [fromWalletPk], into [toWalletPk] linked to the goal; total money unchanged.

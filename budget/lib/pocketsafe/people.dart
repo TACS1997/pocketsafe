@@ -20,19 +20,25 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 class Person {
-  Person({required this.id, required this.name, this.email, this.emoji, this.colour, this.notes});
+  Person({required this.id, required this.name, this.email, this.emoji, this.colour, this.notes, this.entity = false});
   final String id;
   String name;
   String? email, emoji, colour, notes;
+  /// PocketSafe: an entity (bank, lender, shop) for loans, kept with my people but never in sharing or splits.
+  bool entity;
 
   factory Person.fromJson(Map j) => Person(
-      id: j["id"], name: j["name"] ?? "", email: j["email"], emoji: j["emoji"], colour: j["colour"], notes: j["notes"]);
+      id: j["id"], name: j["name"] ?? "", email: j["email"], emoji: j["emoji"], colour: j["colour"], notes: j["notes"], entity: j["entity"] == true);
   Map<String, dynamic> toJson() =>
-      {"id": id, "name": name, "email": email, "emoji": emoji, "colour": colour, "notes": notes};
+      {"id": id, "name": name, "email": email, "emoji": emoji, "colour": colour, "notes": notes, if (entity) "entity": true};
 }
 
 List<Person> people() => [for (final j in (appStateSettings["psPeople"] ?? []) as List) Person.fromJson(j)]
   ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+/// Only people (no entities): for sharing, splits and "Shared with".
+List<Person> persons() => people().where((p) => !p.entity).toList();
+List<Person> entities() => people().where((p) => p.entity).toList();
+List<Person> psEntities() => entities(); // for widgets with an `entities` field
 Future savePeople(List<Person> l) =>
     updateSettings("psPeople", [for (final p in l) p.toJson()], updateGlobalState: true);
 Future savePerson(Person p) => savePeople([...people().where((x) => x.id != p.id), p]);
@@ -41,7 +47,7 @@ Person? personById(String? id) => people().where((p) => p.id == id).firstOrNull;
 Person? personByEmail(String? email) =>
     email == null ? null : people().where((p) => p.email?.toLowerCase() == email.toLowerCase()).firstOrNull;
 Person? personByName(String? name) =>
-    name == null ? null : people().where((p) => p.name.trim().toLowerCase() == name.trim().toLowerCase()).firstOrNull;
+    name == null ? null : persons().where((p) => p.name.trim().toLowerCase() == name.trim().toLowerCase()).firstOrNull;
 /// Nickname if the email is one of my people, else the email.
 String personLabel(String email) => personByEmail(email)?.name ?? email;
 
@@ -116,15 +122,17 @@ class SharedBadge extends StatelessWidget {
 }
 
 /// Pick one of my people (or make a new one). [needEmail]: for sharing, asks for a Gmail if the person has none.
-Future<Person?> pickPerson(BuildContext context, {bool needEmail = true}) async {
+/// [entity]: pick (or make) an entity instead, for a loan from a bank or lender.
+Future<Person?> pickPerson(BuildContext context, {bool needEmail = true, bool entity = false}) async {
+  if (entity) needEmail = false;
   Person? picked;
   bool makeNew = false;
   await openBottomSheet(
     context,
     PopupFramework(
-      title: "ps-people-pick".tr(),
+      title: (entity ? "ps-entity-pick" : "ps-people-pick").tr(),
       child: Column(children: [
-        for (final p in people())
+        for (final p in entity ? entities() : persons())
           ListTile(
             leading: PersonAvatar(person: p, size: 36),
             title: Text(p.name),
@@ -135,8 +143,8 @@ Future<Person?> pickPerson(BuildContext context, {bool needEmail = true}) async 
             },
           ),
         SettingsContainer(
-          title: "ps-people-new".tr(),
-          icon: Icons.person_add_rounded,
+          title: (entity ? "ps-entity-new" : "ps-people-new").tr(),
+          icon: entity ? Icons.add_business_rounded : Icons.person_add_rounded,
           onTap: () {
             makeNew = true;
             Navigator.pop(context);
@@ -145,7 +153,7 @@ Future<Person?> pickPerson(BuildContext context, {bool needEmail = true}) async 
       ]),
     ),
   );
-  if (makeNew) picked = await pushRoute(context, EditPersonPage(needEmail: needEmail));
+  if (makeNew) picked = await pushRoute(context, EditPersonPage(needEmail: needEmail, entity: entity));
   if (picked != null && needEmail && (picked!.email ?? "").isEmpty) {
     final String? e = await askText(context, "ps-share-email".tr());
     if (e == null || !e.contains("@")) return null;
@@ -164,7 +172,6 @@ class PeoplePage extends StatefulWidget {
 class _PeoplePageState extends State<PeoplePage> {
   @override
   Widget build(BuildContext context) {
-    final list = people();
     return PageFramework(
       title: "ps-people".tr(),
       dragDownToDismiss: true,
@@ -178,13 +185,29 @@ class _PeoplePageState extends State<PeoplePage> {
             setState(() {});
           },
         ),
+        IconButton(
+          tooltip: "ps-entity-new".tr(),
+          icon: Icon(Icons.add_business_rounded),
+          onPressed: () async {
+            await pushRoute(context, EditPersonPage(entity: true));
+            setState(() {});
+          },
+        ),
       ],
       listWidgets: [
+        SettingsHeader(title: "ps-people".tr()),
         PeopleList(onChanged: () => setState(() {})),
-        if (list.isEmpty)
+        if (persons().isEmpty)
           Padding(
             padding: const EdgeInsetsDirectional.all(18),
             child: TextFont(text: "ps-people-empty".tr(), fontSize: 15, maxLines: 5),
+          ),
+        SettingsHeader(title: "ps-entities".tr()),
+        PeopleList(entities: true, onChanged: () => setState(() {})),
+        if (entities().isEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.all(18),
+            child: TextFont(text: "ps-entities-empty".tr(), fontSize: 15, maxLines: 5),
           ),
       ],
     );
@@ -193,11 +216,12 @@ class _PeoplePageState extends State<PeoplePage> {
 
 /// My people as rows; tap to edit. Used on the People page and the Sharing page.
 class PeopleList extends StatelessWidget {
-  const PeopleList({super.key, this.onChanged});
+  const PeopleList({super.key, this.onChanged, this.entities = false});
   final VoidCallback? onChanged;
+  final bool entities; // PocketSafe: the Entities section instead of people
   @override
   Widget build(BuildContext context) => Column(children: [
-        for (final p in people())
+        for (final p in entities ? psEntities() : persons())
           ListTile(
             leading: PersonAvatar(person: p, size: 36),
             title: Text(p.name),
@@ -213,9 +237,10 @@ class PeopleList extends StatelessWidget {
 
 /// Add or edit a person. Pops with the saved Person.
 class EditPersonPage extends StatefulWidget {
-  const EditPersonPage({super.key, this.person, this.needEmail = false});
+  const EditPersonPage({super.key, this.person, this.needEmail = false, this.entity = false});
   final Person? person;
   final bool needEmail;
+  final bool entity; // a new entity (an existing one keeps its own kind)
   @override
   State<EditPersonPage> createState() => _EditPersonPageState();
 }
@@ -226,6 +251,7 @@ class _EditPersonPageState extends State<EditPersonPage> {
   late final emoji = TextEditingController(text: widget.person?.emoji);
   late final notes = TextEditingController(text: widget.person?.notes);
   late Color? colour = widget.person?.colour == null ? null : HexColor(widget.person!.colour);
+  late final bool isEntity = widget.person?.entity ?? widget.entity;
 
   String? get error {
     if (name.text.trim().isEmpty) return "ps-people-need-name".tr();
@@ -242,6 +268,7 @@ class _EditPersonPageState extends State<EditPersonPage> {
       emoji: emoji.text.trim().isEmpty ? null : emoji.text.trim().characters.first,
       colour: toHexString(colour),
       notes: notes.text.trim().isEmpty ? null : notes.text.trim(),
+      entity: isEntity,
     );
     await savePerson(p);
     if (mounted) Navigator.pop(context, p);
@@ -266,7 +293,10 @@ class _EditPersonPageState extends State<EditPersonPage> {
     final preview = Person(
         id: "", name: name.text, emoji: emoji.text.trim().isEmpty ? null : emoji.text.trim(), colour: toHexString(colour));
     return PageFramework(
-      title: (widget.person == null ? "ps-people-new" : "ps-people-edit").tr(),
+      title: (isEntity
+              ? (widget.person == null ? "ps-entity-new" : "ps-entity-edit")
+              : (widget.person == null ? "ps-people-new" : "ps-people-edit"))
+          .tr(),
       dragDownToDismiss: true,
       horizontalPaddingConstrained: true,
       actions: [
@@ -291,8 +321,8 @@ class _EditPersonPageState extends State<EditPersonPage> {
       ],
       listWidgets: [
         Center(child: Padding(padding: const EdgeInsets.all(12), child: PersonAvatar(person: preview, size: 72))),
-        field(name, "ps-people-nickname".tr(), cap: TextCapitalization.words),
-        field(email, "ps-people-email".tr(), type: TextInputType.emailAddress),
+        field(name, (isEntity ? "ps-entity-name" : "ps-people-nickname").tr(), cap: TextCapitalization.words),
+        if (!isEntity) field(email, "ps-people-email".tr(), type: TextInputType.emailAddress),
         field(emoji, "ps-people-emoji".tr()),
         Padding(
           padding: const EdgeInsetsDirectional.symmetric(vertical: 8),
@@ -318,32 +348,67 @@ class _EditPersonPageState extends State<EditPersonPage> {
 /// not chosen, it's a debt when linked to one of my people.
 bool psIsPersonDebt(String objectivePk) {
   final k = (appStateSettings["psLoanKind"] ?? {})[objectivePk];
-  return k == null ? loanPerson(objectivePk) != null : k == "debt";
+  return k == null ? (loanPerson(objectivePk) != null && !loanPerson(objectivePk)!.entity) : k == "debt";
 }
 
 Future setPsLoanKind(String objectivePk, String kind) =>
     updateSettings("psLoanKind", {...Map<String, dynamic>.from(appStateSettings["psLoanKind"] ?? {}), objectivePk: kind}, updateGlobalState: true);
 
 /// Debt page row: Loan or Debt (which section of Debts it shows in).
-class LoanKindSetting extends StatelessWidget {
-  const LoanKindSetting({super.key, required this.objectivePk});
-  final String objectivePk;
+/// [objectivePk] null: a debt being created; [onPick] gets the choice, saved once it has a pk.
+/// A plain row (the choice under the title, tap to change), so it fits a phone's width.
+class LoanKindSetting extends StatefulWidget {
+  const LoanKindSetting({super.key, this.objectivePk, this.onPick});
+  final String? objectivePk;
+  final ValueChanged<String>? onPick;
   @override
-  Widget build(BuildContext context) => SettingsContainerDropdown(
+  State<LoanKindSetting> createState() => _LoanKindSettingState();
+}
+
+class _LoanKindSettingState extends State<LoanKindSetting> {
+  late String kind = widget.objectivePk != null && psIsPersonDebt(widget.objectivePk!) ? "debt" : "loan";
+  String label(String k) => (k == "debt" ? "ps-loan-kind-debt" : "ps-loan-kind-loan").tr();
+
+  @override
+  Widget build(BuildContext context) => SettingsContainer(
         title: "ps-loan-kind".tr(),
-        description: "ps-loan-kind-desc".tr(),
+        description: label(kind),
         icon: Icons.account_balance_rounded,
-        initial: psIsPersonDebt(objectivePk) ? "debt" : "loan",
-        items: const ["loan", "debt"],
-        getLabel: (k) => (k == "debt" ? "ps-loan-kind-debt" : "ps-loan-kind-loan").tr(),
-        onChanged: (k) => setPsLoanKind(objectivePk, k),
+        afterWidget: Icon(Icons.chevron_right_rounded),
+        onTap: () async {
+          String? picked;
+          await openBottomSheet(
+            context,
+            PopupFramework(
+              title: "ps-loan-kind-desc".tr(),
+              child: Column(children: [
+                for (final (k, icon) in [("loan", Icons.account_balance_rounded), ("debt", Icons.person_rounded)])
+                  SettingsContainer(
+                    title: label(k),
+                    icon: icon,
+                    afterWidget: k == kind ? Icon(Icons.check_rounded) : null,
+                    onTap: () {
+                      picked = k;
+                      Navigator.pop(context);
+                    },
+                  ),
+              ]),
+            ),
+          );
+          if (picked == null || picked == kind) return;
+          setState(() => kind = picked!);
+          if (widget.objectivePk != null) await setPsLoanKind(widget.objectivePk!, picked!);
+          widget.onPick?.call(picked!);
+        },
       );
 }
 
 /// Loan page row: which of my people this loan is with (their emoji/colour then shows on the loan card).
 class LoanPersonSetting extends StatefulWidget {
-  const LoanPersonSetting({super.key, required this.objectivePk});
+  const LoanPersonSetting({super.key, required this.objectivePk, this.entity = false});
   final String objectivePk;
+  /// PocketSafe: a loan (from a bank, a lender) links to an entity instead of a person
+  final bool entity;
   @override
   State<LoanPersonSetting> createState() => _LoanPersonSettingState();
 }
@@ -353,9 +418,9 @@ class _LoanPersonSettingState extends State<LoanPersonSetting> {
   Widget build(BuildContext context) {
     final p = loanPerson(widget.objectivePk);
     return SettingsContainer(
-      title: "ps-people-loan".tr(),
-      description: p?.name ?? "ps-people-loan-none".tr(),
-      icon: Icons.person_rounded,
+      title: (widget.entity ? "ps-entity-loan" : "ps-people-loan").tr(),
+      description: p?.name ?? (widget.entity ? "ps-entity-loan-none" : "ps-people-loan-none").tr(),
+      icon: widget.entity ? Icons.business_rounded : Icons.person_rounded,
       afterWidget: p == null
           ? null
           : IconButton(
@@ -367,7 +432,7 @@ class _LoanPersonSettingState extends State<LoanPersonSetting> {
               },
             ),
       onTap: () async {
-        final picked = await pickPerson(context, needEmail: false);
+        final picked = await pickPerson(context, needEmail: false, entity: widget.entity);
         if (picked == null) return;
         await setLoanPerson(widget.objectivePk, picked.id);
         if (mounted) setState(() {});
@@ -382,7 +447,7 @@ class PeopleChips extends StatelessWidget {
   final void Function(Person) onPicked;
   @override
   Widget build(BuildContext context) {
-    final list = people();
+    final list = persons(); // PocketSafe: no entities in the splitters
     if (list.isEmpty) return SizedBox.shrink();
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: 10),

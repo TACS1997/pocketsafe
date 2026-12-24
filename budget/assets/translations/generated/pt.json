@@ -1725,7 +1725,18 @@
   "ps-share-pct": "Percentagem",
   "ps-share-amount": "Valor",
   "ps-loan-kind": "Tipo",
-  "ps-loan-kind-desc": "Onde aparece nas Dívidas",
+  "ps-loan-kind-desc": "Em que secção das Dívidas",
   "ps-loan-kind-loan": "Empréstimo (banco, carro…)",
-  "ps-loan-kind-debt": "Dívida a uma pessoa"
+  "ps-loan-kind-debt": "Dívida a uma pessoa",
+  "ps-roundups-from": "Contas a arredondar",
+  "ps-roundups-from-all": "Todas as contas",
+  "ps-roundups-from-hint": "Sem nenhuma marcada, todas as contas são arredondadas",
+  "ps-entities": "Entidades",
+  "ps-entities-empty": "Bancos, financeiras ou lojas com quem tem empréstimos. Adicione com o segundo botão no topo.",
+  "ps-entity-new": "Nova entidade",
+  "ps-entity-edit": "Editar entidade",
+  "ps-entity-name": "Nome (por exemplo, o banco)",
+  "ps-entity-pick": "Que entidade?",
+  "ps-entity-loan": "Entidade",
+  "ps-entity-loan-none": "Sem ligação. Toque para escolher o banco ou a financeira"
 }

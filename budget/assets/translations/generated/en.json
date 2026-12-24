@@ -1725,7 +1725,18 @@
   "ps-share-pct": "Percentage",
   "ps-share-amount": "Amount",
   "ps-loan-kind": "Type",
-  "ps-loan-kind-desc": "Where it shows in Debts",
+  "ps-loan-kind-desc": "Which section of Debts",
   "ps-loan-kind-loan": "Loan (bank, car…)",
-  "ps-loan-kind-debt": "Debt to a person"
+  "ps-loan-kind-debt": "Debt to a person",
+  "ps-roundups-from": "Accounts to round up",
+  "ps-roundups-from-all": "All accounts",
+  "ps-roundups-from-hint": "None ticked: every account is rounded up",
+  "ps-entities": "Entities",
+  "ps-entities-empty": "Banks, lenders or shops you have loans with. Add one with the second button at the top.",
+  "ps-entity-new": "New entity",
+  "ps-entity-edit": "Edit entity",
+  "ps-entity-name": "Name (e.g. the bank)",
+  "ps-entity-pick": "Which entity?",
+  "ps-entity-loan": "Entity",
+  "ps-entity-loan-none": "Not linked. Tap to pick the bank or lender"
 }

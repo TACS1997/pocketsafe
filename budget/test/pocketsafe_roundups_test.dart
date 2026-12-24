@@ -1,4 +1,4 @@
-import 'package:budget/pocketsafe/autoFeatures.dart' show splitRoundUps, roundUpRest;
+import 'package:budget/pocketsafe/autoFeatures.dart' show splitRoundUps, roundUpRest, addPendingRoundUp;
 import 'package:budget/pocketsafe/repeatSplits.dart' show scaleShares;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,5 +20,13 @@ void main() {
     final s = scaleShares({"me": 1000, "Ana": 1000}, 2501);
     expect(s.values.fold<int>(0, (a, b) => a + b), 2501);
     expect(s["Ana"], 1251);
+  });
+
+  test('round-ups waiting are kept per account and in total', () {
+    var m = addPendingRoundUp({"pending": 30}, "nb", 40);
+    m = addPendingRoundUp(m, "moey", 15);
+    m = addPendingRoundUp(m, "nb", 5);
+    expect(m["pending"], 90);
+    expect(m["pendingBy"], {"nb": 45, "moey": 15});
   });
 }
