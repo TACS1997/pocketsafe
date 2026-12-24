@@ -5,6 +5,7 @@
 import 'package:budget/database/tables.dart';
 import 'package:budget/pocketsafe/features.dart';
 import 'package:budget/pocketsafe/sharing.dart' show myEmail;
+import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/notificationsGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -194,6 +195,22 @@ Map<String, dynamic> addPendingRoundUp(Map<String, dynamic> m, String walletPk, 
   return {...m, "pendingBy": by, "pending": ((m["pending"] ?? 0) as num).toInt() + cents};
 }
 
+/// Pure: what waits from each account in [existing], and the cents with no account to take them from
+/// (from before accounts were kept, or the account was deleted).
+(Map<String, int>, int) roundUpParts(Map<String, dynamic> m, Set<String> existing) {
+  final parts = {
+    for (final e in Map<String, dynamic>.from(m["pendingBy"] ?? {}).entries)
+      if ((e.value as num) > 0 && existing.contains(e.key)) e.key: (e.value as num).toInt()
+  };
+  return (parts, ((m["pending"] ?? 0) as num).toInt() - parts.values.fold<int>(0, (a, b) => a + b));
+}
+
+/// Everything waiting, in the main currency (each account's part is kept in its own).
+double psRoundUpsWaiting(AllWallets? all) {
+  final (parts, noAccount) = roundUpParts(psRoundUps(), all?.indexedByPk.keys.toSet() ?? {});
+  return parts.entries.fold(noAccount / 100, (a, e) => a + e.value / 100 * amountRatioToPrimaryCurrencyGivenPk(all!, e.key));
+}
+
 /// Pure: cents to the next euro (0 when already round).
 int roundUpCents(double amount) {
   final c = (amount.abs() * 100).round();
@@ -209,8 +226,13 @@ Future _addRoundUp(Transaction t) async {
   if (c > 0) await savePsRoundUps(addPendingRoundUp(m, t.walletFk, c));
 }
 
-/// Money moved to savings: out of [fromWalletPk], into [toWalletPk] linked to the goal; total money unchanged.
+/// Money moved to savings: [amount] (in [fromWalletPk]'s currency) out of it, into [toWalletPk] linked to the goal;
+/// total money unchanged.
 Future psMoveToGoal({required String? goalPk, required String fromWalletPk, required String toWalletPk, required double amount, required String title}) async {
+  if (goalPk == null && fromWalletPk == toWalletPk) return; // already there
+  final from = (await database.getWalletInstanceOrNull(fromWalletPk))?.currency;
+  final to = (await database.getWalletInstanceOrNull(toWalletPk))?.currency;
+  final ratio = from == null || to == null || from == to ? 1.0 : amountRatioFromToCurrency(from, to) ?? 1.0;
   final now = DateTime.now();
   Transaction line(String wallet, double a, String? goal) => Transaction(
         transactionPk: "-1",
@@ -226,7 +248,7 @@ Future psMoveToGoal({required String? goalPk, required String fromWalletPk, requ
         objectiveFk: goal,
       );
   await database.createOrUpdateTransaction(line(fromWalletPk, -amount, null), insert: true);
-  await database.createOrUpdateTransaction(line(toWalletPk, amount, goalPk), insert: true);
+  await database.createOrUpdateTransaction(line(toWalletPk, amount * ratio, goalPk), insert: true);
 }
 
 // ---------- Salary sorting ----------
