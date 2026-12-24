@@ -182,7 +182,7 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
         ObjectiveList(
           showExamplesIfEmpty: false,
           objectiveType: ObjectiveType.loan,
-          showAddButton: true,
+          showAddButton: false, // the + at the side adds one
           searchFor: searchValue,
           isIncome: false,
           psWithPerson: true,
@@ -605,7 +605,8 @@ class AddLoanPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupFramework(
-      title: "add-loan".tr(),
+      // PocketSafe: from the Debts page it adds a debt
+      title: selectedTransactionType == TransactionSpecialType.debt ? "ps-add-debt".tr() : "add-loan".tr(),
       child: Column(
         children: [
           Row(
@@ -616,7 +617,7 @@ class AddLoanPopup extends StatelessWidget {
                   alignBeside: true,
                   padding: EdgeInsetsDirectional.symmetric(
                       horizontal: 20, vertical: 20),
-                  text: "long-term-loan".tr(),
+                  text: (selectedTransactionType == TransactionSpecialType.debt ? "ps-long-term-debt" : "long-term-loan").tr(),
                   iconData: appStateSettings["outlinedIcons"]
                       ? Icons.av_timer_outlined
                       : Icons.av_timer_rounded,
@@ -654,7 +655,7 @@ class AddLoanPopup extends StatelessWidget {
                   alignBeside: true,
                   padding: EdgeInsetsDirectional.symmetric(
                       horizontal: 20, vertical: 20),
-                  text: "one-time-loan".tr(),
+                  text: (selectedTransactionType == TransactionSpecialType.debt ? "ps-one-time-debt" : "one-time-loan").tr(),
                   iconData: appStateSettings["outlinedIcons"]
                       ? Icons.event_available_outlined
                       : Icons.event_available_rounded,

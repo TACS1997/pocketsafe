@@ -11,6 +11,7 @@ import 'package:budget/widgets/framework/pageFramework.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
 import 'package:budget/functions.dart' show pushRoute;
 import 'package:budget/widgets/openBottomSheet.dart';
+import 'package:budget/widgets/slidingSelectorIncomeExpense.dart';
 import 'package:budget/widgets/openPopup.dart';
 import 'package:budget/widgets/selectColor.dart';
 import 'package:budget/widgets/settingsContainers.dart';
@@ -170,6 +171,8 @@ class PeoplePage extends StatefulWidget {
 }
 
 class _PeoplePageState extends State<PeoplePage> {
+  bool showEntities = false; // the two tabs, like All / Lent / Debt on the Debts page
+
   @override
   Widget build(BuildContext context) {
     return PageFramework(
@@ -178,36 +181,30 @@ class _PeoplePageState extends State<PeoplePage> {
       horizontalPaddingConstrained: true,
       actions: [
         IconButton(
-          tooltip: "ps-people-new".tr(),
-          icon: Icon(Icons.person_add_rounded),
+          tooltip: (showEntities ? "ps-entity-new" : "ps-people-new").tr(),
+          icon: Icon(showEntities ? Icons.add_business_rounded : Icons.person_add_rounded),
           onPressed: () async {
-            await pushRoute(context, EditPersonPage());
-            setState(() {});
-          },
-        ),
-        IconButton(
-          tooltip: "ps-entity-new".tr(),
-          icon: Icon(Icons.add_business_rounded),
-          onPressed: () async {
-            await pushRoute(context, EditPersonPage(entity: true));
+            await pushRoute(context, EditPersonPage(entity: showEntities));
             setState(() {});
           },
         ),
       ],
       listWidgets: [
-        SettingsHeader(title: "ps-people".tr()),
-        PeopleList(onChanged: () => setState(() {})),
-        if (persons().isEmpty)
-          Padding(
-            padding: const EdgeInsetsDirectional.all(18),
-            child: TextFont(text: "ps-people-empty".tr(), fontSize: 15, maxLines: 5),
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 13, vertical: 8),
+          child: SlidingSelectorIncomeExpense(
+            useHorizontalPaddingConstrained: false,
+            initialIndex: showEntities ? 1 : 0,
+            options: ["ps-people", "ps-entities"],
+            customPadding: EdgeInsetsDirectional.zero,
+            onSelected: (i) => setState(() => showEntities = i == 2),
           ),
-        SettingsHeader(title: "ps-entities".tr()),
-        PeopleList(entities: true, onChanged: () => setState(() {})),
-        if (entities().isEmpty)
+        ),
+        PeopleList(entities: showEntities, onChanged: () => setState(() {})),
+        if ((showEntities ? entities() : persons()).isEmpty)
           Padding(
             padding: const EdgeInsetsDirectional.all(18),
-            child: TextFont(text: "ps-entities-empty".tr(), fontSize: 15, maxLines: 5),
+            child: TextFont(text: (showEntities ? "ps-entities-empty" : "ps-people-empty").tr(), fontSize: 15, maxLines: 5),
           ),
       ],
     );

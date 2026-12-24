@@ -649,13 +649,16 @@ S = {
  "ps-roundups-from-all": ("All accounts", "Todas as contas"),
  "ps-roundups-from-hint": ("None ticked: every account is rounded up", "Sem nenhuma marcada, todas as contas são arredondadas"),
  "ps-entities": ("Entities", "Entidades"),
- "ps-entities-empty": ("Banks, lenders or shops you have loans with. Add one with the second button at the top.", "Bancos, financeiras ou lojas com quem tem empréstimos. Adicione com o segundo botão no topo."),
+ "ps-entities-empty": ("Banks, lenders or shops you have loans with. Add one with the button at the top.", "Bancos, financeiras ou lojas com quem tem empréstimos. Adicione com o botão no topo."),
  "ps-entity-new": ("New entity", "Nova entidade"),
  "ps-entity-edit": ("Edit entity", "Editar entidade"),
  "ps-entity-name": ("Name (e.g. the bank)", "Nome (por exemplo, o banco)"),
  "ps-entity-pick": ("Which entity?", "Que entidade?"),
  "ps-entity-loan": ("Entity", "Entidade"),
  "ps-entity-loan-none": ("Not linked. Tap to pick the bank or lender", "Sem ligação. Toque para escolher o banco ou a financeira"),
+ "ps-add-debt": ("Add debt", "Adicionar dívida"),
+ "ps-long-term-debt": ("Long term debt", "Dívida a longo prazo"),
+ "ps-one-time-debt": ("One time debt", "Dívida única"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

@@ -1732,11 +1732,14 @@
   "ps-roundups-from-all": "Todas as contas",
   "ps-roundups-from-hint": "Sem nenhuma marcada, todas as contas são arredondadas",
   "ps-entities": "Entidades",
-  "ps-entities-empty": "Bancos, financeiras ou lojas com quem tem empréstimos. Adicione com o segundo botão no topo.",
+  "ps-entities-empty": "Bancos, financeiras ou lojas com quem tem empréstimos. Adicione com o botão no topo.",
   "ps-entity-new": "Nova entidade",
   "ps-entity-edit": "Editar entidade",
   "ps-entity-name": "Nome (por exemplo, o banco)",
   "ps-entity-pick": "Que entidade?",
   "ps-entity-loan": "Entidade",
-  "ps-entity-loan-none": "Sem ligação. Toque para escolher o banco ou a financeira"
+  "ps-entity-loan-none": "Sem ligação. Toque para escolher o banco ou a financeira",
+  "ps-add-debt": "Adicionar dívida",
+  "ps-long-term-debt": "Dívida a longo prazo",
+  "ps-one-time-debt": "Dívida única"
 }

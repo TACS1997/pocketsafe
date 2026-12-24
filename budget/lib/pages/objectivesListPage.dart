@@ -300,7 +300,7 @@ class ObjectiveList extends StatelessWidget {
                         );
                       }
                     },
-                    childCount: (objectivesList.length) + (showAddButton || showDemoObjectives ? 1 : 0), // PocketSafe: no empty slot without the add button
+                    childCount: (objectivesList.length) + (showDemoObjectives || (showAddButton && objectivesList.isEmpty) ? 1 : 0), // PocketSafe: the add card only on an empty list (the page has its own +)
                   ),
                 )
               : SliverList(
@@ -334,7 +334,7 @@ class ObjectiveList extends StatelessWidget {
                         );
                       }
                     },
-                    childCount: (objectivesList.length) + (showAddButton || showDemoObjectives ? 1 : 0), // PocketSafe: no empty slot without the add button
+                    childCount: (objectivesList.length) + (showDemoObjectives || (showAddButton && objectivesList.isEmpty) ? 1 : 0), // PocketSafe: the add card only on an empty list (the page has its own +)
                   ),
                 ),
         );

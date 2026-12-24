@@ -127,7 +127,7 @@ class BudgetsListPageState extends State<BudgetsListPage> {
                               );
                             }
                           },
-                          childCount: (snapshot.data?.length ?? 0) + 1,
+                          childCount: snapshot.data?.length ?? 0, // PocketSafe: no add card under the list (the page has its own +; an empty list still shows it)
                         ),
                       )
                     : SliverList(
@@ -153,8 +153,7 @@ class BudgetsListPageState extends State<BudgetsListPage> {
                               );
                             }
                           },
-                          childCount: (snapshot.data?.length ?? 0) +
-                              1, //snapshot.data?.length
+                          childCount: snapshot.data?.length ?? 0, // PocketSafe: no add card under the list
                         ),
                       ),
               );

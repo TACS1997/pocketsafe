@@ -1732,11 +1732,14 @@
   "ps-roundups-from-all": "All accounts",
   "ps-roundups-from-hint": "None ticked: every account is rounded up",
   "ps-entities": "Entities",
-  "ps-entities-empty": "Banks, lenders or shops you have loans with. Add one with the second button at the top.",
+  "ps-entities-empty": "Banks, lenders or shops you have loans with. Add one with the button at the top.",
   "ps-entity-new": "New entity",
   "ps-entity-edit": "Edit entity",
   "ps-entity-name": "Name (e.g. the bank)",
   "ps-entity-pick": "Which entity?",
   "ps-entity-loan": "Entity",
-  "ps-entity-loan-none": "Not linked. Tap to pick the bank or lender"
+  "ps-entity-loan-none": "Not linked. Tap to pick the bank or lender",
+  "ps-add-debt": "Add debt",
+  "ps-long-term-debt": "Long term debt",
+  "ps-one-time-debt": "One time debt"
 }
