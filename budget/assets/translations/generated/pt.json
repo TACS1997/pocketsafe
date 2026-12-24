@@ -1741,5 +1741,6 @@
   "ps-entity-loan-none": "Sem ligação. Toque para escolher o banco ou a financeira",
   "ps-add-debt": "Adicionar dívida",
   "ps-long-term-debt": "Dívida a longo prazo",
-  "ps-one-time-debt": "Dívida única"
+  "ps-one-time-debt": "Dívida única",
+  "ps-cards-order": "Arraste ☰ para mudar a ordem no Início"
 }

@@ -659,6 +659,7 @@ S = {
  "ps-add-debt": ("Add debt", "Adicionar dívida"),
  "ps-long-term-debt": ("Long term debt", "Dívida a longo prazo"),
  "ps-one-time-debt": ("One time debt", "Dívida única"),
+ "ps-cards-order": ("Drag ☰ to change the order on Home", "Arraste ☰ para mudar a ordem no Início"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
 }
 

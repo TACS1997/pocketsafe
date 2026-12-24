@@ -166,6 +166,13 @@ class EditHomePagePinnedWalletsPopup extends StatelessWidget {
                   for (TransactionWallet wallet in allPinnedWallets)
                     wallet.walletPk.toString()
                 ],
+                onReorder: useCheckMarks
+                    ? null
+                    : (oldIndex, newIndex) async {
+                        await database.fixOrderWallets();
+                        await database.moveWallet(
+                            allWalletsPks[oldIndex], newIndex, oldIndex);
+                      },
                 onChangedSingleItem: (walletPk) async {
                   TransactionWallet? wallet = walletsIndexedByPk[walletPk];
                   if (wallet != null) {
@@ -272,6 +279,9 @@ class EditHomePagePinnedWalletsPopup extends StatelessWidget {
         if (includeFramework) {
           return PopupFramework(
             title: "select-accounts".tr(),
+            subtitle: !useCheckMarks && allWalletsPks.length > 1
+                ? "ps-cards-order".tr()
+                : null,
             outsideExtraWidget: OutsideExtraWidgetIconButton(
               iconData: appStateSettings["outlinedIcons"]
                   ? Icons.edit_outlined

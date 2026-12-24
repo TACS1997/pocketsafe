@@ -1,6 +1,6 @@
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/analysis.dart' show perMonthNeeded, monthsUntil;
-import 'package:budget/pocketsafe/people.dart' show SharedBadge, psIsPersonDebt;
+import 'package:budget/pocketsafe/people.dart' show SharedBadge, psIsPersonDebt, psLoanLabel;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
@@ -603,9 +603,7 @@ class ObjectiveContainer extends StatelessWidget {
                                             textAlign: TextAlign.start,
                                             text: (objective.type ==
                                                     ObjectiveType.loan
-                                                ? (objective.income
-                                                    ? "lent".tr()
-                                                    : "borrowed".tr())
+                                                ? psLoanLabel(objective)
                                                 : (numberTransactions
                                                         .toString() +
                                                     " " +
