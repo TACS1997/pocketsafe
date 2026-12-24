@@ -375,8 +375,8 @@ bool psRolloverOn(String budgetPk) => (appStateSettings["psRollover"] ?? {})[bud
 Future setPsRollover(Budget b, bool on) async {
   final m = Map<String, dynamic>.from(appStateSettings["psRollover"] ?? {});
   final DateTime cur = getBudgetDate(b, DateTime.now()).start;
-  // from last period, so what's left of it carries in now
-  on ? m[b.budgetPk] = getBudgetDate(b, cur.subtract(Duration(days: 1))).start.millisecondsSinceEpoch : m.remove(b.budgetPk);
+  // counts from the period it's turned on in: what's left of this one goes into the next
+  on ? m[b.budgetPk] = cur.millisecondsSinceEpoch : m.remove(b.budgetPk);
   await updateSettings("psRollover", m, updateGlobalState: false);
   await refreshRollovers();
 }

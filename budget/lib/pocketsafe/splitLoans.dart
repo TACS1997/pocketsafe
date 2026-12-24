@@ -1,7 +1,10 @@
 // PocketSafe: splits live in Loans. Each friend is a loan; what they owe (or you owe them) is the loan's amount,
 // so a split adds no extra lines to your accounts. Only real money moving (your payment, their repayment) is a transaction.
 import 'package:budget/pocketsafe/splitSync.dart' show addSplitLine;
-import 'package:budget/pocketsafe/people.dart' show people, personByName, loanPerson, setLoanPerson;
+import 'package:budget/pocketsafe/people.dart' show Person, people, personByName, loanPerson, setLoanPerson;
+import 'dart:math' as math;
+import 'package:budget/widgets/navigationFramework.dart' show navigatorKey;
+import 'package:provider/provider.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pocketsafe/splitModel.dart';
@@ -37,10 +40,11 @@ Future<List<String>> splitPeople() async {
 Future addToSplitLoan(String name, int cents, {required bool theyOweMe, String? walletPk, String? title}) async {
   if (cents <= 0) return;
   final all = await database.getAllObjectives(objectiveType: ObjectiveType.loan, isArchived: false);
-  Objective? o = all
-      .where((o) =>
-          o.name.trim().toLowerCase() == name.trim().toLowerCase() && o.income == theyOweMe && !getIsDifferenceOnlyLoan(o))
-      .firstOrNull;
+  // The loan linked to this person comes first (it may have another name), then one with the same name.
+  final linkedTo = personByName(name)?.id;
+  final open = all.where((o) => o.income == theyOweMe && !getIsDifferenceOnlyLoan(o));
+  Objective? o = (linkedTo == null ? null : open.where((o) => loanPerson(o.objectivePk)?.id == linkedTo).firstOrNull) ??
+      open.where((o) => o.name.trim().toLowerCase() == name.trim().toLowerCase()).firstOrNull;
   if (o == null) {
     final int rowId = await database.createOrUpdateObjective(
       insert: true,
@@ -70,6 +74,27 @@ Future addToSplitLoan(String name, int cents, {required bool theyOweMe, String? 
     psSplitLoanPks = [...psSplitLoanPks, o.objectivePk];
     await updateSettings("psSplitLoans", psSplitLoanPks, updateGlobalState: false);
   }
+}
+
+/// Their share of an expense I paid ("Shared with" on the add page): first it comes off what I owe them
+/// (my debt linked to them, or with their name), then the rest goes on their loan (they owe me).
+Future psShareExpense(Person p, int cents, {String? walletPk, String? title}) async {
+  if (cents <= 0) return;
+  final BuildContext? context = navigatorKey.currentContext;
+  final all = await database.getAllObjectives(objectiveType: ObjectiveType.loan, isArchived: false);
+  bool theirs(Objective o) =>
+      loanPerson(o.objectivePk)?.id == p.id || (loanPerson(o.objectivePk) == null && o.name.trim().toLowerCase() == p.name.trim().toLowerCase());
+  final debt = all.where((o) => !o.income && !getIsDifferenceOnlyLoan(o) && theirs(o)).firstOrNull;
+  if (debt != null && context != null) {
+    final paid = (await database.getTotalTowardsObjective(Provider.of<AllWallets>(context, listen: false), debt.objectivePk, ObjectiveType.loan) ?? 0).abs();
+    final take = math.min(((debt.amount - paid) * 100).round(), cents);
+    if (take > 0) {
+      await database.createOrUpdateObjective(debt.copyWith(amount: debt.amount - take / 100));
+      if (title != null) await addSplitLine(debt.objectivePk, title, -take);
+      cents -= take;
+    }
+  }
+  if (cents > 0) await addToSplitLoan(p.name, cents, theyOweMe: true, walletPk: walletPk, title: title);
 }
 
 /// One-off: balances from the old Friends & splits page become loans and debts; old groups keep their names.

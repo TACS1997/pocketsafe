@@ -41,7 +41,7 @@ private val NOT_PAYMENT = listOf("codigo", "code", "desconto", "discount", "ganh
 // "Movimento de 1,01 EUR no Cartão 4261 …": a card number, not a shop, so the app's title too.
 private val NO_NAME = listOf("conta do destino", "conta de destino", "movimento de", "recebeu uma transferencia")
 private val MERCHANT = Regex("""\b(?:at|em|no|na|a|para|to|from|de)\s+(.+?)(?:\s+(?:com|with|on|using|via|no dia|às|at \d)\b|[.,;!(]|\s+-\s+|$)""", RegexOption.IGNORE_CASE)
-private val LEADING = Regex("""^((at|em|no|na|a|para|to|from|de)\s+)+""", RegexOption.IGNORE_CASE)
+private val LEADING = Regex("""^((at|em|no|na|a|para|to|from|de|comerciante|merchant)\s+)+""", RegexOption.IGNORE_CASE)
 
 /**
  * The amount and shop of a payment notification, or null when it isn't one (promos, login codes, card limits).

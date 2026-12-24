@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/txGroups.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -412,6 +413,18 @@ class SelectedTransactionsAppBarMenu extends StatelessWidget {
                           }
                           globalSelectedID.value[pageID] =
                               globalTransactionsListedOnPageID[pageID] ?? [];
+                          globalSelectedID.notifyListeners();
+                        },
+                      ),
+                    // PocketSafe: link a purchase and its fees into one row
+                    if (selectedTransactionPks.length >= 2)
+                      DropdownItemMenu(
+                        id: "ps-group",
+                        label: "ps-group-action".tr(),
+                        icon: Icons.link_rounded,
+                        action: () async {
+                          await psGroupTransactions(selectedTransactionPks);
+                          globalSelectedID.value[pageID] = [];
                           globalSelectedID.notifyListeners();
                         },
                       ),

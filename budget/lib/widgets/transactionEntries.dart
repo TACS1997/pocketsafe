@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/txGroups.dart';
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
@@ -138,6 +139,8 @@ class _TransactionEntriesState extends State<TransactionEntries> {
               : false
           : true;
 
+  Map<String, String> psGroupOf = {}; // PocketSafe: lead pk → group id
+
   Widget createTransactionEntry(
     List<TransactionWithCategory> transactionListForDay,
     TransactionWithCategory item,
@@ -158,10 +161,12 @@ class _TransactionEntriesState extends State<TransactionEntries> {
       budget: item.budget,
       objective: item.objective,
       objectiveLoan: item.objectiveLoan,
-      openPage: AddTransactionPage(
-        transaction: item.transaction,
-        routesToPopAfterDelete: RoutesToPopAfterDelete.One,
-      ),
+      openPage: psGroupOf[item.transaction.transactionPk] != null
+          ? TxGroupPage(groupId: psGroupOf[item.transaction.transactionPk]!)
+          : AddTransactionPage(
+              transaction: item.transaction,
+              routesToPopAfterDelete: RoutesToPopAfterDelete.One,
+            ),
       transaction: item.transaction,
       onSelected: (Transaction transaction, bool selected) {
         widget.onSelected?.call(transaction, selected);
@@ -199,6 +204,10 @@ class _TransactionEntriesState extends State<TransactionEntries> {
           int totalNumberTransactionsAll = data.length;
           if (loadAll == false)
             data = data.take(widget.initialLoadLimit ?? 30).toList();
+          // PocketSafe: linked groups show as one row
+          final psCollapsed = psCollapseGroups(data);
+          data = psCollapsed.$1;
+          psGroupOf = psCollapsed.$2;
           globalTransactionsListedOnPageID[widget.listID ?? ""] = data
               .map((t) => t.transaction.transactionPk)
               .take(maxSelectableTransactionsListedOnPage)

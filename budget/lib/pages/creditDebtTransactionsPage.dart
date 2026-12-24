@@ -168,13 +168,34 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
   @override
   Widget build(BuildContext context) {
     List<Widget> longTermLoansList = [
-      ObjectiveList(
-        showExamplesIfEmpty: false,
-        objectiveType: ObjectiveType.loan,
-        showAddButton: true,
-        searchFor: searchValue,
-        isIncome: isCredit,
-      ),
+      // PocketSafe: what I owe splits into loans (a bank) and debts (to one of my people)
+      if (isCredit == false) ...[
+        ObjectiveList(
+          showExamplesIfEmpty: false,
+          objectiveType: ObjectiveType.loan,
+          showAddButton: false,
+          searchFor: searchValue,
+          isIncome: false,
+          psWithPerson: false,
+          psHeader: "ps-loans-bank".tr(),
+        ),
+        ObjectiveList(
+          showExamplesIfEmpty: false,
+          objectiveType: ObjectiveType.loan,
+          showAddButton: true,
+          searchFor: searchValue,
+          isIncome: false,
+          psWithPerson: true,
+          psHeader: "ps-loans-people".tr(),
+        ),
+      ] else
+        ObjectiveList(
+          showExamplesIfEmpty: false,
+          objectiveType: ObjectiveType.loan,
+          showAddButton: true,
+          searchFor: searchValue,
+          isIncome: isCredit,
+        ),
     ];
 
     List<Widget> loanInfoAppBar = [
@@ -394,7 +415,8 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
                 ),
               ),
               listID: pageId,
-              title: "loans".tr(),
+              // PocketSafe: the title says which list this is
+              title: isCredit == true ? "lent".tr() : isCredit == false ? "ps-debts-title".tr() : "loans".tr(),
               dragDownToDismiss: true,
               bodyBuilder: (scrollController, scrollPhysics, sliverAppBar) {
                 if (allLoanObjectivesSnapshot.hasData == false)

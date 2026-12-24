@@ -234,12 +234,17 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
     });
   }
 
+  bool psNewRollover = false;
+
   Future addBudget() async {
     loadingIndeterminateKey.currentState?.setVisibility(true);
     Budget createdBudget = await createBudget();
     print("Added budget");
     int result = await database.createOrUpdateBudget(
         insert: widget.budget == null, createdBudget);
+    // PocketSafe: "cumulative" chosen while creating; the new budget's pk only exists now.
+    if (widget.budget == null && psNewRollover && result >= 0)
+      await setPsRollover(await database.getBudgetFromRowId(result), true);
     if (selectedShared == true &&
         widget.budget == null &&
         appStateSettings["sharedBudgets"] == true) {
@@ -926,8 +931,7 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
                     meta: widget.budget!.toJson()),
               ),
             ),
-          // PocketSafe: budget rollover
-          if (widget.budget != null)
+          // PocketSafe: budget rollover (cumulative)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
@@ -935,8 +939,8 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
                   title: "ps-rollover".tr(),
                   description: "ps-rollover-desc".tr(),
                   icon: Icons.redo_rounded,
-                  initialValue: psRolloverOn(widget.budget!.budgetPk),
-                  onSwitched: (on) => setPsRollover(widget.budget!, on),
+                  initialValue: widget.budget == null ? psNewRollover : psRolloverOn(widget.budget!.budgetPk),
+                  onSwitched: (on) => widget.budget == null ? psNewRollover = on : setPsRollover(widget.budget!, on),
                 ),
               ),
             ),

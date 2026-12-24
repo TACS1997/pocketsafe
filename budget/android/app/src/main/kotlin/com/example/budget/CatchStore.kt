@@ -54,5 +54,7 @@ object CatchStore {
     fun set(ctx: Context, key: String) = prefs(ctx).getStringSet(key, emptySet())!!.toSet()
     fun toggle(ctx: Context, key: String, pkg: String, on: Boolean) =
         prefs(ctx).edit().putStringSet(key, set(ctx, key).let { if (on) it + pkg else it - pkg }).apply()
+    fun mark(ctx: Context, key: String) = prefs(ctx).edit().putLong(key, System.currentTimeMillis()).apply()
+    fun markOf(ctx: Context, key: String) = prefs(ctx).getLong(key, 0)
     fun watched(ctx: Context, pkg: String) = (pkg in KNOWN_APPS && pkg !in set(ctx, "muted")) || pkg in set(ctx, "watched")
 }

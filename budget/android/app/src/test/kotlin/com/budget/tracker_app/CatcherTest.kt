@@ -31,6 +31,12 @@ class CatcherTest {
         assertEquals(Catch(2852, "MB WAY"), catchPayment(MBWAY, "MB WAY", "Recebeu uma transferência de 28.52€"))
     }
 
+    /** Owner's notifications, 2026-12-24 (MB WAY NFC and the bank's card line for the same 6,29). */
+    @Test fun mbwayNfcPurchase() {
+        assertEquals(Catch(-629, "LEROY MERLIN VISEU"), catchPayment(MBWAY, "Compra NFC", "Compra com NFC no comerciante LEROY MERLIN VISEU, no valor de 6.29€, efetuada."))
+        assertEquals(Catch(-629, "novobanco"), catchPayment("pt.novobanco.nbsmarter", "novobanco", "Movimento de 6,29 EUR no Cartão 4261 50** **** 9772 em 2026-12-24 10:55."))
+    }
+
     @Test fun notPayments() {
         assertNull(catchPayment("x.shop", "Promo", "Ganhe 10€ de desconto na próxima compra"))
         assertNull(catchPayment("x.bank", "Login", "Código de verificação 123456"))

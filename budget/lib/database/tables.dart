@@ -695,6 +695,12 @@ class CategoryWithTotal {
   DeleteLogs,
   Objectives,
 ])
+/// PocketSafe: "Upcoming" lists only this month and next (up to the last moment of next month).
+DateTime psUpcomingEnd() {
+  final n = DateTime.now();
+  return DateTime(n.year, n.month + 2, 1).subtract(Duration(milliseconds: 1));
+}
+
 class FinanceDatabase extends _$FinanceDatabase {
   // FinanceDatabase() : super(_openConnection());
   FinanceDatabase(QueryExecutor e) : super(e);
@@ -1930,7 +1936,7 @@ class FinanceDatabase extends _$FinanceDatabase {
               : isOverdueTransactions == true
                   ? transactions.dateCreated.isSmallerThanValue(DateTime.now())
                   : transactions.dateCreated
-                      .isBiggerThanValue(DateTime.now())) &
+                      .isBetweenValues(DateTime.now(), psUpcomingEnd())) &
           (transactions.type.equals(TransactionSpecialType.subscription.index) |
               transactions.type
                   .equals(TransactionSpecialType.repetitive.index) |
@@ -6896,7 +6902,7 @@ class FinanceDatabase extends _$FinanceDatabase {
                     ? transactions.dateCreated
                         .isSmallerThanValue(DateTime.now())
                     : transactions.dateCreated
-                        .isBiggerThanValue(DateTime.now())) &
+                        .isBetweenValues(DateTime.now(), psUpcomingEnd())) &
             (transactions.type
                     .equals(TransactionSpecialType.subscription.index) |
                 transactions.type

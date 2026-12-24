@@ -37,6 +37,9 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
     setState(() {});
   }
 
+  // catchHealth: connected/heard (ms, 0 = never), notifs (PocketSafe may post), xiaomi.
+  Map<String, dynamic> health = {};
+
   @override
   void initState() {
     super.initState();
@@ -47,7 +50,8 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
     final e = await catchEnabled();
     final c = await nativeCaught();
     final a = await catchApps();
-    if (mounted) setState(() { enabled = e; caught = c; apps = a; });
+    final h = Map<String, dynamic>.from(await pocketSafeChannel.invokeMethod("catchHealth") ?? {});
+    if (mounted) setState(() { enabled = e; caught = c; apps = a; health = h; });
   }
 
   Future act(Caught c, String state) async {
@@ -71,11 +75,39 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 8),
             child: TextFont(text: "ps-catch-explain".tr(), fontSize: 15, maxLines: 10),
           ),
-          if (enabled)
+          if (enabled) ...[
             SettingsContainer(
               title: "ps-catch-on".tr(),
+              // When Android last gave PocketSafe any notification: a stale time means the reader was stopped.
+              description: (health["heard"] ?? 0) == 0
+                  ? "ps-catch-heard-never".tr()
+                  : "ps-catch-heard".tr(namedArgs: {
+                      "when": intl.DateFormat.MMMd(context.locale.toString()).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(health["heard"]))
+                    }),
               icon: outlined ? Icons.notifications_active_outlined : Icons.notifications_active_rounded,
-            )
+            ),
+            if (health["notifs"] == false)
+              SettingsContainer(
+                title: "ps-catch-notifs-off".tr(),
+                description: "ps-catch-notifs-off-desc".tr(),
+                icon: Icons.notifications_off_rounded,
+                onTap: () => pocketSafeChannel.invokeMethod("openNotifSettings"),
+              ),
+            if (health["xiaomi"] == true) ...[
+              SettingsContainer(
+                title: "ps-catch-autostart".tr(),
+                description: "ps-catch-autostart-desc".tr(),
+                icon: Icons.play_circle_rounded,
+                onTap: () => pocketSafeChannel.invokeMethod("openAutostart"),
+              ),
+              SettingsContainer(
+                title: "ps-catch-battery".tr(),
+                description: "ps-catch-battery-desc".tr(),
+                icon: Icons.battery_charging_full_rounded,
+                onTap: () => pocketSafeChannel.invokeMethod("openAppInfo"),
+              ),
+            ],
+          ]
           else ...[
             SettingsContainer(
               title: "ps-catch-enable".tr(),

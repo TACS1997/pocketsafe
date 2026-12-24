@@ -79,6 +79,7 @@ Future<bool> createSyncBackup(
     bool changeMadeSyncWaitForDebounce = true}) async {
   if (appStateSettings["hasSignedIn"] == false) return false;
   if (errorSigningInDuringCloud == true) return false;
+  if (!await psOnline()) return false; // PocketSafe: no "syncing failed" popup when there's just no internet
   if (appStateSettings["backupSync"] == false) return false;
   if (changeMadeSync == true && appStateSettings["syncEveryChange"] == false)
     return false;

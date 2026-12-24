@@ -112,6 +112,12 @@ class TransactionsListPageState extends State<TransactionsListPage>
     setState(() {});
   }
 
+  /// PocketSafe: "See all transactions" always opens on this month, scrolled to the top.
+  void resetToToday() {
+    if (_pageController.hasClients) _pageController.jumpToPage(_pageController.initialPage);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
   void changePage(int difference) {
     _pageController.animateToPage(
       (_pageController.page ?? _pageController.initialPage).round() +

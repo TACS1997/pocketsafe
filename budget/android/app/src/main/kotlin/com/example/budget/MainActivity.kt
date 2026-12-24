@@ -28,6 +28,8 @@ class MainActivity : FlutterFragmentActivity() {
         editId = intent?.getLongExtra("caughtEdit", -1)?.takeIf { it > 0 }
         val ch = MethodChannel(engine.dartExecutor.binaryMessenger, "pocketsafe/native")
         Bridge.channel = ch
+        // Android (Xiaomi above all) may have dropped the notification reader while the app was closed: ask for it back.
+        runCatching { android.service.notification.NotificationListenerService.requestRebind(android.content.ComponentName(this, PaymentListener::class.java)) }
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "caught" -> result.success(JSONArray(CatchStore.all(this)).toString())
@@ -51,6 +53,15 @@ class MainActivity : FlutterFragmentActivity() {
                 "apps" -> result.success(apps())
                 "setApp" -> { val pkg = call.argument<String>("pkg")!!; val on = call.argument<Boolean>("on")!!
                     if (pkg in KNOWN_APPS) CatchStore.toggle(this, "muted", pkg, !on) else CatchStore.toggle(this, "watched", pkg, on)
+                    result.success(null) }
+                "catchHealth" -> result.success(mapOf("connected" to CatchStore.markOf(this, "connected"), "heard" to CatchStore.markOf(this, "heard"),
+                    "notifs" to NotificationManagerCompat.from(this).areNotificationsEnabled(),
+                    "xiaomi" to (android.os.Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco"))))
+                "openNotifSettings" -> { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)); result.success(null) }
+                // Xiaomi stops background apps (and their notification reader) unless "Autostart" is on.
+                "openAutostart" -> { runCatching { startActivity(Intent().setComponent(android.content.ComponentName("com.miui.securitycenter",
+                        "com.miui.permcenter.autostart.AutoStartManagementActivity"))) }
+                    .onFailure { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
                     result.success(null) }
                 "takeEdit" -> { result.success(editId); editId = null }
                 "is64" -> result.success(android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty())

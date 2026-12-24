@@ -47,7 +47,8 @@ Future<bool> checkConnection() async {
   late bool isConnected;
   if (!kIsWeb) {
     try {
-      final result = await InternetAddress.lookup('example.com');
+      // PocketSafe: the host sync needs (example.com doesn't resolve on some networks)
+      final result = await InternetAddress.lookup('www.googleapis.com');
       if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
         isConnected = true;
       }
@@ -59,6 +60,18 @@ Future<bool> checkConnection() async {
     isConnected = true;
   }
   return isConnected;
+}
+
+// PocketSafe: without internet, say so once per app run for automatic work (sync at start), and again
+// each time the user asks for something that needs it; no sign-in or sync errors in between.
+bool _psOfflineShown = false;
+Future<bool> psOnline({bool userAsked = false}) async {
+  if (await checkConnection()) return true;
+  if (userAsked || !_psOfflineShown) {
+    _psOfflineShown = true;
+    openSnackbar(SnackbarMessage(title: "ps-offline".tr(), description: "ps-offline-desc".tr(), icon: Icons.wifi_off_rounded));
+  }
+  return false;
 }
 
 class GoogleAuthClient extends http.BaseClient {
@@ -83,6 +96,7 @@ Future<bool> signInGoogle(
   // bool isConnected = false;
   if (await checkLockedFeatureIfInDemoMode(context) == false) return false;
   if (appStateSettings["emailScanning"] == false) gMailPermissions = false;
+  if (!await psOnline(userAsked: silentSignIn == false)) return false;
 
   try {
     if (gMailPermissions == true &&

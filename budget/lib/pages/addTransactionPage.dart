@@ -57,6 +57,9 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pocketsafe/psForm.dart';
+import 'package:budget/pocketsafe/people.dart' show Person, pickPerson;
+import 'package:budget/pocketsafe/splitLoans.dart' show psShareExpense;
 import 'dart:async';
 import 'package:budget/colors.dart';
 import 'package:flutter/services.dart' hide TextInput;
@@ -139,6 +142,37 @@ class _AddTransactionPageState extends State<AddTransactionPage>
     with SingleTickerProviderStateMixin {
   bool pageFieldFocused = false;
   bool psShowLower = false; // PocketSafe: see the Focus around PageFramework
+  // PocketSafe "Shared with": (person, "half" | "pct" | "amount", value); their share goes to their loans on save.
+  (Person, String, double)? psShare;
+
+  int psShareCents() {
+    final s = psShare;
+    if (s == null) return 0;
+    final total = ((selectedAmount ?? 0).abs() * 100).round();
+    final cents = s.$2 == "half" ? (total / 2).round() : s.$2 == "pct" ? (total * s.$3 / 100).round() : (s.$3 * 100).round();
+    return cents.clamp(0, total);
+  }
+
+  Future psPickShare() async {
+    final r = await psForm(context, title: "ps-share-with".tr(), saveLabel: "ps-form-save".tr(), onDelete: psShare == null ? null : () => setState(() => psShare = null), fields: [
+      PsField.pick("who", "ps-share-who".tr(), icon: Icons.person_rounded, required: true, initial: psShare?.$1, initialLabel: psShare?.$1.name,
+          pick: (c) async {
+        final p = await pickPerson(c, needEmail: false);
+        return p == null ? null : (p, p.name);
+      }),
+      PsField.choice("how", "ps-share-how".tr(), initial: psShare?.$2 ?? "half", icon: Icons.pie_chart_rounded, options: [
+        ("half", "ps-share-half".tr()),
+        ("pct", "ps-share-pct".tr()),
+        ("amount", "ps-share-amount".tr()),
+      ]),
+      PsField.number("pct", "ps-share-pct".tr(), suffix: "%", initial: psShare?.$2 == "pct" ? psShare!.$3 : 50, showIf: (v) => v["how"] == "pct"),
+      PsField.money("amount", "ps-share-amount".tr(), initial: psShare?.$2 == "amount" ? psShare!.$3 : null, showIf: (v) => v["how"] == "amount"),
+    ]);
+    if (r == null) return;
+    setState(() => psShare = r["who"] == null
+        ? null
+        : (r["who"] as Person, r["how"] as String, ((r["how"] == "pct" ? r["pct"] : r["amount"]) as num? ?? 0).toDouble()));
+  }
 
   TransactionCategory? selectedCategory;
   TransactionCategory? selectedSubCategory;
@@ -567,6 +601,11 @@ class _AddTransactionPageState extends State<AddTransactionPage>
       if (rowId != null) {
         final Transaction transactionJustAdded =
             await database.getTransactionFromRowId(rowId);
+        // PocketSafe: their share of what I paid → off my debt to them first, then their loan
+        if (widget.transaction == null && psShare != null && transactionJustAdded.income == false)
+          await psShareExpense(psShare!.$1, psShareCents(),
+              walletPk: transactionJustAdded.walletFk,
+              title: transactionJustAdded.name.trim().isEmpty ? (selectedCategory?.name ?? "") : transactionJustAdded.name);
         print("Transaction just added:");
         print(transactionJustAdded);
 
@@ -1577,6 +1616,18 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                   ? SizedBox.shrink()
                   : transactionTextInput,
               SizedBox(height: 10),
+              if (widget.transaction == null && selectedIncome == false && selectedType == null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
+                  child: SettingsContainer(
+                    title: psShare == null ? "ps-share-with".tr() : "ps-share-with-n".tr(namedArgs: {"name": psShare!.$1.name}),
+                    description: psShare == null
+                        ? "ps-share-with-desc".tr()
+                        : "ps-share-their".tr(namedArgs: {"amount": convertToMoney(Provider.of<AllWallets>(context), psShareCents() / 100)}),
+                    icon: Icons.group_add_rounded,
+                    onTap: psPickShare,
+                  ),
+                ),
               AnimatedExpanded(
                 expand: showMoreOptions == false &&
                     selectedType == null &&

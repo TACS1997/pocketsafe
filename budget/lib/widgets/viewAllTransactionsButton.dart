@@ -24,6 +24,8 @@ class ViewAllTransactionsButton extends StatelessWidget {
             switchNavbar:
                 appStateSettings["customNavBarShortcut1"] == "transactions",
           );
+        // PocketSafe: after the page switch is built, jump to this month at the top.
+        WidgetsBinding.instance.addPostFrameCallback((_) => transactionsListPageStateKey.currentState?.resetToToday());
       },
       text: "view-all-transactions".tr(),
     );

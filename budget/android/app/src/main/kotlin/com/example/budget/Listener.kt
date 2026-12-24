@@ -11,8 +11,12 @@ private val HAS_AMOUNT = Regex("""(€|EUR)\s?\d|\d\s?(€|EUR\b)""")
  * A payment becomes an "Add this?" notification; nothing is added without Add or Edit. Nothing leaves the phone.
  */
 class PaymentListener : NotificationListenerService() {
+    // Health marks for the "Purchase catching" page: when Android last connected us and when we last heard anything.
+    override fun onListenerConnected() = CatchStore.mark(this, "connected")
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val pkg = sbn.packageName
+        CatchStore.mark(this, "heard")
         if (pkg == packageName || sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val ex = sbn.notification.extras
         val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()

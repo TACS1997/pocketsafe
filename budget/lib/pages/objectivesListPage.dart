@@ -1,6 +1,6 @@
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/analysis.dart' show perMonthNeeded, monthsUntil;
-import 'package:budget/pocketsafe/people.dart' show SharedBadge;
+import 'package:budget/pocketsafe/people.dart' show SharedBadge, loanPerson;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
@@ -123,6 +123,8 @@ class ObjectiveList extends StatelessWidget {
     this.showAddButton = true,
     this.searchFor,
     this.isIncome,
+    this.psWithPerson,
+    this.psHeader,
     super.key,
   });
   final bool showExamplesIfEmpty;
@@ -130,6 +132,9 @@ class ObjectiveList extends StatelessWidget {
   final bool showAddButton;
   final String? searchFor;
   final bool? isIncome;
+  // PocketSafe: only loans linked (true) or not linked (false) to one of my people, under [psHeader]
+  final bool? psWithPerson;
+  final String? psHeader;
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Objective>>(
@@ -144,6 +149,27 @@ class ObjectiveList extends StatelessWidget {
         bool showDemoObjectives = false;
         // Need to use spread operator or else demo objectives glitches in and out when first loaded
         List<Objective> objectivesList = [...(snapshot.data ?? [])];
+        if (psWithPerson != null)
+          objectivesList = objectivesList.where((o) => (loanPerson(o.objectivePk) != null) == psWithPerson).toList();
+        if (psHeader != null) {
+          if (objectivesList.isEmpty && !showAddButton) return SliverToBoxAdapter();
+          return SliverMainAxisGroup(slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(start: getHorizontalPaddingConstrained(context) + 18, top: 8, bottom: 8),
+                child: TextFont(text: psHeader!, fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+            ObjectiveList(
+              showExamplesIfEmpty: false,
+              objectiveType: objectiveType,
+              showAddButton: showAddButton,
+              searchFor: searchFor,
+              isIncome: isIncome,
+              psWithPerson: psWithPerson,
+            ),
+          ]);
+        }
         if (showExamplesIfEmpty &&
             (snapshot.hasData == false ||
                 (objectivesList.length <= 0 && snapshot.hasData))) {
@@ -274,7 +300,7 @@ class ObjectiveList extends StatelessWidget {
                         );
                       }
                     },
-                    childCount: (objectivesList.length) + 1,
+                    childCount: (objectivesList.length) + (showAddButton || showDemoObjectives ? 1 : 0), // PocketSafe: no empty slot without the add button
                   ),
                 )
               : SliverList(
@@ -308,7 +334,7 @@ class ObjectiveList extends StatelessWidget {
                         );
                       }
                     },
-                    childCount: (objectivesList.length) + 1,
+                    childCount: (objectivesList.length) + (showAddButton || showDemoObjectives ? 1 : 0), // PocketSafe: no empty slot without the add button
                   ),
                 ),
         );

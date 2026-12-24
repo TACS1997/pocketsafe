@@ -1,3 +1,5 @@
+import 'package:budget/pocketsafe/settingsSearch.dart';
+import 'package:budget/widgets/textInput.dart';
 import 'package:budget/pocketsafe/areaExtras.dart';
 import 'package:budget/pocketsafe/features.dart';
 import 'package:budget/pocketsafe/people.dart' as ps show PeoplePage;
@@ -60,7 +62,7 @@ import 'package:budget/widgets/util/checkWidgetLaunch.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:budget/main.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' hide TextInput;
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:budget/functions.dart';
@@ -412,22 +414,30 @@ class SettingsPageFrameworkState extends State<SettingsPageFramework> {
   }
 }
 
-class SettingsPageContent extends StatelessWidget {
+class SettingsPageContent extends StatefulWidget {
   const SettingsPageContent({super.key});
+  @override
+  State<SettingsPageContent> createState() => _SettingsPageContentState();
+}
 
-  // PocketSafe: settings split into areas; each opens its own page.
+class _SettingsPageContentState extends State<SettingsPageContent> {
+  String query = "";
+
+  // PocketSafe: settings split into areas; each opens its own page. A search box on top finds any row.
   @override
   Widget build(BuildContext context) {
-    Widget area(String key, IconData icon, List<Widget> Function(BuildContext) children) => SettingsContainerOpenPage(
-          openPage: SettingsAreaPage(title: "ps-area-$key".tr(), children: children),
-          title: "ps-area-$key".tr(),
-          description: "ps-area-$key-desc".tr(),
-          icon: icon,
-        );
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    final areas = <PsSettingsArea>[];
+    Widget area(String key, IconData icon, List<Widget> Function(BuildContext) children) {
+      areas.add((key, children));
+      return SettingsContainerOpenPage(
+        openPage: SettingsAreaPage(title: "ps-area-$key".tr(), children: children),
+        title: "ps-area-$key".tr(),
+        description: "ps-area-$key-desc".tr(),
+        icon: icon,
+      );
+    }
+
+    final rows = <Widget>[
         area("accounts", Icons.account_balance_wallet_rounded, (context) => [
               SettingsContainerOpenPage(
                 openPage: EditWalletsPage(),
@@ -604,6 +614,21 @@ class SettingsPageContent extends StatelessWidget {
           title: "about-app".tr(namedArgs: {"app": globalAppName}),
           icon: navBarIconsData["about"]!.iconData,
         ),
+    ];
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 18, end: 18, bottom: 8),
+          child: TextInput(
+            labelText: "ps-settings-search".tr(),
+            icon: Icons.search_rounded,
+            onChanged: (v) => setState(() => query = v),
+            autoFocus: false,
+          ),
+        ),
+        if (query.trim().isEmpty) ...rows else SettingsSearchResults(query: query, areas: areas),
       ],
     );
   }
