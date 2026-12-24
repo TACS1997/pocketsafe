@@ -1,6 +1,7 @@
 // PocketSafe: People you share with, split bills with or lend to.
 // Settings: psPeople = [{id, name, email, emoji, colour, notes}], psLoanPerson = {objectivePk: personId},
 // psShareMembers = {shareId: [emails other than me]} (cache so cards can show who a thing is shared with).
+import 'package:budget/database/tables.dart' show Objective;
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/settle.dart' show PersonPage, PersonBalanceText;
 import 'package:budget/colors.dart';
@@ -350,6 +351,10 @@ bool psIsPersonDebt(String objectivePk) {
   final k = (appStateSettings["psLoanKind"] ?? {})[objectivePk];
   return k == null ? (loanPerson(objectivePk) != null && !loanPerson(objectivePk)!.entity) : k == "debt";
 }
+
+/// What a loan card says it is.
+String psLoanLabel(Objective o) =>
+    (o.income ? "lent" : psIsPersonDebt(o.objectivePk) ? "borrowed" : "loan").tr();
 
 /// [kind] null: no type (lent money). A loan is with an entity, anything else with a person: a link of the other sort is dropped.
 Future setPsLoanKind(String objectivePk, String? kind) async {

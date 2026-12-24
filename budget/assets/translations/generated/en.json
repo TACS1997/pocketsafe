@@ -1741,5 +1741,6 @@
   "ps-entity-loan-none": "Not linked. Tap to pick the bank or lender",
   "ps-add-debt": "Add debt",
   "ps-long-term-debt": "Long term debt",
-  "ps-one-time-debt": "One time debt"
+  "ps-one-time-debt": "One time debt",
+  "ps-cards-order": "Drag ☰ to change the order on Home"
 }

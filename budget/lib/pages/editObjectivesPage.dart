@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:budget/colors.dart';
+import 'package:budget/pocketsafe/people.dart' show psIsPersonDebt;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addObjectivePage.dart';
@@ -261,7 +262,9 @@ class _EditObjectivesPageState extends State<EditObjectivesPage> {
                                               : "savings-goal".tr()
                                           : widget.objectiveType ==
                                                   ObjectiveType.loan
-                                              ? "borrowed-funds".tr()
+                                              ? (psIsPersonDebt(objective.objectivePk)
+                                                  ? "borrowed-funds"
+                                                  : "loan").tr()
                                               : "expense-goal".tr(),
                                   fontSize: 14,
                                   textColor: getColor(context, "black")

@@ -18,6 +18,8 @@ class SelectItems extends StatefulWidget {
   final Color? Function(String, bool selected)? getColor;
   final bool highlightSelected;
   final bool allSelected;
+  // PocketSafe: shows a drag handle per row; indexes are where the item was and where it ends up
+  final Function(int oldIndex, int newIndex)? onReorder;
 
   const SelectItems({
     Key? key,
@@ -33,6 +35,7 @@ class SelectItems extends StatefulWidget {
     this.getColor,
     this.highlightSelected = false,
     this.allSelected = false,
+    this.onReorder,
   }) : super(key: key);
 
   @override
@@ -59,10 +62,10 @@ class _SelectItemsState extends State<SelectItems> {
   @override
   Widget build(BuildContext context) {
     double borderRadius = getPlatform() == PlatformOS.isIOS ? 10 : 15;
-    return Column(
-      children: <Widget>[
+    bool canReorder = widget.onReorder != null && widget.items.length > 1;
+    List<Widget> rows = [
         for (int i = 0; i < widget.items.length; i++)
-          Builder(builder: (context) {
+          Builder(key: ValueKey(widget.items[i]), builder: (context) {
             dynamic item = widget.items[i];
             bool selected = widget.allSelected || currentItems.contains(item);
             Color? color = widget.getColor != null &&
@@ -118,6 +121,15 @@ class _SelectItemsState extends State<SelectItems> {
                           : widget.displayFilter!(item)),
                 ),
                 dense: true,
+                trailing: canReorder
+                    ? ReorderableDragStartListener(
+                        index: i,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(Icons.drag_handle_rounded),
+                        ),
+                      )
+                    : null,
                 leading: widget.checkboxCustomIconUnselected != null &&
                         widget.checkboxCustomIconSelected != null
                     ? Padding(
@@ -151,7 +163,15 @@ class _SelectItemsState extends State<SelectItems> {
               ),
             );
           })
-      ],
+    ];
+    if (!canReorder) return Column(children: rows);
+    return ReorderableListView(
+      shrinkWrap: true,
+      physics: NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      buildDefaultDragHandles: false,
+      onReorderItem: widget.onReorder!,
+      children: rows,
     );
   }
 }

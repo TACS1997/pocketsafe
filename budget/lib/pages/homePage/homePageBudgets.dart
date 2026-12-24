@@ -184,6 +184,7 @@ class EditHomePagePinnedBudgetsPopup extends StatelessWidget {
           List<Budget> allBudgets = snapshot.data ?? [];
           return PopupFramework(
             title: "select-budgets".tr(),
+            subtitle: allBudgets.length > 1 ? "ps-cards-order".tr() : null,
             outsideExtraWidget: OutsideExtraWidgetIconButton(
               iconData: appStateSettings["outlinedIcons"]
                   ? Icons.edit_outlined
@@ -235,6 +236,11 @@ class EditHomePagePinnedBudgetsPopup extends StatelessWidget {
                     for (Budget budget in allBudgets)
                       if (budget.pinned) budget.budgetPk.toString()
                   ],
+                  onReorder: (oldIndex, newIndex) async {
+                    await database.fixOrderBudgets();
+                    await database.moveBudget(
+                        allBudgets[oldIndex].budgetPk, newIndex, oldIndex);
+                  },
                   onChangedSingleItem: (value) async {
                     Budget budget = allBudgets[allBudgets
                         .indexWhere((item) => item.budgetPk == value)];

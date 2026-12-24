@@ -280,6 +280,7 @@ class EditHomePagePinnedGoalsPopup extends StatelessWidget {
           title: objectiveType == ObjectiveType.goal
               ? "select-goals".tr()
               : "select-loans".tr(),
+          subtitle: allObjectives.length > 1 ? "ps-cards-order".tr() : null,
           outsideExtraWidget: OutsideExtraWidgetIconButton(
             iconData: appStateSettings["outlinedIcons"]
                 ? Icons.edit_outlined
@@ -344,6 +345,13 @@ class EditHomePagePinnedGoalsPopup extends StatelessWidget {
                   for (Objective objective in allObjectives)
                     if (objective.pinned) objective.objectivePk.toString()
                 ],
+                onReorder: (oldIndex, newIndex) async {
+                  await database.fixOrderObjectives(
+                      objectiveType: objectiveType);
+                  await database.moveObjective(
+                      allObjectives[oldIndex].objectivePk, newIndex, oldIndex,
+                      objectiveType: objectiveType);
+                },
                 onChangedSingleItem: (value) async {
                   Objective objective = allObjectives[allObjectives
                       .indexWhere((item) => item.objectivePk == value)];
