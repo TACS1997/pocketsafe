@@ -135,14 +135,17 @@ Future<Person?> pickPerson(BuildContext context, {bool needEmail = true, bool en
       title: (entity ? "ps-entity-pick" : "ps-people-pick").tr(),
       child: Column(children: [
         for (final p in entity ? entities() : persons())
-          ListTile(
-            leading: PersonAvatar(person: p, size: 36),
-            title: Text(p.name),
-            subtitle: p.email == null ? null : Text(p.email!),
-            onTap: () {
-              picked = p;
-              Navigator.pop(context);
-            },
+          Material(
+            type: MaterialType.transparency, // else the popup's background hides the tap ripple
+            child: ListTile(
+              leading: PersonAvatar(person: p, size: 36),
+              title: Text(p.name),
+              subtitle: p.email == null ? null : Text(p.email!),
+              onTap: () {
+                picked = p;
+                Navigator.pop(context);
+              },
+            ),
           ),
         SettingsContainer(
           title: (entity ? "ps-entity-new" : "ps-people-new").tr(),
@@ -353,22 +356,31 @@ bool psIsPersonDebt(String objectivePk) {
 String psLoanLabel(Objective o) =>
     (o.income ? "lent" : psIsPersonDebt(o.objectivePk) ? "borrowed" : "loan").tr();
 
-Future setPsLoanKind(String objectivePk, String kind) =>
-    updateSettings("psLoanKind", {...Map<String, dynamic>.from(appStateSettings["psLoanKind"] ?? {}), objectivePk: kind}, updateGlobalState: true);
+/// [kind] null: no type (lent money). A loan is with an entity, anything else with a person: a link of the other sort is dropped.
+Future setPsLoanKind(String objectivePk, String? kind) async {
+  final linked = loanPerson(objectivePk);
+  if (linked != null && linked.entity != (kind == "loan")) await setLoanPerson(objectivePk, null);
+  final m = Map<String, dynamic>.from(appStateSettings["psLoanKind"] ?? {});
+  kind == null ? m.remove(objectivePk) : m[objectivePk] = kind;
+  await updateSettings("psLoanKind", m, updateGlobalState: true);
+}
 
 /// Debt page row: Loan or Debt (which section of Debts it shows in).
 /// [objectivePk] null: a debt being created; [onPick] gets the choice, saved once it has a pk.
 /// A plain row (the choice under the title, tap to change), so it fits a phone's width.
 class LoanKindSetting extends StatefulWidget {
-  const LoanKindSetting({super.key, this.objectivePk, this.onPick});
+  const LoanKindSetting({super.key, this.objectivePk, this.picked, this.onPick});
   final String? objectivePk;
+  final String? picked; // while creating: the choice so far (this row goes away on the Lent tab)
   final ValueChanged<String>? onPick;
   @override
   State<LoanKindSetting> createState() => _LoanKindSettingState();
 }
 
 class _LoanKindSettingState extends State<LoanKindSetting> {
-  late String kind = widget.objectivePk != null && psIsPersonDebt(widget.objectivePk!) ? "debt" : "loan";
+  late String kind = widget.picked != null
+      ? widget.picked!
+      : widget.objectivePk != null && psIsPersonDebt(widget.objectivePk!) ? "debt" : "loan";
   String label(String k) => (k == "debt" ? "ps-loan-kind-debt" : "ps-loan-kind-loan").tr();
 
   @override

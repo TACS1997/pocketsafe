@@ -12,6 +12,8 @@ import 'package:budget/pages/addTransactionPage.dart' show selectCategorySequenc
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:budget/widgets/navigationFramework.dart' show navigatorKey;
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'package:budget/pocketsafe/psForm.dart';
 import 'package:budget/widgets/selectAmount.dart' show removeTrailingZeroes;
@@ -232,13 +234,12 @@ class RoundUpsSetting extends StatelessWidget {
   Widget build(BuildContext context) {
     return StatefulBuilder(builder: (context, setState) {
       // read on every rebuild, so coming back from the page shows the new state
-      final m = psRoundUps();
       final goals = psRoundUpGoals();
       return SettingsContainer(
         title: "ps-f-roundUps".tr(),
         description: goals.isEmpty
             ? "ps-roundups-off".tr()
-            : "ps-roundups-on-n".tr(namedArgs: {"n": "${goals.length}", "amount": psMoney(context, ((m["pending"] ?? 0) as num) / 100)}),
+            : "ps-roundups-on-n".tr(namedArgs: {"n": "${goals.length}", "amount": psMoney(context, psRoundUpsWaiting(Provider.of<AllWallets>(context, listen: false)))}),
         icon: Icons.toll_rounded,
         afterWidget: Icon(Icons.chevron_right_rounded),
         onTap: () async {
@@ -340,7 +341,7 @@ class _RoundUpsPageState extends State<RoundUpsPage> {
                 maxLines: 3),
           ),
         if (goals.isNotEmpty) ...[
-          SettingsHeader(title: "ps-roundups-waiting".tr(namedArgs: {"amount": psMoney(context, pending / 100)})),
+          SettingsHeader(title: "ps-roundups-waiting".tr(namedArgs: {"amount": psMoney(context, psRoundUpsWaiting(Provider.of<AllWallets>(context, listen: false)))})),
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 6),
             child: Row(children: [
@@ -421,31 +422,46 @@ class RoundUpGoalRow extends StatelessWidget {
 
 /// "Move €X" for the round-ups waiting: shared by the goals' percents; any part no goal has goes to savings too.
 Future psSaveRoundUps(BuildContext context) async {
-  final m = psRoundUps();
-  final int cents = ((m["pending"] ?? 0) as num).toInt();
-  final goals = psRoundUpGoals();
-  if (cents <= 0 || goals.isEmpty || m["toWalletPk"] == null) return;
-  // Each account gives its own part; what was waiting from before accounts were kept is asked for, as before.
-  final parts = <String, int>{
-    for (final e in Map<String, dynamic>.from(m["pendingBy"] ?? {}).entries)
-      if ((e.value as num) > 0 && e.key != m["toWalletPk"]) e.key: (e.value as num).toInt()
-  };
-  final older = cents - ((Map<String, dynamic>.from(m["pendingBy"] ?? {})).values.fold<int>(0, (a, b) => a + (b as num).toInt()));
-  if (older > 0) {
-    final from = await pickWallet(context, title: "ps-pick-from".tr(), exclude: m["toWalletPk"]);
-    if (from == null || from.isEmpty) return;
-    parts[from] = (parts[from] ?? 0) + older;
+  if (_movingRoundUps) return; // a second tap would move it again
+  _movingRoundUps = true;
+  try {
+    await _moveRoundUps(context);
+  } finally {
+    _movingRoundUps = false;
   }
-  for (final p in parts.entries) {
+}
+
+bool _movingRoundUps = false;
+
+Future _moveRoundUps(BuildContext context) async {
+  final goals = psRoundUpGoals();
+  final String? to = psRoundUps()["toWalletPk"];
+  if (((psRoundUps()["pending"] ?? 0) as num) <= 0 || goals.isEmpty || to == null) return;
+  final wallets = await database.getAllWallets();
+  final all = AllWallets(list: wallets, indexedByPk: {for (final w in wallets) w.walletPk: w});
+  final existing = all.indexedByPk.keys.toSet();
+  // Each account gives its own part; what has no account any more (or never had one) is asked for.
+  if (roundUpParts(psRoundUps(), existing).$2 > 0) {
+    if (!context.mounted) return;
+    final from = await pickWallet(context, title: "ps-pick-from".tr(), exclude: to);
+    if (from == null || from.isEmpty) return;
+    final (parts, noAccount) = roundUpParts(psRoundUps(), existing);
+    await savePsRoundUps({...psRoundUps(), "pendingBy": {...parts, from: (parts[from] ?? 0) + noAccount}});
+  }
+  final total = psRoundUpsWaiting(all);
+  for (final p in roundUpParts(psRoundUps(), existing).$1.entries) {
     for (final e in splitRoundUps(p.value, goals).entries) {
       await psMoveToGoal(
-          goalPk: e.key.isEmpty ? null : e.key, fromWalletPk: p.key, toWalletPk: m["toWalletPk"], amount: e.value / 100, title: "ps-f-roundUps".tr());
+          goalPk: e.key.isEmpty ? null : e.key, fromWalletPk: p.key, toWalletPk: to, amount: e.value / 100, title: "ps-f-roundUps".tr());
     }
+    // only this part stops waiting: a payment saved meanwhile keeps its round-up
+    final left = addPendingRoundUp(psRoundUps(), p.key, -p.value);
+    (left["pendingBy"] as Map).removeWhere((_, v) => v == 0);
+    await savePsRoundUps(left);
   }
-  await savePsRoundUps({...m, "pending": 0, "pendingBy": {}});
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text("ps-roundups-moved-n".tr(namedArgs: {"amount": psMoney(context, cents / 100), "n": "${goals.length}"}))));
+        SnackBar(content: Text("ps-roundups-moved-n".tr(namedArgs: {"amount": psMoney(context, total), "n": "${goals.length}"}))));
   }
 }
 
@@ -589,7 +605,9 @@ Future psRoundUpReminder() async {
   final key = "${now.year}-${now.month}";
   if (((m["pending"] ?? 0) as num) <= 0 || psRoundUpGoals().isEmpty || m["reminded"] == key) return;
   await savePsRoundUps({...m, "reminded": key});
+  final c = navigatorKey.currentContext;
+  final waiting = psRoundUpsWaiting(c == null ? null : Provider.of<AllWallets>(c, listen: false));
   await flutterLocalNotificationsPlugin.show(76002, "ps-f-roundUps".tr(),
-      "ps-roundups-remind".tr(namedArgs: {"amount": psMoneyNoContext(((m["pending"] as num)) / 100)}),
+      "ps-roundups-remind".tr(namedArgs: {"amount": psMoneyNoContext(waiting)}),
       NotificationDetails(android: AndroidNotificationDetails("psAlerts", "Alerts", importance: Importance.high)));
 }
