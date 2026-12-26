@@ -1828,5 +1828,7 @@
   "ps-cover-title": "Dinheiro insuficiente",
   "ps-cover-body": "{name} ({amount}) está agendado para {day} e a conta {account} não tem dinheiro suficiente. Faltam {missing}.",
   "ps-cover-notify": "Também como notificação do telemóvel",
-  "ps-cover-notify-desc": "Quando o dinheiro deixa de chegar sem a app estar no ecrã"
+  "ps-cover-notify-desc": "Quando o dinheiro deixa de chegar sem a app estar no ecrã",
+  "ps-cover-account": "Avisar se não chegar para um pagamento agendado",
+  "ps-cover-account-desc": "Desligue nas contas que costumam estar abaixo de zero, como um cartão de crédito"
 }

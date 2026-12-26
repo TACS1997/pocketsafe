@@ -1828,5 +1828,7 @@
   "ps-cover-title": "Not enough money",
   "ps-cover-body": "{name} ({amount}) is scheduled for {day}, and {account} doesn't have enough to cover it. Missing: {missing}.",
   "ps-cover-notify": "Also as a phone notification",
-  "ps-cover-notify-desc": "When the money runs short while the app isn't on screen"
+  "ps-cover-notify-desc": "When the money runs short while the app isn't on screen",
+  "ps-cover-account": "Warn when a scheduled payment isn't covered",
+  "ps-cover-account-desc": "Turn it off for accounts that are normally below zero, like a credit card"
 }

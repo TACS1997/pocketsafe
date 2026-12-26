@@ -9,6 +9,8 @@ import 'package:budget/pages/settingsPage.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/pocketsafe/coverCheck.dart';
+import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/lowBalance.dart';
 import 'package:budget/widgets/animatedExpanded.dart';
 import 'package:budget/widgets/button.dart';
@@ -534,6 +536,20 @@ class _AddWalletPageState extends State<AddWalletPage> {
                     colour: widget.wallet!.colour,
                     currency: widget.wallet!.currency,
                     decimals: widget.wallet!.decimals),
+              ),
+            ),
+          // PocketSafe: "not enough money for a scheduled payment" for this account
+          if (widget.wallet != null && psOn("coverCheck"))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: SettingsContainerSwitch(
+                  title: "ps-cover-account".tr(),
+                  description: "ps-cover-account-desc".tr(),
+                  icon: Icons.account_balance_wallet_rounded,
+                  initialValue: coverOn(widget.wallet!.walletPk),
+                  onSwitched: (on) => setCoverOn(widget.wallet!.walletPk, on),
+                ),
               ),
             ),
           // PocketSafe: low-balance alert for this account

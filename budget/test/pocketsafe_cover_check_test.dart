@@ -1,6 +1,7 @@
 // The real "not enough money" popup on a throwaway in-memory database, with made-up lines.
 import 'package:budget/database/initializeDefaultDatabase.dart';
 import 'package:budget/database/tables.dart';
+import 'package:budget/pages/addWalletPage.dart';
 import 'package:budget/pocketsafe/coverCheck.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
@@ -8,6 +9,7 @@ import 'package:budget/struct/defaultPreferences.dart';
 import 'package:budget/struct/languageMap.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/navigationFramework.dart' show entireAppLoaded, navigatorKey;
+import 'package:budget/widgets/openPopup.dart' show RoutesToPopAfterDelete;
 import 'package:budget/widgets/watchAllWallets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -86,6 +88,31 @@ void main() {
     await addLine("Shopping", -500);
     await check(t);
     expect(popup, findsOneWidget);
+    await t.tap(find.text("OK")); // left open, the next test's check would wait for it
+    await t.pumpAndSettle();
+    await t.pumpWidget(SizedBox());
+    await t.pump(Duration(seconds: 10));
+  });
+
+  testWidgets("turned off for the account on its page, it says nothing until turned on again", (t) async {
+    await start(t);
+    final wallet = (await database.getAllWallets()).single;
+    navigatorKey.currentState!.push(MaterialPageRoute(
+        builder: (_) => AddWalletPage(routesToPopAfterDelete: RoutesToPopAfterDelete.None, wallet: wallet)));
+    await t.pumpAndSettle();
+    final row = find.text("Warn when a scheduled payment isn't covered");
+    await t.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+    await t.tap(row);
+    await t.pumpAndSettle();
+    expect(coverOn(wallet.walletPk), false);
+    await check(t);
+    expect(popup, findsNothing);
+    await t.tap(row);
+    await t.pumpAndSettle();
+    await check(t);
+    expect(popup, findsOneWidget);
+    await t.tap(find.text("OK")); // left open, the next test's check would wait for it
+    await t.pumpAndSettle();
     await t.pumpWidget(SizedBox());
     await t.pump(Duration(seconds: 10));
   });
@@ -95,6 +122,11 @@ void main() {
     appStateSettings["psFeatures"] = {"coverCheck": false};
     await check(t);
     expect(popup, findsNothing);
+    appStateSettings["psFeatures"] = {};
+    await check(t);
+    expect(popup, findsOneWidget); // it was the switch that kept it quiet
+    await t.tap(find.text("OK"));
+    await t.pumpAndSettle();
     await t.pumpWidget(SizedBox());
     await t.pump(Duration(seconds: 10));
   });

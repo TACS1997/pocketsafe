@@ -728,6 +728,8 @@ S = {
  "ps-cover-body": ("{name} ({amount}) is scheduled for {day}, and {account} doesn't have enough to cover it. Missing: {missing}.", "{name} ({amount}) está agendado para {day} e a conta {account} não tem dinheiro suficiente. Faltam {missing}."),
  "ps-cover-notify": ("Also as a phone notification", "Também como notificação do telemóvel"),
  "ps-cover-notify-desc": ("When the money runs short while the app isn't on screen", "Quando o dinheiro deixa de chegar sem a app estar no ecrã"),
+ "ps-cover-account": ("Warn when a scheduled payment isn't covered", "Avisar se não chegar para um pagamento agendado"),
+ "ps-cover-account-desc": ("Turn it off for accounts that are normally below zero, like a credit card", "Desligue nas contas que costumam estar abaixo de zero, como um cartão de crédito"),
  "ps-loan-countdown": ("Count down", "Contagem decrescente"),
  "ps-loan-countdown-desc": ("The amount shows what's left and goes down to zero", "O valor mostra quanto falta e desce até zero"),
  "ps-statement-tab-review": ("Review {n}", "Rever {n}"),

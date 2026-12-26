@@ -1,5 +1,6 @@
 // PocketSafe: warns when an account won't have the money for a scheduled payment, up to payday (or the month's end).
 // Feature "coverCheck"; psCoverNotify = also a phone notification when the app isn't on screen;
+// psCoverOff = [walletPk] of the accounts turned off on their own page;
 // psCoverWarned = {walletPk: "payment|its day|today"}: each payment once a day, and again if it was covered meanwhile.
 import 'dart:async';
 
@@ -21,6 +22,12 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:provider/provider.dart';
 
+bool coverOn(String walletPk) => !((appStateSettings["psCoverOff"] ?? []) as List).contains(walletPk);
+
+Future setCoverOn(String walletPk, bool on) => updateSettings(
+    "psCoverOff", [...((appStateSettings["psCoverOff"] ?? []) as List).where((pk) => pk != walletPk), if (!on) walletPk],
+    updateGlobalState: false);
+
 /// The first payment of each account that its money doesn't cover.
 Future<Map<TransactionWallet, Uncovered>> uncoveredPayments(DateTime now) async {
   final data = await psData();
@@ -28,6 +35,7 @@ Future<Map<TransactionWallet, Uncovered>> uncoveredPayments(DateTime now) async 
   final out = <TransactionWallet, Uncovered>{};
   for (final w in data.wallets) {
     if (w.walletPk == appStateSettings["psPartnerWallet"]) continue; // other people's lines
+    if (!coverOn(w.walletPk)) continue;
     final lines = [
       for (final t in scheduledOf(data, w.walletPk))
         Line(t.name.trim().isEmpty ? data.categories[t.categoryFk]?.name ?? "" : t.name, t.amount, t.dateCreated,
