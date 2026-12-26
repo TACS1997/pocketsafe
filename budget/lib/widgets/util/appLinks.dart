@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addEmailTemplate.dart';
+import 'package:budget/pocketsafe/bankLink.dart' show finishBankLogin;
 import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/pages/autoTransactionsPageEmail.dart';
 import 'package:budget/struct/databaseGlobal.dart';
@@ -288,6 +289,10 @@ Future executeAppLink(BuildContext? context, Uri uri,
   if (appStateSettings["hasOnboarded"] != true) return;
   // PocketSafe: a file opened with the app (a statement), not one of these links
   if (uri.scheme == "content" || uri.scheme == "file") return;
+  if (uri.scheme == "pocketsafe" && uri.host == "bank") {
+    if (context != null) await finishBankLogin(context, uri.toString());
+    return;
+  }
   if (!appLinksThrottler.canProceed()) return;
 
   String endPoint = getApiEndpoint(uri);

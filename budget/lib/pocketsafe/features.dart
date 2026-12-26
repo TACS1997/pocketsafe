@@ -33,6 +33,7 @@ const List<(String, IconData)> psFeatureList = [
   ("duplicates", Icons.content_copy_rounded),
   ("unusual", Icons.warning_amber_rounded),
   ("coverCheck", Icons.account_balance_wallet_rounded),
+  ("bankSync", Icons.account_balance_rounded),
   ("debtPlanner", Icons.trending_down_rounded),
   ("irs", Icons.receipt_long_rounded),
   ("receiptQr", Icons.qr_code_scanner_rounded),
@@ -55,7 +56,6 @@ const List<(String, IconData)> psFeatureList = [
 /// Listed but not built yet (owner: keep as options for later).
 const List<(String, IconData)> psFeaturesLater = [
   ("envelope", Icons.mail_outline_rounded),
-  ("bankSync", Icons.sync_rounded),
 ];
 
 class FeaturesPage extends StatefulWidget {

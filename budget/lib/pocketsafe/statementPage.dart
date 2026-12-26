@@ -149,7 +149,8 @@ Future<bool?> askContinue(BuildContext context, Map<String, dynamic> saved) asyn
 
 /// Which account the statement is from, asked once, before anything is compared or added. The one chosen last time
 /// for this kind of file (or whose name has the bank's name) comes first and is marked.
-Future<String?> pickStatementWallet(BuildContext context, String key, String? bank) async {
+/// [title]: which account it is, when the question alone doesn't say.
+Future<String?> pickStatementWallet(BuildContext context, String key, String? bank, {String? title}) async {
   final wallets = Provider.of<AllWallets>(context, listen: false).list;
   if (wallets.isEmpty) return appStateSettings["selectedWalletPk"];
   String plain(String s) => s.toLowerCase().replaceAll(" ", "");
@@ -161,7 +162,7 @@ Future<String?> pickStatementWallet(BuildContext context, String key, String? ba
   final String? picked = await openBottomSheet(
     context,
     PopupFramework(
-      title: "ps-statement-which-account".tr(),
+      title: title ?? "ps-statement-which-account".tr(),
       child: Column(children: [
         for (final w in ordered)
           SettingsContainer(
@@ -176,15 +177,36 @@ Future<String?> pickStatementWallet(BuildContext context, String key, String? ba
   return picked;
 }
 
+/// What the app has in the account, ready to compare: scheduled lines too (Cashew's getAllTransactionsFromWallet leaves
+/// those out). [links]: the bank lines each one was checked against before.
+Future<List<AppEntry<Transaction>>> statementEntries(String walletPk, Map links) async {
+  const scheduled = {TransactionSpecialType.upcoming, TransactionSpecialType.subscription, TransactionSpecialType.repetitive};
+  return [
+    for (final t in await (database.select(database.transactions)..where((t) => t.walletFk.equals(walletPk))).get())
+      // unpaid loans are settled ones, not scheduled payments
+      if (t.paid || (scheduled.contains(t.type) && !t.skipPaid)) entryOf(t, links)
+  ];
+}
+
+AppEntry<Transaction> entryOf(Transaction t, Map links) => AppEntry(t, t.dateCreated, (t.amount * 100).round(), t.name,
+    note: t.note, paid: t.paid, link: links[t.transactionPk]);
+
 class StatementCheckPage extends StatefulWidget {
-  const StatementCheckPage({required this.rows, required this.addsUp, required this.walletPk, this.period, super.key}) : saved = null;
+  const StatementCheckPage({required this.rows, required this.addsUp, required this.walletPk, this.period, this.live = false, super.key})
+      : saved = null;
 
   /// The check left in the middle, as [_StatementCheckPageState.save] wrote it.
   StatementCheckPage.resume(Map<String, dynamic> this.saved, {super.key})
       : rows = [for (final r in saved["rows"]) StatementRow.fromNative(r)],
         addsUp = saved["addsUp"],
         walletPk = saved["walletPk"],
+        live = false,
         period = (DateTime.parse(saved["from"]), DateTime.parse(saved["to"]));
+
+  /// Lines read from the bank connection, not a file. They can be read again, so the check isn't kept for later (it would
+  /// replace a statement's), and nothing is created before a tap. The bank dates a line differently there than on its
+  /// statement, so the two remember their checked lines apart.
+  final bool live;
 
   final Map<String, dynamic>? saved;
   final (DateTime, DateTime)? period; // the days printed on the statement
@@ -240,7 +262,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   /// Keeps the check for the next time, until every line of the statement is settled.
   void save() {
     final rows = check?.rows;
-    if (rows == null) return;
+    if (rows == null || widget.live) return;
     final left = rows.where((r) => r.state != RowState.ok && !done.containsKey(r.row)).length;
     if (left == 0) {
       sharedPreferences.remove(_savedKey);
@@ -294,20 +316,11 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     return fixed;
   }
 
-  /// Every line of the account, scheduled ones too (Cashew's getAllTransactionsFromWallet leaves those out).
-  Future<List<Transaction>> allLines() => (database.select(database.transactions)..where((t) => t.walletFk.equals(walletPk))).get();
-
-  AppEntry<Transaction> entryOf(Transaction t, Map links) => AppEntry(t, t.dateCreated, (t.amount * 100).round(), t.name,
-      note: t.note, paid: t.paid, link: links[t.transactionPk]);
+  late final String linksKey = widget.live ? "psBankLinks" : "psStatementLinks";
 
   Future load() async {
-    final links = psLearned("psStatementLinks");
-    const scheduled = {TransactionSpecialType.upcoming, TransactionSpecialType.subscription, TransactionSpecialType.repetitive};
-    app = [
-      for (final t in await allLines())
-        // unpaid loans are settled ones, not scheduled payments
-        if (t.paid || (scheduled.contains(t.type) && !t.skipPaid)) entryOf(t, links)
-    ];
+    final links = psLearned(linksKey);
+    app = await statementEntries(walletPk, links);
     for (final r in widget.rows) r.knownAs = psLearned("psCatchNames")[caughtKey(r.title)] ?? "";
     final fixed = await restore(links);
     app.removeWhere((e) => taken.contains(e.item.transactionPk));
@@ -334,26 +347,26 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
       tab = widget.saved?["tab"] ?? tab;
       sortBy = widget.saved?["sortBy"] ?? sortBy;
     });
-    if (newMode == "open") run(() => addAll(ask: false));
+    if (newMode == "open" && !widget.live) run(() => addAll(ask: false));
   }
 
   /// Remembers which app lines were checked against which statement rows (the newest 800).
   Future link(Map<String, StatementRow> checked) async {
     if (checked.isEmpty) return;
-    final links = psLearned("psStatementLinks");
+    final links = psLearned(linksKey);
     for (final e in checked.entries) {
       links.remove(e.key); // back in at the end: the oldest go first
       links[e.key] = e.value.link;
     }
     for (final k in links.keys.take(links.length > 800 ? links.length - 800 : 0).toList()) links.remove(k);
-    await updateSettings("psStatementLinks", links, updateGlobalState: false);
+    await updateSettings(linksKey, links, updateGlobalState: false);
   }
 
   /// The account's balance in the app at the end of the statement: its lines up to then, plus the ones matched to it
   /// that you dated a little later, minus the ones already found on the next statement.
   Future refreshBalance() async {
     final end = DateTime(period.$2.year, period.$2.month, period.$2.day + 1);
-    final links = psLearned("psStatementLinks");
+    final links = psLearned(linksKey);
     final tx = database.transactions;
     // runs after every answer, so it reads only the three columns it needs
     final lines = await (database.selectOnly(tx)
@@ -532,7 +545,8 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   Future openAppOnly(AppEntry<Transaction> e) async {
     final pk = e.item.transactionPk;
     await pushRoute(context, AddTransactionPage(transaction: opened[pk] ?? e.item, routesToPopAfterDelete: RoutesToPopAfterDelete.One));
-    final t = (await allLines()).where((t) => t.transactionPk == pk).firstOrNull;
+    final t = await (database.select(database.transactions)..where((t) => t.transactionPk.equals(pk) & t.walletFk.equals(walletPk)))
+        .getSingleOrNull();
     await refreshBalance();
     if (mounted) setState(() => opened[pk] = t);
   }
@@ -780,7 +794,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
               SizedBox(height: 8),
               TextFont(
                 text: bank == null
-                    ? "ps-statement-bank".tr() + ": " + "ps-statement-no-balance".tr()
+                    ? widget.live ? "ps-bank-no-balance".tr() : "ps-statement-bank".tr() + ": " + "ps-statement-no-balance".tr()
                     : diff == 0
                         ? "ps-statement-balance-ok".tr()
                         : "ps-statement-diff".tr(namedArgs: {"amount": caughtMoney(context, (diff ?? 0).abs())}),
@@ -860,7 +874,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
         for (final e in appOnly) (DateTime(e.date.year, e.date.month, e.date.day), e.title.toLowerCase(), e.cents, () => appOnlyWidget(e)),
     ]..sort((a, b) => sortBy == "title" ? a.$2.compareTo(b.$2) : sortBy == "amount" ? a.$3.compareTo(b.$3) : b.$1.compareTo(a.$1));
     return PageFramework(
-      title: "ps-statement-title".tr(),
+      title: (widget.live ? "ps-bank-check-title" : "ps-statement-title").tr(),
       dragDownToDismiss: true,
       actions: [
         PopupMenuButton<String>(

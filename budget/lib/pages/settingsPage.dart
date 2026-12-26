@@ -8,6 +8,7 @@ import 'package:budget/pocketsafe/updater.dart';
 import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/currencyChoice.dart';
 import 'package:budget/pocketsafe/sharingPage.dart';
+import 'package:budget/pocketsafe/bankPage.dart';
 import 'package:budget/pocketsafe/catchingPage.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart' hide AppSettings;
@@ -576,6 +577,13 @@ class _SettingsPageContentState extends State<SettingsPageContent> {
                       icon: appStateSettings["outlinedIcons"] ? Icons.edit_notifications_outlined : Icons.edit_notifications_rounded,
                     )
                   : SizedBox.shrink(),
+              if (psOn("bankSync") && getPlatform(ignoreEmulation: true) == PlatformOS.isAndroid)
+                SettingsContainerOpenPage(
+                  title: "ps-bank-title".tr(),
+                  description: "ps-bank-sub".tr(),
+                  openPage: BankPage(),
+                  icon: appStateSettings["outlinedIcons"] ? Icons.account_balance_outlined : Icons.account_balance_rounded,
+                ),
               appStateSettings["emailScanning"]
                   ? SettingsContainerOpenPage(
                       openPage: AutoTransactionsPageEmail(),

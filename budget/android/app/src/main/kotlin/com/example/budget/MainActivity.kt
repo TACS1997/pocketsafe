@@ -81,6 +81,11 @@ class MainActivity : FlutterFragmentActivity() {
                         val path = runCatching { fileOf(s)?.let { copyStatement(it) } }.getOrNull() ?: ""
                         runOnUiThread { result.success(path) }
                     }.start() }
+                // the bank connection's key: in, out only as a signed token (BankKey.kt)
+                "bankKeySave" -> result.success(BankKey.save(this, call.argument<String>("pem")!!))
+                "bankKeyHas" -> result.success(BankKey.has(this))
+                "bankKeyClear" -> { BankKey.clear(this); result.success(null) }
+                "bankToken" -> result.success(BankKey.token(this, call.argument<String>("app")!!))
                 "is64" -> result.success(android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty())
                 "installApk" -> result.success(install(call.argument<String>("path")!!))
                 else -> result.notImplemented()

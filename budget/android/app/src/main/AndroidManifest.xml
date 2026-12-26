@@ -74,6 +74,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- PocketSafe: back from the bank's login, from the page in pocketsafe-releases (bank.html) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="pocketsafe" android:host="bank"/>
+            </intent-filter>
             <!-- PocketSafe: a bank statement opened with, or shared to, the app (from the bank's email) -->
             <intent-filter android:label="@string/ps_statement_open">
                 <action android:name="android.intent.action.VIEW"/>

@@ -22,6 +22,26 @@ String bankGuideKey(String pkg) => switch (pkg) {
       _ => pkg.contains("moey") ? "moey" : "other",
     };
 
+/// One numbered step of a guide; [children] come between its text and its button.
+Widget guideStep(int n, String text, {String? button, VoidCallback? onTap, List<Widget> children = const []}) => Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CircleAvatar(radius: 14, child: Text("$n")),
+        SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            TextFont(text: text, fontSize: 15, maxLines: 20),
+            ...children,
+            if (button != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 6),
+                child: FilledButton.tonal(onPressed: onTap, child: Text(button)),
+              ),
+          ]),
+        ),
+      ]),
+    );
+
 class BankGuidePage extends StatefulWidget {
   const BankGuidePage({required this.app, super.key});
   final CatchApp app;
@@ -37,24 +57,6 @@ class _BankGuidePageState extends State<BankGuidePage> {
     if (mounted && a != null) setState(() => app = a);
   }
 
-  Widget step(int n, String text, {String? button, VoidCallback? onTap}) => Padding(
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 8),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          CircleAvatar(radius: 14, child: Text("$n")),
-          SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              TextFont(text: text, fontSize: 15, maxLines: 12),
-              if (button != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(top: 6),
-                  child: FilledButton.tonal(onPressed: onTap, child: Text(button)),
-                ),
-            ]),
-          ),
-        ]),
-      );
-
   @override
   Widget build(BuildContext context) {
     final outlined = appStateSettings["outlinedIcons"] == true;
@@ -69,13 +71,13 @@ class _BankGuidePageState extends State<BankGuidePage> {
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 8),
             child: TextFont(text: "ps-guide-intro".tr(namedArgs: name), fontSize: 15, maxLines: 8),
           ),
-          step(1, "ps-guide-android".tr(namedArgs: name),
+          guideStep(1, "ps-guide-android".tr(namedArgs: name),
               button: "ps-guide-open-settings".tr(),
               onTap: () => pocketSafeChannel.invokeMethod("openNotifSettings", {"pkg": app.pkg})),
-          step(2, ("ps-guide-" + bankGuideKey(app.pkg)).tr(namedArgs: name),
+          guideStep(2, ("ps-guide-" + bankGuideKey(app.pkg)).tr(namedArgs: name),
               button: "ps-guide-open-app".tr(namedArgs: name),
               onTap: () => pocketSafeChannel.invokeMethod("openApp", {"pkg": app.pkg})),
-          step(3, "ps-guide-test".tr(namedArgs: name)),
+          guideStep(3, "ps-guide-test".tr(namedArgs: name)),
           SettingsContainer(
             title: (app.heard == 0 ? "ps-guide-waiting" : "ps-guide-works").tr(namedArgs: name),
             description: app.heard == 0
