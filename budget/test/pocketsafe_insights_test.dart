@@ -12,6 +12,25 @@ void main() {
     ];
     expect(forecast(1000, unpaid, now), 1000 - 500 - 30 - 5);
   });
+  test("first payment the money doesn't cover, day by day", () {
+    final end = monthEnd(now);
+    final rent = Line("Rent", -500, DateTime(2026, 12, 15));
+    final gym = Line("Gym", -10, DateTime(2026, 12, 11), repeatDays: 7); // 11, 18, 25
+    final late = Line("Overdue", -5, DateTime(2026, 12, 1));
+    final next = Line("Next year", -9999, DateTime(2027, 1, 2));
+    Line salary(int day) => Line("Salary", 1000, DateTime(2026, 12, day, 18));
+    Uncovered? check(double balance, List<Line> l) => firstUncovered(balance, l, now, end);
+
+    expect(check(535, [rent, gym, late, next]), null); // exactly enough
+    final u = check(530, [rent, gym, late])!; // the last gym
+    expect((u.line.title, u.day.day, u.missing), ("Gym", 25, 5));
+    expect(check(0, [rent, salary(15)]), null); // the same day is in time
+    expect(check(0, [rent, salary(16)])!.missing, 500);
+    final o = check(0, [late])!; // overdue: due today
+    expect((o.day, o.missing), (DateTime(2026, 12, 10), 5));
+    expect(check(-20, [salary(20)]), null); // no payment, nothing to warn about
+    expect(check(0.1 + 0.2 - 0.3, [Line("x", 0, now)]), null);
+  });
   test("category changes, biggest first", () {
     final a = [Line("x", -60, now, category: "Food"), Line("y", -20, now, category: "Fuel")];
     final b = [Line("x", -30, now, category: "Food"), Line("y", -25, now, category: "Fuel"), Line("z", -2, now, category: "Tiny")];

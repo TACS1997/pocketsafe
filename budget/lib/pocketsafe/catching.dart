@@ -13,6 +13,7 @@ import 'package:budget/main.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/pocketsafe/shopCategories.dart';
+import 'package:budget/pocketsafe/coverCheck.dart';
 import 'package:budget/pocketsafe/lowBalance.dart';
 import 'package:budget/pocketsafe/debts.dart';
 import 'package:budget/widgets/navigationFramework.dart';
@@ -87,6 +88,8 @@ void initPocketSafeCatching() {
     await psIrsReminder();
     await psRoundUpReminder();
     await runRepeatSplits();
+    while (!entireAppLoaded) await Future.delayed(Duration(milliseconds: 500));
+    startCoverCheck();
   });
   pocketSafeChannel.setMethodCallHandler((call) async {
     if (call.method == "caughtChanged") syncCaught();

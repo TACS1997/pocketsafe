@@ -9,7 +9,7 @@ import 'package:budget/pocketsafe/holds.dart';
 import 'package:budget/pocketsafe/insightsLogic.dart';
 import 'package:budget/pocketsafe/insightsMore.dart';
 import 'package:budget/pocketsafe/features.dart';
-import 'package:budget/pocketsafe/psData.dart' show psData, psDataVersion;
+import 'package:budget/pocketsafe/psData.dart' show PsData, psData, psDataVersion;
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -24,7 +24,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-int? _repeatDays(Transaction t) {
+int? repeatDays(Transaction t) {
   if (t.type != TransactionSpecialType.subscription && t.type != TransactionSpecialType.repetitive) return null;
   final int n = t.periodLength ?? 1;
   switch (t.reoccurrence) {
@@ -40,6 +40,13 @@ int? _repeatDays(Transaction t) {
       return null;
   }
 }
+
+/// The scheduled payments and income of an account still to come (overdue ones too).
+Iterable<Transaction> scheduledOf(PsData data, String walletPk) => data.all.where((t) =>
+    t.walletFk == walletPk &&
+    !t.paid &&
+    t.skipPaid != true &&
+    [TransactionSpecialType.upcoming, TransactionSpecialType.subscription, TransactionSpecialType.repetitive].contains(t.type));
 
 class InsightsData {
   InsightsData(this.forecasts, this.changes, this.subscriptions, this.subscriptionTx, {this.leftToSpend = const {}});
@@ -59,7 +66,7 @@ Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
   final txOf = <Line, Transaction>{};
   Line lineOf(Transaction t) {
     final l = Line(t.name, t.amount, t.dateCreated,
-        category: cats[t.categoryFk], wallet: t.walletFk, paid: t.paid, repeatDays: _repeatDays(t));
+        category: cats[t.categoryFk], wallet: t.walletFk, paid: t.paid, repeatDays: repeatDays(t));
     txOf[l] = t;
     return l;
   }
@@ -78,11 +85,7 @@ Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
   final left = <String, double>{};
   for (final w in await database.getAllWallets()) {
     final double balance = (await database.watchTotalOfWalletNoConversion(w.walletPk).first ?? 0) - holdUncounted(w.walletPk);
-    final unpaid = all.where((t) =>
-        t.walletFk == w.walletPk &&
-        !t.paid &&
-        t.skipPaid != true &&
-        [TransactionSpecialType.upcoming, TransactionSpecialType.subscription, TransactionSpecialType.repetitive].contains(t.type));
+    final unpaid = scheduledOf(data, w.walletPk);
     forecasts.add(MapEntry(w, forecast(balance, unpaid.map(lineOf), now)));
     if (psOn("leftToSpend"))
       left[w.walletPk] = forecast(balance, unpaid.where((t) => !t.income).map(lineOf), now,

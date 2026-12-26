@@ -32,6 +32,7 @@ const List<(String, IconData)> psFeatureList = [
   ("priceRise", Icons.trending_up_rounded),
   ("duplicates", Icons.content_copy_rounded),
   ("unusual", Icons.warning_amber_rounded),
+  ("coverCheck", Icons.account_balance_wallet_rounded),
   ("debtPlanner", Icons.trending_down_rounded),
   ("irs", Icons.receipt_long_rounded),
   ("receiptQr", Icons.qr_code_scanner_rounded),

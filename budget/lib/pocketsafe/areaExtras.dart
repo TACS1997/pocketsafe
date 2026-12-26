@@ -6,6 +6,7 @@ import 'package:budget/pocketsafe/irs.dart';
 import 'package:budget/pocketsafe/repeatSplits.dart';
 import 'package:budget/pocketsafe/settle.dart' show psSettleRows;
 import 'package:budget/pocketsafe/features.dart';
+import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -52,6 +53,15 @@ List<Widget> psAlertsAreaExtras(BuildContext context) => [
       psFeatureSwitch("duplicates", Icons.content_copy_rounded),
       psFeatureSwitch("unusual", Icons.warning_amber_rounded),
       psFeatureSwitch("priceRise", Icons.trending_up_rounded),
+      psFeatureSwitch("coverCheck", Icons.account_balance_wallet_rounded),
+      if (psOn("coverCheck"))
+        SettingsContainerSwitch(
+          title: "ps-cover-notify".tr(),
+          description: "ps-cover-notify-desc".tr(),
+          icon: Icons.notifications_active_rounded,
+          initialValue: appStateSettings["psCoverNotify"] != false,
+          onSwitched: (v) => updateSettings("psCoverNotify", v, updateGlobalState: false),
+        ),
     ];
 List<Widget> psSharingAreaExtras(BuildContext context) => [
       if (psOn("settleUp")) ...[SettingsHeader(title: "ps-f-settleUp".tr()), ...psSettleRows(context)],

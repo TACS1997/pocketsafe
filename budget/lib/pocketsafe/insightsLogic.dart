@@ -17,6 +17,37 @@ DateTime monthEnd(DateTime d) => DateTime(d.year, d.month + 1, 1).subtract(Durat
 DateTime _addRepeat(DateTime d, int days) =>
     days == 30 ? DateTime(d.year, d.month + 1, d.day) : days == 365 ? DateTime(d.year + 1, d.month, d.day) : d.add(Duration(days: days));
 
+/// A scheduled payment the account can't cover: which, on what day, and how much is missing.
+class Uncovered {
+  Uncovered(this.line, this.day, this.missing);
+  final Line line;
+  final DateTime day;
+  final double missing;
+}
+
+/// Goes through the [unpaid] lines day by day until [until] and stops at the first payment that leaves less than zero.
+/// Overdue ones count today; income of the same day comes first.
+Uncovered? firstUncovered(double balance, Iterable<Line> unpaid, DateTime now, DateTime until) {
+  final today = DateTime(now.year, now.month, now.day);
+  final due = <(DateTime, Line)>[];
+  for (final l in unpaid) {
+    DateTime d = l.date;
+    for (int i = 0; i < 400 && !d.isAfter(until); i++) {
+      final day = DateTime(d.year, d.month, d.day);
+      due.add((day.isBefore(today) ? today : day, l));
+      if (l.repeatDays == null || l.repeatDays! <= 0) break;
+      d = _addRepeat(d, l.repeatDays!);
+    }
+  }
+  due.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : b.$2.amount.compareTo(a.$2.amount));
+  double left = balance;
+  for (final (day, l) in due) {
+    left += l.amount;
+    if (l.amount < 0 && left < -0.004) return Uncovered(l, day, -left); // less than half a cent is rounding
+  }
+  return null;
+}
+
 /// Balance at the end of [now]'s month: today's balance plus the unpaid scheduled lines until then
 /// (overdue ones included; repeating ones counted every time they fall in the month).
 double forecast(double balance, Iterable<Line> unpaid, DateTime now, {DateTime? until}) {

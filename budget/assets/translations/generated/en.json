@@ -1822,5 +1822,11 @@
   "ps-statement-continue": "Continue where I left off",
   "ps-statement-start-new": "Start a new one",
   "ps-statement-start-new-q": "Start a new check?",
-  "ps-statement-start-new-desc": "The previous check and your answers in it will be lost. The transactions you already added or corrected stay in the app."
+  "ps-statement-start-new-desc": "The previous check and your answers in it will be lost. The transactions you already added or corrected stay in the app.",
+  "ps-f-coverCheck": "Not enough money for a scheduled payment",
+  "ps-f-coverCheck-desc": "Warns when an account won't cover a payment scheduled up to your payday, or the end of the month",
+  "ps-cover-title": "Not enough money",
+  "ps-cover-body": "{name} ({amount}) is scheduled for {day}, and {account} doesn't have enough to cover it. Missing: {missing}.",
+  "ps-cover-notify": "Also as a phone notification",
+  "ps-cover-notify-desc": "When the money runs short while the app isn't on screen"
 }
