@@ -12,11 +12,23 @@ class AutoScroll extends StatefulWidget {
 class _AutoScrollState extends State<AutoScroll> {
   final ScrollController controller = ScrollController();
   bool running = false;
+  ValueNotifier<bool>? list; // whether the list this is in is being scrolled: sliding texts wait, they made it lag
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => loop());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    list?.removeListener(hold);
+    list = Scrollable.maybeOf(context)?.position.isScrollingNotifier?..addListener(hold);
+  }
+
+  void hold() {
+    if (list!.value && controller.hasClients && controller.position.isScrollingNotifier.value) controller.jumpTo(controller.offset);
   }
 
   @override
@@ -31,6 +43,7 @@ class _AutoScrollState extends State<AutoScroll> {
     while (mounted && controller.hasClients && controller.position.maxScrollExtent > 0) {
       await Future.delayed(Duration(milliseconds: 1500));
       if (!mounted || !controller.hasClients) break;
+      if (list?.value == true) continue;
       final double extent = controller.position.maxScrollExtent;
       await controller.animateTo(extent, duration: Duration(milliseconds: (extent * 25).round() + 1), curve: Curves.linear);
       await Future.delayed(Duration(milliseconds: 1500));
@@ -42,6 +55,7 @@ class _AutoScrollState extends State<AutoScroll> {
 
   @override
   void dispose() {
+    list?.removeListener(hold);
     controller.dispose();
     super.dispose();
   }

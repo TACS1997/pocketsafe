@@ -1934,5 +1934,8 @@
   "ps-cap-accounts": "Contas que contam",
   "ps-cap-accounts-desc": "O dinheiro destas contas, menos os pagamentos agendados até ao salário, é o máximo que um orçamento deixa gastar. Deixe as poupanças desligadas se não as quiser gastar. O dia do salário define-se em Definições, Orçamentos.",
   "ps-cap-none": "Nenhuma: os orçamentos não são limitados",
-  "ps-cap-note": "Limitado ao dinheiro que tem. O orçamento é de {amount}."
+  "ps-cap-note": "Limitado ao dinheiro que tem. O orçamento é de {amount}.",
+  "ps-statement-these": "São estas",
+  "ps-statement-parts": "{n} transações na app",
+  "ps-statement-parts-q": "Dividiu-o nestas {n}? Juntas dão o mesmo valor."
 }

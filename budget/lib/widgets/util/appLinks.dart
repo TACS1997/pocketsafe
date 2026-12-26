@@ -258,6 +258,8 @@ Future processAddTransactionRouteFromParams(
         selectedDate: dateCreated,
         selectedTitle: params["title"],
         selectedNotes: params["notes"],
+        // PocketSafe: already filled in: seen first, without the category popup on top
+        startInitialAddTransactionSequence: (params["title"] ?? "").trim() == "" || amount == 0,
         selectedType: params["type"] == "upcoming" ? TransactionSpecialType.upcoming : null, // PocketSafe: direct debits
       ),
     );

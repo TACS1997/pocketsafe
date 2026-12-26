@@ -1934,5 +1934,8 @@
   "ps-cap-accounts": "Accounts that count",
   "ps-cap-accounts-desc": "The money in these accounts, minus the payments scheduled before your salary, is the most a budget lets you spend. Leave savings off if you don't want to spend them. The salary day is set in Settings, Budgets.",
   "ps-cap-none": "None: budgets aren't limited",
-  "ps-cap-note": "Limited to the money you have. The budget is {amount}."
+  "ps-cap-note": "Limited to the money you have. The budget is {amount}.",
+  "ps-statement-these": "It's these",
+  "ps-statement-parts": "{n} lines in the app",
+  "ps-statement-parts-q": "Did you divide it into these {n}? Together they make the same amount."
 }

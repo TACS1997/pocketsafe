@@ -7,7 +7,7 @@ import 'package:budget/pocketsafe/caughtInfo.dart' show tidyShop, caughtKey;
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/addTransactionPage.dart' show AddTransactionPage;
 import 'package:budget/pocketsafe/catchingPage.dart';
-import 'package:drift/drift.dart' show BooleanExpressionOperators, StringExpressionOperators;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, ComparableExpr, StringExpressionOperators;
 import 'package:budget/struct/upcomingTransactionsFunctions.dart' show markAsPaid;
 import 'package:budget/pocketsafe/native.dart';
 import 'package:budget/pocketsafe/statementMatch.dart';
@@ -179,13 +179,25 @@ Future<String?> pickStatementWallet(BuildContext context, String key, String? ba
 
 /// What the app has in the account, ready to compare: scheduled lines too (Cashew's getAllTransactionsFromWallet leaves
 /// those out). [links]: the bank lines each one was checked against before.
-Future<List<AppEntry<Transaction>>> statementEntries(String walletPk, Map links) async {
+/// Only the days that [rows] and [period] could be compared with.
+Future<List<AppEntry<Transaction>>> statementEntries(String walletPk, Map links, List<StatementRow> rows, (DateTime, DateTime) period) async {
+  final days = [period.$1, period.$2, for (final r in rows) r.date]..sort();
   const scheduled = {TransactionSpecialType.upcoming, TransactionSpecialType.subscription, TransactionSpecialType.repetitive};
   return [
-    for (final t in await (database.select(database.transactions)..where((t) => t.walletFk.equals(walletPk))).get())
+    for (final t in await (database.select(database.transactions)
+          ..where((t) =>
+              t.walletFk.equals(walletPk) &
+              t.dateCreated.isBetweenValues(days.first.subtract(Duration(days: 9)), days.last.add(Duration(days: 9)))))
+        .get())
       // unpaid loans are settled ones, not scheduled payments
       if (t.paid || (scheduled.contains(t.type) && !t.skipPaid)) entryOf(t, links)
   ];
+}
+
+/// The names you gave these shops before: when adding one, or when answering "It's this one" (psBankNames).
+void knowNames(List<StatementRow> rows) {
+  final caught = psLearned("psCatchNames"), said = psLearned("psBankNames");
+  for (final r in rows) r.knownAs = "${caught[caughtKey(r.title)] ?? ""} ${said[caughtKey(r.title)] ?? ""}".trim();
 }
 
 AppEntry<Transaction> entryOf(Transaction t, Map links) => AppEntry(t, t.dateCreated, (t.amount * 100).round(), t.name,
@@ -238,13 +250,20 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   late final (DateTime, DateTime) period = widget.period ?? statementPeriod(widget.rows);
   String tab = "review"; // review | new | ok | app
   final Map<StatementRow, String> suggested = {}; // category each missing line would get
+  final Map<StatementRow, String> titles = {}; // shownTitle, worked out once
+  Map<String, TransactionCategory> categories = {}; // so no icon reads the database by itself
   bool busy = false;
 
   RowCheck<Transaction> current(RowCheck<Transaction> r) => now[r.row] ?? r;
   /// To be created: not in the app, or its only guess was used for another row.
   bool isMissing(RowCheck<Transaction> original) =>
       original.state == RowState.missing ||
-      (original.state == RowState.maybe && now[original.row] == null && taken.contains(original.entry!.item.transactionPk));
+      (original.state == RowState.maybe && now[original.row] == null && original.lines.any((e) => taken.contains(e.item.transactionPk)));
+
+  /// From the bank connection, a line found with the right amount is right: its day at the bank and the bank's text only
+  /// matter if you want them (tap it). On a statement every difference is still asked.
+  bool quiet(RowCheck<Transaction> r) =>
+      widget.live && r.state == RowState.news && r.news.difference({RowNews.note, RowNews.date}).isEmpty;
   String get newMode => appStateSettings["psStatementNew"] ?? "button";
 
   @override
@@ -305,6 +324,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
       if (m["note"] != null) bankNote[row] = m["note"];
       final t = lines[m["pk"]];
       if (t == null) continue;
+      if (m["done"] != null) taken.addAll([for (final l in links.entries) if (l.value == row.link) l.key]); // all of a divided one
       matched[row] = t.transactionPk;
       taken.add(t.transactionPk);
       suggested[row] = t.subCategoryFk ?? t.categoryFk;
@@ -320,24 +340,18 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
 
   Future load() async {
     final links = psLearned(linksKey);
-    app = await statementEntries(walletPk, links);
-    for (final r in widget.rows) r.knownAs = psLearned("psCatchNames")[caughtKey(r.title)] ?? "";
+    app = await statementEntries(walletPk, links, widget.rows, period);
+    categories = {for (final c in await database.select(database.categories).get()) c.categoryPk: c};
+    knowNames(widget.rows);
     final fixed = await restore(links);
     app.removeWhere((e) => taken.contains(e.item.transactionPk));
     final fresh = checkStatement([for (final r in widget.rows) if (!fixed.containsKey(r)) r], app, period: period);
-    final found = {...fixed, for (final r in fresh.rows) r.row: r};
+    final found = {...fixed, for (final r in fresh.rows) r.row: quiet(r) ? RowCheck(r.row, RowState.ok, r.entry, r.news) : r};
     final c = StatementCheck([for (final r in widget.rows) found[r]!], fresh.appOnly);
-    taken.addAll([for (final r in c.rows) if (r.entry != null && r.state != RowState.maybe) r.entry!.item.transactionPk]);
-    await link({for (final r in c.rows) if (r.state == RowState.ok && !done.containsKey(r.row)) r.entry!.item.transactionPk: r.row});
+    taken.addAll([for (final r in c.rows) if (r.state != RowState.maybe) for (final e in r.lines) e.item.transactionPk]);
+    await link({for (final r in c.rows) if (r.state == RowState.ok && !done.containsKey(r.row)) for (final e in r.lines) e.item.transactionPk: r.row});
     await refreshBalance();
-    for (final r in c.rows) {
-      if (r.state != RowState.missing && r.state != RowState.maybe) continue;
-      if (!mounted) return; // closed while loading
-      final p = await params(r.row);
-      final String? category = p["subcategoryPk"] ?? p["categoryPk"];
-      if (category != null) suggested[r.row] = category;
-    }
-    if (!mounted) return;
+    if (!mounted) return; // closed while loading
     setState(() {
       check = c;
       final states = {for (final r in c.rows) r.state};
@@ -348,6 +362,16 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
       sortBy = widget.saved?["sortBy"] ?? sortBy;
     });
     if (newMode == "open" && !widget.live) run(() => addAll(ask: false));
+    // the lines are already on screen: their likely categories follow, all at once
+    final likely = <StatementRow, String>{};
+    for (final r in c.rows) {
+      if (r.state != RowState.missing && r.state != RowState.maybe) continue;
+      if (!mounted) return;
+      final p = await params(r.row);
+      final String? category = p["subcategoryPk"] ?? p["categoryPk"];
+      if (category != null) likely[r.row] = category;
+    }
+    if (mounted && likely.isNotEmpty) setState(() => likely.forEach((r, c) => suggested.putIfAbsent(r, () => c)));
   }
 
   /// Remembers which app lines were checked against which statement rows (the newest 800).
@@ -363,7 +387,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   }
 
   /// The account's balance in the app at the end of the statement: its lines up to then, plus the ones matched to it
-  /// that you dated a little later, minus the ones already found on the next statement.
+  /// that you dated a little later, minus the ones already found on the next statement. Shown at the next setState.
   Future refreshBalance() async {
     final end = DateTime(period.$2.year, period.$2.month, period.$2.day + 1);
     final links = psLearned(linksKey);
@@ -379,7 +403,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
       if (taken.contains(pk) || (l.read(tx.dateCreated)!.isBefore(end) && linkDay(links[pk])?.isBefore(end) != false))
         sum += l.read(tx.amount)!;
     }
-    if (mounted) setState(() => appBalance = (sum * 100).round());
+    appBalance = (sum * 100).round();
   }
 
   /// Puts the ticked bank details in the app's line. The name and category you gave it stay; the note only grows.
@@ -387,6 +411,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     final news = r.news.difference(skip[r.row] ?? {});
     final pk = r.entry!.item.transactionPk;
     taken.add(pk);
+    if (r.state == RowState.maybe) await learn(r.row, r.entry!.title);
     if (news.contains(RowNews.paid)) await markAsPaid(transaction: r.entry!.item); // also creates the next repeat
     final t = await database.getTransactionFromPk(pk);
     final d = r.row.date;
@@ -405,9 +430,9 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   }
 
   Future finish(RowCheck<Transaction> r, String key) async {
-    await link({r.entry!.item.transactionPk: r.row});
-    settle(r.row, r.entry!.item.transactionPk, key);
+    await link({for (final e in r.lines) e.item.transactionPk: r.row});
     await refreshBalance();
+    settle(r.row, r.entry!.item.transactionPk, key);
   }
 
   void settle(StatementRow row, String pk, String key) {
@@ -416,9 +441,28 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     mounted ? setState(() {}) : save(); // closed meanwhile: the line was changed all the same
   }
 
+  /// The next time this shop comes, the name you use for it is known. Your own lines and titles stay as they are.
+  Future learn(StatementRow row, String title) async {
+    final name = nameToLearn(row, title);
+    if (name == null) return;
+    final names = psLearned("psBankNames");
+    final before = names[caughtKey(row.title)] ?? "";
+    if (before.length + name.length < 200)
+      await updateSettings("psBankNames", names..[caughtKey(row.title)] = "$before $name".trim(), updateGlobalState: false);
+  }
+
+  /// "It's these": one payment that you keep as several lines. Nothing in them changes.
+  Future chooseParts(RowCheck<Transaction> r) async {
+    taken.addAll([for (final e in r.lines) e.item.transactionPk]);
+    final names = {for (final e in r.lines) e.title.trim()};
+    if (names.length == 1) await learn(r.row, names.single);
+    await finish(r, "ps-statement-kept");
+  }
+
   /// "It's this one": the row becomes one with news (or is done, when the bank adds nothing).
   Future choose(StatementRow row, AppEntry<Transaction> e) async {
     final news = rowNews(row, e);
+    await learn(row, e.title);
     taken.add(e.item.transactionPk);
     matched[row] = e.item.transactionPk;
     final r = RowCheck(row, news.isEmpty ? RowState.ok : RowState.news, e, news);
@@ -447,14 +491,15 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     if (e != null) await choose(r.row, e);
   }
 
-  /// Runs one action at a time, so a double tap can't add or change a line twice.
+  /// Runs one action at a time, so a double tap can't add or change a line twice. It redraws nothing itself: each
+  /// redraw of the whole page is felt.
   void run(Future Function() action) async {
     if (busy) return;
-    setState(() => busy = true);
+    busy = true;
     try {
       await action();
     } finally {
-      if (mounted) setState(() => busy = false);
+      busy = false;
     }
   }
 
@@ -480,7 +525,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   }
 
   /// The name you gave this line before, else the bank's text without its codes, tidied.
-  String shownTitle(StatementRow r) =>
+  String shownTitle(StatementRow r) => titles[r] ??=
       psLearned("psCatchNames")[caughtKey(r.title)] ?? tidyShop(cleanStatementTitle(r.title, pt: context.locale.languageCode == "pt"));
 
   Future<bool> add(StatementRow r) async {
@@ -488,8 +533,10 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     final saved = await addViaPage(context, p);
     if (saved == null) return false;
     // A name you changed on the Add page is used for this bank text from then on (here and in caught notifications).
-    if (saved.name.trim().isNotEmpty && saved.name != p["title"])
+    if (saved.name.trim().isNotEmpty && saved.name != p["title"]) {
       await updateSettings("psCatchNames", psLearned("psCatchNames")..[caughtKey(r.title)] = saved.name, updateGlobalState: false);
+      titles.clear();
+    }
     await added(r, saved);
     return true;
   }
@@ -499,8 +546,8 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     suggested[r] = t.subCategoryFk ?? t.categoryFk;
     // Saved in another account: not this statement's line to compare next time.
     if (t.walletFk == walletPk) await link({t.transactionPk: r});
-    settle(r, t.transactionPk, "ps-statement-was-added");
     await refreshBalance();
+    settle(r, t.transactionPk, "ps-statement-was-added");
   }
 
   List<StatementRow> get waiting => [
@@ -583,7 +630,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   }
 
   Widget icon(String? categoryPk) => categoryPk != null
-      ? CategoryIcon(categoryPk: categoryPk, size: 24, sizePadding: 18, borderRadius: 14, margin: EdgeInsetsDirectional.zero, canEditByLongPress: false)
+      ? CategoryIcon(categoryPk: categoryPk, category: categories[categoryPk], size: 24, sizePadding: 18, borderRadius: 14, margin: EdgeInsetsDirectional.zero, canEditByLongPress: false)
       : Container(
           width: 42,
           height: 42,
@@ -729,20 +776,58 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     );
   }
 
+  /// One payment that may be several lines of the app.
+  Widget partsCard(RowCheck<Transaction> r) => Column(
+        key: ObjectKey(r.row),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          line(r.row, title: shownTitle(r.row), text: day(r.row.date), cents: r.row.cents, categoryPk: suggested[r.row]),
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 4),
+            child: TextFont(
+                text: "ps-statement-parts-q".tr(namedArgs: {"n": r.parts.length.toString()}), fontSize: 15, maxLines: 3),
+          ),
+          for (final e in r.parts)
+            line(e.item.transactionPk,
+                title: e.title.isEmpty ? "ps-statement-no-name".tr() : e.title,
+                text: day(e.date),
+                cents: e.cents,
+                categoryPk: e.item.subCategoryFk ?? e.item.categoryFk),
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 4),
+            child: Wrap(spacing: 8, runSpacing: 4, children: [
+              FilledButton(onPressed: () => run(() => chooseParts(r)), child: Text("ps-statement-these".tr())),
+              TextButton(onPressed: () => run(() => pickOther(r)), child: Text("ps-statement-other".tr())),
+              TextButton(onPressed: () => run(() => add(r.row)), child: Text("ps-statement-create".tr())),
+            ]),
+          ),
+          Divider(height: 20, indent: 18, endIndent: 18, color: getColor(context, "dividerColor")),
+        ],
+      );
+
   Widget rowWidget(RowCheck<Transaction> original) {
     final r = current(original);
     final row = r.row;
-    final finished = original.state == RowState.ok || done.containsKey(row);
-    if (!finished && !isMissing(original)) return card(r);
-    final t = finished && done[row] != "ps-statement-was-added" ? r.entry?.item : null; // else it's a new line
+    final asked = now.containsKey(row) && !done.containsKey(row); // a right one you tapped to see the bank's details
+    final finished = (original.state == RowState.ok && !asked) || done.containsKey(row);
+    if (!finished && !isMissing(original)) return r.parts.isNotEmpty ? partsCard(r) : card(r);
+    final more = widget.live && finished && !done.containsKey(row) && r.news.isNotEmpty;
+    // else it's a new line, or several: those keep the bank's name
+    final t = finished && done[row] != "ps-statement-was-added" && r.parts.isEmpty ? r.entry?.item : null;
     return line(row,
         title: t == null || t.name.isEmpty ? shownTitle(row) : t.name,
-        text: finished ? (done[row] ?? "ps-statement-kept").tr() : row.description,
+        text: !finished
+            ? row.description
+            : r.parts.isNotEmpty
+                ? "ps-statement-parts".tr(namedArgs: {"n": r.parts.length.toString()})
+                : more ? "ps-statement-kept".tr() + ". " + row.description : (done[row] ?? "ps-statement-kept").tr(),
         cents: row.cents,
-        categoryPk: t == null ? suggested[row] : t.subCategoryFk ?? t.categoryFk,
+        categoryPk: t == null ? suggested[row] ?? r.entry?.item.categoryFk : t.subCategoryFk ?? t.categoryFk,
         ok: finished,
         action: Icons.add_circle_outline_rounded,
-        onTap: finished ? null : () => run(() => add(row)));
+        onTap: more
+            ? () => setState(() => now[row] = RowCheck(row, RowState.news, r.entry, r.news))
+            : finished ? null : () => run(() => add(row)));
   }
 
   Widget appOnlyWidget(AppEntry<Transaction> e) {
@@ -866,12 +951,12 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
       "app": appOnly.length,
     };
     // Review and New keep the ones done on this visit, with their ✓, so the list doesn't move under your finger.
-    final List<(DateTime, String, int, Widget Function())> shown = [
+    final List<(DateTime, String, int, Widget Function(), Object)> shown = [
       for (final r in rows)
         if (tab == "review" ? review(r) : tab == "new" ? r.state == RowState.missing : tab == "ok" && settled(r))
-          (r.row.date, r.row.title.toLowerCase(), r.row.cents, () => rowWidget(r)),
+          (r.row.date, r.row.title.toLowerCase(), r.row.cents, () => rowWidget(r), r.row),
       if (tab == "app")
-        for (final e in appOnly) (DateTime(e.date.year, e.date.month, e.date.day), e.title.toLowerCase(), e.cents, () => appOnlyWidget(e)),
+        for (final e in appOnly) (DateTime(e.date.year, e.date.month, e.date.day), e.title.toLowerCase(), e.cents, () => appOnlyWidget(e), e),
     ]..sort((a, b) => sortBy == "title" ? a.$2.compareTo(b.$2) : sortBy == "amount" ? a.$3.compareTo(b.$3) : b.$1.compareTo(a.$1));
     return PageFramework(
       title: (widget.live ? "ps-bank-check-title" : "ps-statement-title").tr(),
@@ -908,7 +993,6 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
               alignment: AlignmentDirectional.bottomCenter,
               child: SaveBottomButton(
                 label: (newMode == "one" ? "ps-statement-add-all" : "ps-statement-create-all").tr(namedArgs: {"n": waiting.length.toString()}),
-                disabled: busy,
                 onTap: () => run(addAll),
               ),
             ),
@@ -921,9 +1005,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
             child: Padding(
               padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
               child: TextButton(
-                onPressed: busy
-                    ? null
-                    : () => run(() async {
+                onPressed: () => run(() async {
                           for (final r in newsLeft) {
                             if (!mounted) return;
                             await update(r);
@@ -947,7 +1029,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
           // the cards under Review show their date themselves
           if (tab != "review" && sortBy == "date" && (i == 0 || shown[i - 1].$1 != shown[i].$1))
             Padding(padding: const EdgeInsetsDirectional.only(top: 10), child: DateDivider(date: shown[i].$1)),
-          shown[i].$4(),
+          Builder(key: ObjectKey(shown[i].$5), builder: (_) => shown[i].$4()), // only the ones on screen are built
         ],
         SizedBox(height: 100), // room for the button at the bottom
       ],

@@ -95,4 +95,41 @@ void main() {
     final csv = parseStatementCsv("Data;Descrição;Valor;Saldo\n01-11-2026;Lidl;-1,00;9,00\n02-11-2026;Ana;0,50;9,50\n")!;
     expect(statementClosing(csv), 950);
   });
+
+  group("your own names and divided payments", () {
+    RowState state(StatementRow r, List<AppEntry> app) => checkStatement([r], app, period: (d(1), d(30))).rows.single.state;
+    test("the same shop written another way", () {
+      // another amount: only the name can say it's the same, and it's asked
+      for (final (bank, app) in [("PINGODOCE LISBOA", "Pingo Doce"), ("MC DONALDS VISEU", "McDonald's"), ("CONTINEN BOM DIA", "Continente")])
+        expect(state(StatementRow(d(7), bank, bank, -500), [AppEntry("a", d(7), -450, app)]), RowState.maybe, reason: bank);
+      // how it was paid isn't a name
+      expect(state(StatementRow(d(7), "COMPRA LIDL", "COMPRA LIDL", -500), [AppEntry("a", d(7), -450, "Compra Cinema")]), RowState.missing);
+    });
+    test("two equal payments the same day, both in the app with other names, aren't asked", () {
+      final r = checkStatement([StatementRow(d(7), "X", "Padaria", -300), StatementRow(d(7), "Y", "Quiosque", -300)],
+          [AppEntry("a", d(7), -300, "Lanche"), AppEntry("b", d(7), -300, "Jornal")]);
+      expect(r.rows.map((x) => x.state), everyElement(RowState.ok));
+      expect({for (final x in r.rows) x.entry!.item}, {"a", "b"});
+    });
+    test("one payment kept as several lines: known by the shop, asked by the day, remembered after", () {
+      final row = StatementRow(d(7), "Compra Continente", "Continente", -3000);
+      final shop = [AppEntry("a", d(7), -1000, "Continente"), AppEntry("b", d(7), -2000, "Continente prenda"), AppEntry("c", d(7), -700, "Cinema")];
+      final r = checkStatement([row], shop, period: (d(1), d(30)));
+      expect((r.rows.single.state, r.rows.single.parts.map((e) => e.item).join()), (RowState.ok, "ab"));
+      expect(r.appOnly.map((e) => e.item), ["c"]);
+
+      List<AppEntry> own({String? link}) => [AppEntry("a", d(6), -1000, "Comida", link: link), AppEntry("b", d(6), -2000, "Casa", link: link)];
+      expect(state(row, own()), RowState.maybe);
+      expect(state(row, own(link: row.link)), RowState.ok);
+      expect(state(row, [AppEntry("a", d(6), -1000, "Comida"), AppEntry("b", d(8), -2000, "Casa")]), RowState.missing); // not the same day
+      expect(state(row, own(link: "2026-11-5|-3000")), RowState.missing); // they are another payment's
+    });
+    test("a name you confirmed is known the next time", () {
+      final row = StatementRow(d(7), "SOC EXEMPLO SA", "SOC EXEMPLO SA", -500);
+      expect(nameToLearn(row, "Ginásio"), "Ginásio");
+      expect(nameToLearn(row, "Exemplo"), null); // already the same
+      expect(nameToLearn(StatementRow(d(7), "", "Transferência", -500), "Renda"), null); // would name every transfer
+      expect(state(StatementRow(d(7), row.title, row.title, -550)..knownAs = "Ginásio", [AppEntry("a", d(7), -500, "Ginásio")]), RowState.maybe);
+    });
+  });
 }

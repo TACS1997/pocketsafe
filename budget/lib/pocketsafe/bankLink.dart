@@ -277,7 +277,10 @@ List<StatementRow> accountRows(Map account) => [for (final r in account["rows"] 
 /// The bank lines of [account] that aren't in the app, or have to be asked.
 Future<List<StatementRow>> accountNews(Map account) async {
   final rows = accountRows(account);
-  final check = checkStatement(rows, await statementEntries(account["walletPk"], psLearned("psBankLinks")), period: accountPeriod(account));
+  if (rows.isEmpty) return [];
+  final period = accountPeriod(account);
+  knowNames(rows);
+  final check = checkStatement(rows, await statementEntries(account["walletPk"], psLearned("psBankLinks"), rows, period), period: period);
   return bankNews(check);
 }
 

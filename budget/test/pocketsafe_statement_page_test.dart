@@ -40,7 +40,7 @@ void main() {
   Future<Transaction> named(String name) async =>
       (await database.select(database.transactions).get()).singleWhere((t) => t.name == name);
 
-  Future<void> start(WidgetTester t, {bool private = false, String bankText = "Compra Cafe Central", DateTime? coffeeDay, List<StatementRow>? rows}) async {
+  Future<void> start(WidgetTester t, {bool private = false, String bankText = "Compra Cafe Central", DateTime? coffeeDay, List<StatementRow>? rows, bool live = false, Future Function()? more}) async {
     rows ??= [
       StatementRow(d(3), "Compra Continente", "Continente", -1240, 98760),
       StatementRow(d(9), "Cobranca SDD EDP Comercial", "EDP Comercial", -4520, 94240),
@@ -58,6 +58,7 @@ void main() {
     await addLine("EDP Comercial", -4520, d(6), paid: false, note: "contract 1");
     await addLine("Cafe Central", -110, coffeeDay ?? d(9));
     await addLine("Cinema", -700, d(8));
+    await more?.call();
     rootBundle.clear();
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.6;
@@ -73,7 +74,7 @@ void main() {
           builder: (_, child) => WatchSelectedWalletPk(child: WatchAllWallets(child: child!)),
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StatementCheckPage(rows: rows!, addsUp: true, walletPk: "0"))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StatementCheckPage(rows: rows!, addsUp: true, live: live, walletPk: "0"))),
               child: Text("open"),
             ),
           ),
@@ -214,6 +215,38 @@ void main() {
     await start(t, private: true);
     expect(find.textContaining("€"), findsNothing);
     expect(find.text(psMask), findsWidgets);
+    await close(t);
+  });
+
+  testWidgets("from the bank: your own names are right, a divided payment is asked, and a new one opens to be seen first", (t) async {
+    await start(t, live: true, more: () async {
+      await addLine("Jantar", -2500, d(14));
+      await addLine("Comida", -1000, d(20));
+      await addLine("Casa", -2000, d(20));
+    }, rows: [
+      StatementRow(d(15), "COMPRA TASCA EXEMPLO", "TASCA EXEMPLO", -2500),
+      StatementRow(d(20), "COMPRA HIPER EXEMPLO", "HIPER EXEMPLO", -3000),
+      StatementRow(d(22), "COMPRA LOJA NOVA", "LOJA NOVA", -999),
+    ]);
+    expect(find.text("Review 1"), findsOneWidget);
+    expect(find.text("New 1"), findsOneWidget);
+    await tapText(t, "It's these");
+    expect(find.text("Right 2"), findsOneWidget);
+    expect({for (final n in ["Comida", "Casa"]) (await named(n)).amount}, {-10.0, -20.0}); // as they were
+    expect((appStateSettings["psBankLinks"] as Map).length, 3);
+
+    // a right one still offers the bank's text
+    await tapText(t, "Right 2");
+    await tapText(t, "Jantar");
+    await tapText(t, "Update");
+    expect((await named("Jantar")).note, "COMPRA TASCA EXEMPLO");
+
+    await tapText(t, "New 1");
+    await tapText(t, "Loja Nova");
+    await t.pump(Duration(seconds: 2));
+    expect(find.text("Add Transaction"), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.textContaining("9.99"), findsWidgets);
     await close(t);
   });
 }
