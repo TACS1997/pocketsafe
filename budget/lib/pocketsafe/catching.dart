@@ -109,7 +109,9 @@ Future<Map<String, String?>> caughtParams(Caught c) async {
   return {
     "title": title,
     "amount": (c.cents / 100).toString(),
-    "date": caughtTime(c.text, c.time).toIso8601String(),
+    // A direct debit is still to come: scheduled for its day (today when the email didn't say; you can change it).
+    if (c.isDebit) "type": "upcoming",
+    "date": (c.isDebit ? (c.due ?? DateTime.now()).copyWith(hour: 12) : caughtTime(c.text, c.time)).toIso8601String(),
     "notes": c.text.trim(),
     if (rule?["categoryPk"] != null) "categoryPk": rule!["categoryPk"]
     // Balance Correction ("0") is never suggested: it would become a transfer to another account

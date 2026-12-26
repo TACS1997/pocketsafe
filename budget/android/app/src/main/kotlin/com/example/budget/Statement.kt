@@ -27,7 +27,7 @@ fun statementAmount(text: String): Long? {
     return if (negative) -cents else cents
 }
 
-data class Row(val date: Long, val description: String, val cents: Long, val section: String = "")
+data class Row(val date: Long, val description: String, val cents: Long, val section: String = "", val balance: Long = 0)
 
 /**
  * [checked]: the rows add up to the totals printed on the statement (nothing missed or misread).
@@ -84,7 +84,7 @@ fun parseNovoBanco(lines: List<String>): Statement? {
             balance = newBalance
             if (delta < 0) debit += -delta else credit += delta
             val date = parseDate(r.groupValues[2]) ?: parseDate(r.groupValues[1])!!
-            rows += Row(date, r.groupValues[3], delta, section!!)
+            rows += Row(date, r.groupValues[3], delta, section!!, newBalance)
             last = rows.lastIndex; extra = 0
             continue
         }

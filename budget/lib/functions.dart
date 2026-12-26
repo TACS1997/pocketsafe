@@ -167,8 +167,13 @@ bool hasDecimalPoints(double? value) {
   return false;
 }
 
+/// PocketSafe privacy mode (the eye on Home): amounts show as dots everywhere except where you type them.
+const String psMask = "••••";
+bool get psPrivate => appStateSettings["psPrivacy"] == true;
+
 String convertToMoney(AllWallets allWallets, double amount,
-    {String? currencyKey,
+    {bool mask = true, // false = always shown: pages where the amount is typed, and texts you send to someone
+    String? currencyKey,
     double? finalNumber,
     int? decimals,
     bool? allDecimals,
@@ -184,6 +189,7 @@ String convertToMoney(AllWallets allWallets, double amount,
     bool forceAbsoluteZero = true,
     NumberFormat Function(int? decimalDigits, String? locale, String? symbol)?
         getCustomNumberFormat}) {
+  if (mask && psPrivate) return editFormattedOutput?.call(psMask) ?? psMask;
   // PocketSafe: money always shows exactly 2 decimals, everywhere.
   int numberDecimals = 2;
 
@@ -681,7 +687,7 @@ DateTimeRange getBudgetDate(Budget budget, DateTime currentDate) {
 
 String getWordedNumber(
     BuildContext context, AllWallets allWallets, double value) {
-  if (removeTrailingZeroes(value.toStringAsFixed(10)) == "0") {
+  if (!psPrivate && removeTrailingZeroes(value.toStringAsFixed(10)) == "0") {
     return getCurrencyString(allWallets) + "0";
   }
   return convertToMoney(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:budget/functions.dart' show psMask, psPrivate;
 import 'package:budget/database/tables.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/notificationsGlobal.dart';
@@ -57,7 +58,7 @@ Future checkLowBalance(TransactionWallet w, double balance, double? limit) async
     71000 + w.walletPk.hashCode % 1000,
     "ps-low-balance-title".tr(namedArgs: {"account": w.name}),
     "ps-low-balance-body".tr(namedArgs: {
-      "balance": balance.toStringAsFixed(2) + " " + (w.currency ?? "").toUpperCase(),
+      "balance": (psPrivate ? psMask : balance.toStringAsFixed(2)) + " " + (w.currency ?? "").toUpperCase(),
       "limit": limit.toStringAsFixed(2) + " " + (w.currency ?? "").toUpperCase(),
     }),
     NotificationDetails(

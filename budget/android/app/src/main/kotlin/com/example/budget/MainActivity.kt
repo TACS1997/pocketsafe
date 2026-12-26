@@ -41,7 +41,7 @@ class MainActivity : FlutterFragmentActivity() {
                         parseNovoBanco(statementLines(this, java.io.File(call.argument<String>("path")!!)))?.let { st ->
                             mapOf("bank" to st.bank, "checked" to st.checked, "opening" to st.opening,
                                 "rows" to st.rows.map { mapOf("day" to it.date, "description" to it.description,
-                                    "title" to merchantOf(it.description), "cents" to it.cents) })
+                                    "title" to merchantOf(it.description), "cents" to it.cents, "balance" to it.balance) })
                         }
                     }
                     runOnUiThread { out.fold({ result.success(it) }, { result.error("read", it.message, null) }) }
@@ -52,14 +52,18 @@ class MainActivity : FlutterFragmentActivity() {
                 "openAppInfo" -> { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))); result.success(null) }
                 "apps" -> result.success(apps())
                 "setApp" -> { val pkg = call.argument<String>("pkg")!!; val on = call.argument<Boolean>("on")!!
-                    if (pkg in KNOWN_APPS) CatchStore.toggle(this, "muted", pkg, !on) else CatchStore.toggle(this, "watched", pkg, on)
+                    if (pkg in KNOWN_APPS || pkg in MAIL_APPS) CatchStore.toggle(this, "muted", pkg, !on) else CatchStore.toggle(this, "watched", pkg, on)
                     result.success(null) }
                 "catchHealth" -> result.success(mapOf("connected" to CatchStore.markOf(this, "connected"), "heard" to CatchStore.markOf(this, "heard"),
                     "notifs" to NotificationManagerCompat.from(this).areNotificationsEnabled(),
                     "xiaomi" to (android.os.Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")),
                     "battery" to getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName),
                     "autostart" to miuiAutostart(), "autostartOpened" to (CatchStore.markOf(this, "autostartOpened") > 0)))
-                "openNotifSettings" -> { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)); result.success(null) }
+                // PocketSafe's own notification settings, or those of the bank app being set up ("pkg")
+                "openNotifSettings" -> { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, call.argument<String>("pkg") ?: packageName)); result.success(null) }
+                "openApp" -> { val launch = packageManager.getLaunchIntentForPackage(call.argument<String>("pkg")!!)
+                    if (launch != null) startActivity(launch); result.success(launch != null) }
                 // Xiaomi stops background apps (and their notification reader) unless "Autostart" is on.
                 "openAutostart" -> { CatchStore.mark(this, "autostartOpened"); runCatching { startActivity(Intent().setComponent(android.content.ComponentName("com.miui.securitycenter",
                         "com.miui.permcenter.autostart.AutoStartManagementActivity"))) }
@@ -92,9 +96,9 @@ class MainActivity : FlutterFragmentActivity() {
         val pm = packageManager
         fun label(p: String) = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString() }.getOrNull()
         val out = JSONArray()
-        (KNOWN_APPS + CatchStore.set(this, "seen") + CatchStore.set(this, "watched")).forEach { p ->
-            val name = label(p) ?: if (p in KNOWN_APPS) return@forEach else p
-            out.put(JSONObject().put("pkg", p).put("label", name).put("known", p in KNOWN_APPS).put("on", CatchStore.watched(this, p)))
+        (KNOWN_APPS + MAIL_APPS + CatchStore.set(this, "seen") + CatchStore.set(this, "watched")).forEach { p ->
+            val name = label(p) ?: if (p in KNOWN_APPS || p in MAIL_APPS) return@forEach else p
+            out.put(JSONObject().put("pkg", p).put("label", name).put("known", p in KNOWN_APPS || p in MAIL_APPS).put("mail", p in MAIL_APPS).put("heard", CatchStore.markOf(this, "heard:$p")).put("on", CatchStore.watched(this, p)))
         }
         return out.toString()
     }

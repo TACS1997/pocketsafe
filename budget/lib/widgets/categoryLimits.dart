@@ -93,12 +93,12 @@ class _CategoryLimitsState extends State<CategoryLimits> {
                                         ? 0.7
                                         : 0.5),
                             text: widget.isAbsoluteSpendingLimit
-                                ? (convertToMoney(
+                                ? (convertToMoney(mask: false,
                                         Provider.of<AllWallets>(context),
                                         number,
                                         finalNumber: number) +
                                     " / " +
-                                    convertToMoney(
+                                    convertToMoney(mask: false,
                                         Provider.of<AllWallets>(context),
                                         widget.budgetLimit))
                                 : (convertToPercent(number,
@@ -120,7 +120,7 @@ class _CategoryLimitsState extends State<CategoryLimits> {
                                   ? getColor(context, "expenseAmount")
                                   : getColor(context, "textLight"),
                               text: (widget.isAbsoluteSpendingLimit
-                                      ? (convertToMoney(
+                                      ? (convertToMoney(mask: false,
                                           Provider.of<AllWallets>(context),
                                           (widget.budgetLimit - number).abs(),
                                           finalNumber:
@@ -304,7 +304,7 @@ class CategoryLimitEntry extends StatelessWidget {
                                 (isSubCategory == true
                                     ? "of-category".tr().toLowerCase()
                                     : "of-budget".tr().toLowerCase())
-                            : (convertToMoney(Provider.of<AllWallets>(context),
+                            : (convertToMoney(mask: false, Provider.of<AllWallets>(context),
                                     budgetLimit * categoryLimitAmount / 100) +
                                 " " +
                                 (isSubCategory == true
@@ -319,7 +319,7 @@ class CategoryLimitEntry extends StatelessWidget {
                 SizedBox(width: 10),
                 TappableTextEntry(
                   title: isAbsoluteSpendingLimit
-                      ? convertToMoney(Provider.of<AllWallets>(context),
+                      ? convertToMoney(mask: false, Provider.of<AllWallets>(context),
                           categoryLimit?.amount ?? 0,
                           currencyKey:
                               Provider.of<AllWallets>(context, listen: true)
@@ -332,7 +332,7 @@ class CategoryLimitEntry extends StatelessWidget {
                           shouldRemoveTrailingZeroes: true,
                         ),
                   placeholder: isAbsoluteSpendingLimit
-                      ? convertToMoney(Provider.of<AllWallets>(context), 0,
+                      ? convertToMoney(mask: false, Provider.of<AllWallets>(context), 0,
                           currencyKey:
                               Provider.of<AllWallets>(context, listen: true)
                                   .indexedByPk[categoryLimit?.walletFk ??
@@ -340,7 +340,7 @@ class CategoryLimitEntry extends StatelessWidget {
                                   ?.currency)
                       : convertToPercent(0),
                   showPlaceHolderWhenTextEquals: isAbsoluteSpendingLimit
-                      ? convertToMoney(Provider.of<AllWallets>(context), 0,
+                      ? convertToMoney(mask: false, Provider.of<AllWallets>(context), 0,
                           currencyKey:
                               Provider.of<AllWallets>(context, listen: true)
                                   .indexedByPk[categoryLimit?.walletFk ??
@@ -409,12 +409,12 @@ class CategoryLimitEntry extends StatelessWidget {
                                 ? getColor(context, "expenseAmount")
                                 : getColor(context, "textLight"),
                             text: isAbsoluteSpendingLimit
-                                ? (convertToMoney(
+                                ? (convertToMoney(mask: false,
                                         Provider.of<AllWallets>(context),
                                         number,
                                         finalNumber: snapshot.data ?? 0) +
                                     " / " +
-                                    convertToMoney(
+                                    convertToMoney(mask: false,
                                         Provider.of<AllWallets>(context),
                                         subCategoryBudgetLimit))
                                 : (convertToPercent(number,

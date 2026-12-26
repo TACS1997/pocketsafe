@@ -1256,7 +1256,7 @@ class NumberFormattingSetting extends StatelessWidget {
             padding: const EdgeInsetsDirectional.symmetric(
                 horizontal: 16, vertical: 10),
             child: TextFont(
-              text: convertToMoney(
+              text: convertToMoney(mask: false,
                 Provider.of<AllWallets>(context, listen: true),
                 1234.56,
               ),
@@ -1370,7 +1370,7 @@ class _SetNumberFormatPopupState extends State<SetNumberFormatPopup> {
                             textAlign: TextAlign.center,
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            text: convertToMoney(
+                            text: convertToMoney(mask: false,
                               allWallets,
                               -1234.56,
                               forceNonCustomNumberFormat: true,
@@ -1474,7 +1474,7 @@ class _CustomNumberFormatPopupState extends State<CustomNumberFormatPopup> {
   @override
   Widget build(BuildContext context) {
     AllWallets allWallets = Provider.of<AllWallets>(context);
-    String formattedNumber = convertToMoney(
+    String formattedNumber = convertToMoney(mask: false,
       allWallets,
       -1234.56,
       forceCustomNumberFormat: true,

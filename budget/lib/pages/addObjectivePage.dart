@@ -559,7 +559,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                 if (psLoanTouchesAccount && selectedIncome == false)
                   SettingsContainer(
                     title: "ps-loan-still-have".tr(),
-                    description: convertToMoney(
+                    description: convertToMoney(mask: false,
                         Provider.of<AllWallets>(context),
                         psLoanStillHave ?? selectedAmount),
                     icon: Icons.savings_rounded,
@@ -866,7 +866,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                                         ),
                                       ),
                                       TappableTextEntry(
-                                        title: convertToMoney(
+                                        title: convertToMoney(mask: false,
                                           Provider.of<AllWallets>(context),
                                           selectedAmount,
                                           currencyKey: Provider.of<AllWallets>(
@@ -875,7 +875,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                                               .indexedByPk[selectedWalletPk]
                                               ?.currency,
                                         ),
-                                        placeholder: convertToMoney(
+                                        placeholder: convertToMoney(mask: false,
                                           Provider.of<AllWallets>(context),
                                           0,
                                           currencyKey: Provider.of<AllWallets>(
@@ -885,7 +885,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                                               ?.currency,
                                         ),
                                         showPlaceHolderWhenTextEquals:
-                                            convertToMoney(
+                                            convertToMoney(mask: false,
                                           Provider.of<AllWallets>(context),
                                           0,
                                           currencyKey: Provider.of<AllWallets>(
@@ -963,7 +963,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                                     ),
                                   ),
                                   TappableTextEntry(
-                                    title: convertToMoney(
+                                    title: convertToMoney(mask: false,
                                       Provider.of<AllWallets>(context),
                                       selectedAmount,
                                       currencyKey: Provider.of<AllWallets>(
@@ -972,7 +972,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                                           .indexedByPk[selectedWalletPk]
                                           ?.currency,
                                     ),
-                                    placeholder: convertToMoney(
+                                    placeholder: convertToMoney(mask: false,
                                       Provider.of<AllWallets>(context),
                                       0,
                                       currencyKey: Provider.of<AllWallets>(
@@ -982,7 +982,7 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                                           ?.currency,
                                     ),
                                     showPlaceHolderWhenTextEquals:
-                                        convertToMoney(
+                                        convertToMoney(mask: false,
                                       Provider.of<AllWallets>(context),
                                       0,
                                       currencyKey: Provider.of<AllWallets>(
@@ -1040,19 +1040,19 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                                                   " " +
                                                   "total".tr() +
                                                   ": " +
-                                                  convertToMoney(
+                                                  convertToMoney(mask: false,
                                                     Provider.of<AllWallets>(
                                                         context),
                                                     selectedAmountConverted,
                                                   ) +
                                                   " + " +
-                                                  convertToMoney(
+                                                  convertToMoney(mask: false,
                                                     Provider.of<AllWallets>(
                                                         context),
                                                     objectiveAmount,
                                                   ) +
                                                   " = " +
-                                                  convertToMoney(
+                                                  convertToMoney(mask: false,
                                                     Provider.of<AllWallets>(
                                                         context),
                                                     objectiveAmount +
@@ -1328,7 +1328,7 @@ class _InstallmentObjectivePopupState extends State<InstallmentObjectivePopup> {
       title: "installment".tr(),
       subtitle: widget.objective.name +
           " (" +
-          convertToMoney(
+          convertToMoney(mask: false,
               Provider.of<AllWallets>(context),
               objectiveAmountToPrimaryCurrency(
                       Provider.of<AllWallets>(context), widget.objective) *
@@ -1361,7 +1361,7 @@ class _InstallmentObjectivePopupState extends State<InstallmentObjectivePopup> {
                                 numberOfInstallmentPaymentsDisplay
                                     .toStringAsFixed(3));
                     String displayAmountPerInstallmentPaymentDisplay =
-                        convertToMoney(
+                        convertToMoney(mask: false,
                       Provider.of<AllWallets>(context),
                       amountPerInstallmentPaymentDisplay == double.infinity
                           ? 0

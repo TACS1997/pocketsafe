@@ -47,7 +47,7 @@ class SelectedTransactionsAppBar extends StatelessWidget {
     List<String> transactionOutput = [];
     for (Transaction transaction in transactions) {
       String name = await getTransactionLabel(transaction);
-      String amount = convertToMoney(
+      String amount = convertToMoney(mask: false,
           allWallets,
           amountRatioToPrimaryCurrency(allWallets,
                   allWallets.indexedByPk[transaction.walletFk]?.currency) *
@@ -58,7 +58,7 @@ class SelectedTransactionsAppBar extends StatelessWidget {
     outString += "**" +
         "total".tr() +
         "**  •  " +
-        convertToMoney(allWallets, totalAmount);
+        convertToMoney(mask: false, allWallets, totalAmount);
     outString += "\n" + transactionOutput.join("\n");
 
     if (shareInsteadOfCopy == false || kIsWeb) {

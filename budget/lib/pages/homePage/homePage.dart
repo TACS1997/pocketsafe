@@ -1,5 +1,6 @@
 import 'package:budget/pocketsafe/insights.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
+import 'package:budget/pocketsafe/psWidgets.dart' show psWidgetsChanged;
 import 'package:budget/colors.dart';
 import 'package:budget/database/generatePreviewData.dart';
 import 'package:budget/database/tables.dart';
@@ -292,6 +293,16 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             onPressed: () => pushRoute(context, BillSplitter()),
                             icon: Icon(Icons.call_split_rounded),
                           ),
+                        // PocketSafe: privacy mode, hides every amount until tapped again
+                        IconButton(
+                          padding: EdgeInsetsDirectional.all(15),
+                          tooltip: (psPrivate ? "ps-privacy-off" : "ps-privacy-on").tr(),
+                          onPressed: () async {
+                            await updateSettings("psPrivacy", !psPrivate, updateGlobalState: true);
+                            psWidgetsChanged();
+                          },
+                          icon: Icon(psPrivate ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                        ),
                         // PocketSafe: Settings lives here; the "More" tab only lists pages
                         if (!getIsFullScreen(context))
                           IconButton(

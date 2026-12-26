@@ -5,13 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:budget/pocketsafe/autoScrollText.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 
-// Don't use Inter or the offset
-Set<String> fallbackFontLocales = {
-  "zh",
-  "zh_Hant",
-  "ja",
-};
-
 class TextFont extends StatelessWidget {
   final String text;
   final double fontSize;
@@ -94,10 +87,7 @@ class TextFont extends StatelessWidget {
       letterSpacing: letterSpacing,
       fontWeight: this.fontWeight,
       fontSize: this.fontSize,
-      fontFamily: fallbackFontLocales.contains(appStateSettings["locale"]) &&
-              appStateSettings["font"] == "Avenir"
-          ? "DMSans"
-          : appStateSettings["font"],
+      fontFamily: appStateSettings["font"],
       fontFamilyFallback: ['Inter'],
       color: finalTextColor,
       decoration: TextDecoration.underline,
@@ -122,11 +112,7 @@ class TextFont extends StatelessWidget {
           offset: Offset(
             0,
             this.fontSize *
-                (fallbackFontLocales.contains(appStateSettings["locale"]) ==
-                            true ||
-                        appStateSettings["font"] != "Avenir"
-                    ? 0
-                    : 0.1),
+                (appStateSettings["font"] != "Avenir" ? 0 : 0.1),
           ),
           child: selectableText == true
               ? SelectableText(

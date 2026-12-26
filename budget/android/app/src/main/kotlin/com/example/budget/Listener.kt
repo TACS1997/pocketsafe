@@ -21,11 +21,24 @@ class PaymentListener : NotificationListenerService() {
         val ex = sbn.notification.extras
         val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = (ex.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: ex.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+        if (pkg in MAIL_APPS) {
+            if (!CatchStore.watched(this, pkg)) return
+            // The subject is the notification's text; the big text repeats it with the start of the email.
+            val subject = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            val body = if (text.startsWith(subject)) text else "$subject\n$text"
+            val d = directDebit(title, body, java.time.LocalDate.now()) ?: return
+            CatchStore.mark(this, "heard:$pkg")
+            val id = CatchStore.addDebit(this, pkg, "$title\n$body", d, sbn.postTime) ?: return
+            Notify.askDebit(this, id, d)
+            Bridge.changed()
+            return
+        }
         val hasAmount = HAS_AMOUNT.containsMatchIn("$title $text")
         if (!CatchStore.watched(this, pkg)) {
             if (hasAmount) CatchStore.toggle(this, "seen", pkg, true)
             return
         }
+        CatchStore.mark(this, "heard:$pkg") // the bank guide shows that its notifications arrive
         val c = catchPayment(pkg, title, text)
         if (c == null && !hasAmount) return
         val id = CatchStore.add(this, pkg, "$title\n$text", c, sbn.postTime) ?: return

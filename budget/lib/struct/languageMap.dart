@@ -4,6 +4,7 @@ import 'package:budget/struct/settings.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 String globalAppName = "PocketSafe";
 
@@ -13,54 +14,18 @@ loadLanguageNamesJSON() async {
       .decode(await rootBundle.loadString('assets/static/language-names.json'));
 }
 
+// PocketSafe: only English and Portuguese (always Portugal Portuguese: pt.json holds the pt-PT texts).
 Map<String, Locale> supportedLocales = {
   "en": Locale("en"),
-  "fr": Locale("fr"),
-  "es": Locale("es"),
-  "zh": Locale.fromSubtags(languageCode: "zh", scriptCode: "Hans"),
-  "zh_Hant": Locale.fromSubtags(languageCode: "zh", scriptCode: "Hant"),
-  "hi": Locale("hi"),
-  "ar": Locale("ar"),
-  // PocketSafe: Portuguese is always Portugal Portuguese (pt.json holds the pt-PT texts); no Brazilian option.
   "pt": Locale("pt"),
-  "ru": Locale("ru"),
-  "ja": Locale("ja"),
-  "de": Locale("de"),
-  "ko": Locale("ko"),
-  "tr": Locale("tr"),
-  "it": Locale("it"),
-  "vi": Locale("vi"),
-  "pl": Locale("pl"),
-  "nl": Locale("nl"),
-  "th": Locale("th"),
-  "cs": Locale("cs"),
-  "bn": Locale("bn"),
-  "da": Locale("da"),
-  "fil": Locale("fil"),
-  "fi": Locale("fi"),
-  "el": Locale("el"),
-  "gu": Locale("gu"),
-  "he": Locale("he"),
-  "hu": Locale("hu"),
-  "id": Locale("id"),
-  "ms": Locale("ms"),
-  "ml": Locale("ml"),
-  "mr": Locale("mr"),
-  "no": Locale("no"),
-  "fa": Locale("fa"),
-  "ro": Locale("ro"),
-  "sv": Locale("sv"),
-  "ta": Locale("ta"),
-  "te": Locale("te"),
-  "uk": Locale("uk"),
-  "ur": Locale("ur"),
-  "sr": Locale("sr"),
-  "sw": Locale("sw"),
-  "bg": Locale("bg"),
-  "sk": Locale("sk"),
-  "mk": Locale("mk"),
-  "af": Locale("af"),
 };
+
+/// A phone that had one of Cashew's other languages chosen goes back to the phone's own language, not to English.
+/// Runs before EasyLocalization reads its saved choice ("locale" is that package's key).
+Future dropRemovedLanguage(SharedPreferences prefs) async {
+  final String? saved = prefs.getString("locale");
+  if (saved != null && !supportedLocales.containsKey(saved.split("_").first)) await prefs.remove("locale");
+}
 
 // In Material App to debug:
 // localeListResolutionCallback: (systemLocales, supportedLocales) {
@@ -70,7 +35,6 @@ Map<String, Locale> supportedLocales = {
 // },
 
 // The custom LocaleLoader only references the LangCode
-// Fix loading of zh_Hant and other special script languages
 // Within easy_localization, supported locale checks the codes properly to see if its supported
 // ...LocaleExtension on Locale {
 //      bool supports(Locale locale) {...
@@ -84,17 +48,9 @@ class RootBundleAssetLoaderCustomLocaleLoader extends RootBundleAssetLoader {
   String getLocalePath(String basePath, Locale locale) {
     print("Initial Locale: " + locale.toString());
     print("App Settings Locale: " + appStateSettings["locale"]);
-    if (supportedLocales["zh_Hant"] == locale ||
-        appStateSettings["locale"] == "zh_Hant") {
-      locale = supportedLocales["zh_Hant"] ?? Locale(locale.languageCode);
-    } else if (supportedLocales["pt_PT"] == locale ||
-        appStateSettings["locale"] == "pt_PT") {
-      locale = supportedLocales["pt_PT"] ?? Locale(locale.languageCode);
-    } else {
-      // We only support the language code right now
-      // This implements EasyLocalization( useOnlyLangCode: true ... )
-      locale = Locale(locale.languageCode);
-    }
+    // We only support the language code right now
+    // This implements EasyLocalization( useOnlyLangCode: true ... )
+    locale = Locale(locale.languageCode);
 
     print("Set Locale: " + locale.toString());
 

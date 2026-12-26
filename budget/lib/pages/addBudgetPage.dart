@@ -1721,21 +1721,21 @@ class _BudgetDetailsState extends State<BudgetDetails> {
             children: [
               IntrinsicWidth(
                 child: TappableTextEntry(
-                  title: convertToMoney(
+                  title: convertToMoney(mask: false,
                     Provider.of<AllWallets>(context),
                     selectedAmount ?? 0,
                     currencyKey: Provider.of<AllWallets>(context, listen: true)
                         .indexedByPk[selectedWalletPk]
                         ?.currency,
                   ),
-                  placeholder: convertToMoney(
+                  placeholder: convertToMoney(mask: false,
                     Provider.of<AllWallets>(context),
                     0,
                     currencyKey: Provider.of<AllWallets>(context, listen: true)
                         .indexedByPk[selectedWalletPk]
                         ?.currency,
                   ),
-                  showPlaceHolderWhenTextEquals: convertToMoney(
+                  showPlaceHolderWhenTextEquals: convertToMoney(mask: false,
                     Provider.of<AllWallets>(context),
                     0,
                     currencyKey: Provider.of<AllWallets>(context, listen: true)

@@ -1,4 +1,6 @@
 // PocketSafe: Settings → Purchase catching (replaces Cashew's template-based notification scanning).
+import 'package:budget/functions.dart' show psMask, psPrivate, pushRoute;
+import 'package:budget/pocketsafe/bankGuide.dart';
 import 'package:budget/pocketsafe/catching.dart';
 import 'package:budget/pocketsafe/feedback.dart';
 import 'package:budget/pocketsafe/native.dart';
@@ -14,8 +16,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 
-String caughtMoney(BuildContext context, int cents) =>
-    intl.NumberFormat.simpleCurrency(name: "EUR", locale: context.locale.toString()).format(cents / 100);
+String caughtMoney(BuildContext context, int cents, {bool mask = true}) => mask && psPrivate
+    ? psMask
+    : intl.NumberFormat.simpleCurrency(name: "EUR", locale: context.locale.toString()).format(cents / 100);
 
 class PurchaseCatchingPage extends StatefulWidget {
   const PurchaseCatchingPage({super.key});
@@ -132,7 +135,16 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     TextFont(text: tidyShop(c.merchant), fontSize: 16, fontWeight: FontWeight.bold),
-                    TextFont(text: caughtMoney(context, c.cents) + " · " + intl.DateFormat.MMMd(context.locale.toString()).add_Hm().format(c.time), fontSize: 13),
+                    TextFont(
+                      text: c.isDebit
+                          ? [
+                              "ps-debit".tr(),
+                              if (c.cents != 0) caughtMoney(context, c.cents),
+                              if (c.due != null) intl.DateFormat.MMMd(context.locale.toString()).format(c.due!),
+                            ].join(" · ")
+                          : caughtMoney(context, c.cents) + " · " + intl.DateFormat.MMMd(context.locale.toString()).add_Hm().format(c.time),
+                      fontSize: 13,
+                    ),
                   ]),
                 ),
                 TextButton(onPressed: () => act(c, "ignored"), child: Text("ps-ignore".tr())),
@@ -152,12 +164,21 @@ class _PurchaseCatchingPageState extends State<PurchaseCatchingPage> {
                   child: SettingsContainerSwitch(
                     key: ValueKey(a.pkg),
                     title: a.label,
-                    description: hidden.contains(a.pkg) ? "ps-catch-hidden".tr() : (a.known ? null : "ps-catch-seen".tr()),
+                    description: hidden.contains(a.pkg) ? "ps-catch-hidden".tr() : a.mail ? "ps-catch-mail".tr() : (a.known ? null : "ps-catch-seen".tr()),
                     initialValue: a.on,
                     icon: outlined ? Icons.apps_outlined : Icons.apps_rounded,
-                    onSwitched: (v) => setCatchApp(a.pkg, v),
+                    onSwitched: (v) async {
+                      await setCatchApp(a.pkg, v);
+                      if (v && !a.mail && mounted) pushRoute(this.context, BankGuidePage(app: a));
+                    },
                   ),
                 ),
+                if (!a.mail)
+                  IconButton(
+                    icon: Icon(outlined ? Icons.help_outline : Icons.help_outline_rounded),
+                    tooltip: "ps-guide-how".tr(),
+                    onPressed: () => pushRoute(context, BankGuidePage(app: a)),
+                  ),
                 IconButton(
                   icon: Icon(hidden.contains(a.pkg) ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                   tooltip: (hidden.contains(a.pkg) ? "ps-catch-unhide" : "ps-catch-hide").tr(),

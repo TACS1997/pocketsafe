@@ -16,13 +16,16 @@ class Caught {
   String get merchant => json["merchant"] ?? "";
   bool get named => json["named"] ?? true; // false: the merchant is only the app's title ("novobanco")
   DateTime get time => DateTime.fromMillisecondsSinceEpoch((json["time"] as num).toInt());
+  bool get isDebit => json["kind"] == "debit"; // a direct debit announced by email, not paid yet
+  DateTime? get due => DateTime.tryParse(json["due"] ?? "");
   String get state => json["state"] ?? "";
 }
 
 class CatchApp {
-  CatchApp(this.pkg, this.label, this.known, this.on);
+  CatchApp(this.pkg, this.label, this.known, this.on, this.mail, this.heard);
   final String pkg, label;
-  final bool known, on;
+  final bool known, on, mail; // mail: only direct debit emails are read
+  final int heard; // when it last sent a notification PocketSafe read (ms, 0 = never)
 }
 
 Future<List<Caught>> nativeCaught() async {
@@ -43,7 +46,7 @@ Future<bool> catchEnabled() async =>
 Future<List<CatchApp>> catchApps() async {
   final String s = await pocketSafeChannel.invokeMethod("apps") ?? "[]";
   return (jsonDecode(s) as List)
-      .map((e) => CatchApp(e["pkg"], e["label"], e["known"] == true, e["on"] == true))
+      .map((e) => CatchApp(e["pkg"], e["label"], e["known"] == true, e["on"] == true, e["mail"] == true, (e["heard"] as num? ?? 0).toInt()))
       .toList();
 }
 

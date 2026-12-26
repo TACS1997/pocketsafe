@@ -204,7 +204,7 @@ class _AmountSlideRangerState extends State<AmountRangeSlider> {
                       padding: const EdgeInsetsDirectional.symmetric(
                           horizontal: 8, vertical: 6),
                       child: TextFont(
-                        text: convertToMoney(Provider.of<AllWallets>(context),
+                        text: convertToMoney(mask: false, Provider.of<AllWallets>(context),
                             _currentRangeValues.start),
                         fontSize: 14,
                       ),
@@ -219,7 +219,7 @@ class _AmountSlideRangerState extends State<AmountRangeSlider> {
                       padding: const EdgeInsetsDirectional.symmetric(
                           horizontal: 8, vertical: 6),
                       child: TextFont(
-                        text: convertToMoney(Provider.of<AllWallets>(context),
+                        text: convertToMoney(mask: false, Provider.of<AllWallets>(context),
                             _currentRangeValues.end),
                         fontSize: 14,
                       ),

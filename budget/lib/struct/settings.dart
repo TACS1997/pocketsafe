@@ -75,6 +75,9 @@ Future<bool> initializeSettings() async {
     }
   }
 
+  // PocketSafe: a language that was removed (only English and Portuguese are left)
+  if (userSettings["locale"] != "System" && !supportedLocales.containsKey(userSettings["locale"])) userSettings["locale"] = "System";
+
   appStateSettings = userSettings;
   print(
       "App settings loaded: if logging is enabled, logs will now be captured");

@@ -98,7 +98,7 @@ class _ReceiptReviewPageState extends State<ReceiptReviewPage> {
     return double.parse(sum.toStringAsFixed(2));
   }
 
-  String money(double v) => caughtMoney(context, (v * 100).round());
+  String money(double v) => caughtMoney(context, (v * 100).round(), mask: false);
 
   Future editItem(ReceiptItem? item) async {
     final v = await psForm(context,

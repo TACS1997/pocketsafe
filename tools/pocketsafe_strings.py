@@ -64,21 +64,18 @@ S = {
  "delete-both-transfers-question": ("Delete Both Balance Transfers?", "Eliminar as duas partes da transferência?"),
  "correct-balance": ("Correct Balance", "Corrigir saldo"),
  "ps-statement-title": ("Check bank statement", "Verificar extrato bancário"),
- "ps-statement-desc": ("Pick your bank's statement (CSV from any bank, or Novo Banco PDF): fixes amounts and dates and finds what's missing",
-                       "Escolha o extrato do banco (CSV de qualquer banco, ou PDF do Novo Banco): corrige valores e datas e encontra o que falta"),
+ "ps-statement-desc": ("Pick your bank's statement (CSV from any bank, or Novo Banco PDF): completes what you have and finds what's missing",
+                       "Escolha o extrato do banco (CSV de qualquer banco, ou PDF do Novo Banco): completa o que já tem e encontra o que falta"),
  "ps-statement-unknown": ("PocketSafe couldn't read this file as a statement (CSV needs date and amount columns; PDF: Novo Banco only for now)",
                           "O PocketSafe não conseguiu ler este ficheiro como extrato (o CSV precisa de colunas de data e valor; PDF: por agora só Novo Banco)"),
- "ps-statement-summary": ("{rows} movements on the statement, {ok} already recorded correctly. Nothing changes until you tap.",
-                          "{rows} movimentos no extrato, {ok} já registados corretamente. Nada muda até tocar."),
+ "ps-statement-summary": ("{rows} movements on the statement, {ok} already recorded correctly.",
+                          "{rows} movimentos no extrato, {ok} já registados corretamente."),
  "ps-statement-not-checked": ("Warning: the statement's totals didn't add up, some lines may be misread.",
                               "Atenção: os totais do extrato não batem certo, algumas linhas podem estar mal lidas."),
- "ps-statement-differs": ("Different amount or date", "Valor ou data diferente"),
  "ps-statement-missing": ("Not in the app", "Não está na app"),
  "ps-statement-app-only": ("In the app but not on the statement", "Na app mas não no extrato"),
  "ps-statement-bank": ("Bank", "Banco"),
  "ps-statement-app": ("App", "App"),
- "ps-statement-fix": ("Fix", "Corrigir"),
- "ps-statement-add-all": ("Add all", "Adicionar todos"),
  "ps-crop": ("Crop", "Recortar"),
  "ps-receipt": ("Receipt", "Recibo"),
  "add-attachment-description": ("Kept on your phone, and on your Google Drive when you're signed in",
@@ -661,7 +658,6 @@ S = {
  "ps-one-time-debt": ("One time debt", "Dívida única"),
  "ps-cards-order": ("Drag ☰ to change the order on Home", "Arraste ☰ para mudar a ordem no Início"),
  "ps-statement-was-added": ("Added", "Adicionado"),
- "ps-statement-fixed": ("Fixed", "Corrigido"),
  "ps-entity-same": ("Same entity?", "A mesma entidade?"),
  "ps-entity-same-desc": ("Is “{name}” the same as “{other}”, which you already have? If so, this one is saved as “{other}”, and so is this name from now on.", "«{name}» é a mesma que «{other}», que já tem? Se sim, este movimento fica como «{other}», e este nome passa a ficar assim daqui em diante."),
  "ps-entity-save": ("Save entity?", "Guardar entidade?"),
@@ -674,6 +670,64 @@ S = {
  "ps-tap-undo": ("tap to undo", "toque para anular"),
  "ps-deleted-desc": ("The last 50 you deleted; tap one to restore it", "As últimas 50 que apagou; toque numa para a restaurar"),
  "ps-based-on-cashew": ("Based on Cashew by James Kokoska (GPL-3.0)", "Baseado no Cashew de James Kokoska (GPL-3.0)"),
+ "ps-privacy-on": ("Hide amounts", "Esconder valores"),
+ "ps-privacy-off": ("Show amounts", "Mostrar valores"),
+ "ps-debit": ("Direct debit", "Débito direto"),
+ "ps-catch-mail": ("Only emails that announce a direct debit; the others are ignored and not kept", "Só os emails que avisam de um débito direto; os outros são ignorados e não ficam guardados"),
+ "ps-guide-how": ("How to turn on its notifications", "Como ligar as notificações desta app"),
+ "ps-guide-intro": ("PocketSafe can only read what {app} shows as a notification, so {app}'s own notifications have to be on. PocketSafe can't turn them on for you.", "O PocketSafe só lê o que a app {app} mostra em notificações, por isso as notificações dela têm de estar ligadas. O PocketSafe não as pode ligar por si."),
+ "ps-guide-android": ("In Android: open {app}'s notification settings, turn on “Allow notifications” and leave the payment or movement categories on.", "No Android: abra as definições de notificações da app {app}, ligue «Permitir notificações» e deixe ligadas as categorias de pagamentos ou movimentos."),
+ "ps-guide-open-settings": ("Open notification settings", "Abrir definições de notificações"),
+ "ps-guide-open-app": ("Open {app}", "Abrir {app}"),
+ "ps-guide-wallet": ("In Google Wallet: tap your picture (top right) → Wallet settings → Manage Wallet notifications, and turn on Purchases.", "No Google Wallet: toque na sua fotografia (em cima, à direita) → Definições da Wallet → Gerir notificações da Wallet e ligue as Compras."),
+ "ps-guide-mbway": ("In MB WAY: tap More (bottom bar) → Settings and look for Notifications. Menu names can change with updates.", "No MB WAY: toque em Mais (barra de baixo) → Definições e procure Notificações. Os nomes dos menus podem mudar com as atualizações."),
+ "ps-guide-revolut": ("In Revolut: payment notifications are always on in the app itself, so step 1 is enough. Check there that nothing is blocked.", "No Revolut: as notificações de pagamentos estão sempre ligadas na própria app, por isso basta o passo 1. Confirme aí que nada está bloqueado."),
+ "ps-guide-traderepublic": ("In Trade Republic: open Settings and look for Notifications. Menu names can change with updates.", "No Trade Republic: abra as Definições e procure Notificações. Os nomes dos menus podem mudar com as atualizações."),
+ "ps-guide-caixadirecta": ("In Caixadirecta: menu → Definições → Notificações → Sim.", "Na Caixadirecta: menu → Definições → Notificações → Sim."),
+ "ps-guide-novobanco": ("In novobanco: Definições → Notificações → Criar notificação, and create one for each kind you want. For money coming in, pick “Quando tiver um Crédito em Conta acima de” with the amount 0 to be told about all of them.", "No novobanco: Definições → Notificações → Criar notificação e crie uma para cada tipo que quiser. Para dinheiro a entrar, escolha «Quando tiver um Crédito em Conta acima de» com o valor 0, para ser avisado de todos."),
+ "ps-guide-moey": ("In moey!: open your profile or Settings and look for Notifications. Menu names can change with updates.", "No moey!: abra o seu perfil ou as Definições e procure Notificações. Os nomes dos menus podem mudar com as atualizações."),
+ "ps-guide-other": ("In {app}: open its Settings (or your profile), look for Notifications or Alerts, and turn on the ones for account and card movements. Where it asks for a minimum amount, use 0.", "Na app {app}: abra as Definições (ou o seu perfil), procure Notificações ou Alertas e ligue os de movimentos da conta e do cartão. Se pedir um valor mínimo, use 0."),
+ "ps-guide-test": ("Make a small payment. When {app}'s notification arrives, PocketSafe asks whether to add it.", "Faça um pagamento pequeno. Quando chegar a notificação da app {app}, o PocketSafe pergunta se a quer adicionar."),
+ "ps-guide-waiting": ("Nothing received from {app} yet", "Ainda não chegou nada da app {app}"),
+ "ps-guide-waiting-desc": ("This changes by itself after its first notification", "Muda sozinho depois da primeira notificação"),
+ "ps-guide-works": ("It works: {app}'s notifications arrive", "Funciona: as notificações da app {app} chegam"),
+ "ps-guide-last": ("Last one: {when}", "Última: {when}"),
+ "ps-statement-news": ("The bank knows more", "Com novidades do banco"),
+ "ps-statement-news-amount": ("Amount: {from} → {to}", "Valor: {from} → {to}"),
+ "ps-statement-news-date": ("Date: {from} → {to}", "Data: {from} → {to}"),
+ "ps-statement-news-paid": ("Scheduled → paid", "Agendado → pago"),
+ "ps-statement-news-name": ("Name: {name}", "Nome: {name}"),
+ "ps-statement-news-note": ("Add to the note: {text}", "Juntar à nota: {text}"),
+ "ps-statement-update": ("Update", "Atualizar"),
+ "ps-statement-keep": ("Keep mine", "Manter o meu"),
+ "ps-statement-updated": ("Updated", "Atualizado"),
+ "ps-statement-kept": ("Checked", "Conferido"),
+ "ps-statement-this": ("It's this one", "É este"),
+ "ps-statement-other": ("Another", "Outro"),
+ "ps-statement-create": ("Create new", "Criar novo"),
+ "ps-statement-which": ("Which one is it?", "Qual é?"),
+ "ps-statement-no-name": ("No name", "Sem nome"),
+ "ps-statement-scheduled": ("scheduled", "agendado"),
+ "ps-statement-open": ("Open", "Abrir"),
+ "ps-statement-removed": ("Deleted", "Apagado"),
+ "ps-statement-new-mode": ("Lines not in the app", "Movimentos que não estão na app"),
+ "ps-statement-new-button": ("One tap creates all with a known category", "Um toque cria todos os que têm categoria conhecida"),
+ "ps-statement-new-one": ("One by one, on the Add page", "Um a um, na página Adicionar"),
+ "ps-statement-new-open": ("Create them when the statement opens", "Criar logo ao abrir o extrato"),
+ "ps-statement-balance-ok": ("Everything adds up.", "Está tudo certo."),
+ "ps-statement-create-all": ("Create the {n} new ones", "Criar os {n} novos"),
+ "ps-statement-add-all": ("Add the {n} new ones", "Adicionar os {n} novos"),
+ "ps-statement-update-all": ("Update all {n}", "Atualizar os {n}"),
+ "ps-statement-guess": ("Is it “{name}”, {amount}?", "Será «{name}», {amount}?"),
+ "ps-statement-status-paid": ("Scheduled, the bank already has it", "Agendado, já está no banco"),
+ "ps-statement-app-only-desc": ("The bank's statement doesn't have this one. Open it to fix its date, amount or account, or to delete it.", "O extrato do banco não tem este movimento. Abra-o para corrigir a data, o valor ou a conta, ou para o apagar."),
+ "ps-statement-filter-todo": ("To do {n}", "Por tratar {n}"),
+ "ps-statement-filter-app": ("Only in the app {n}", "Só na app {n}"),
+ "ps-statement-filter-ok": ("Checked {n}", "Conferidos {n}"),
+ "ps-statement-filter-all": ("All {n}", "Todos {n}"),
+ "ps-statement-nothing": ("Nothing here.", "Não há nada aqui."),
+ "ps-statement-balance-diff": ("Difference to the bank", "Diferença para o banco"),
+ "ps-statement-balance-off": ("It gets smaller as you go through the lines. If some is left at the end, the account's starting balance may be off.", "Diminui à medida que trata dos movimentos. Se no fim sobrar alguma coisa, o saldo inicial da conta pode estar errado."),
 }
 
 d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "budget", "assets", "translations", "generated")
@@ -683,16 +737,13 @@ for name, i in (("en.json", 0), ("pt-PT.json", 1), ("pt.json", 1)):
     for k, v in S.items():
         data[k] = v[i]
     json.dump(data, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-# Every name a default category ever had, in any language (Cashew's sheet plus ours), so a category still called
-# "Contas e taxas" or "Correção do equilíbrio" is recognised and renamed to the current language (shopCategories.dart).
-import csv
-CAT_KEYS = [r[0] for r in csv.reader(open(os.path.join(d, "..", "translations.csv"), encoding="utf-8")) if r and r[0].startswith("default-category-")]
-aliases = {}
-for r in csv.reader(open(os.path.join(d, "..", "translations.csv"), encoding="utf-8")):
-    if r and r[0] in CAT_KEYS:
-        aliases[r[0]] = sorted({c.strip().lower() for c in r[1:] if c.strip()})
-for k in CAT_KEYS + ["ps-cat-health", "ps-cat-pets"]:
+# category_aliases.json: every name a default category ever had, in every language Cashew had, so a category still called
+# "Contas e taxas" or "Groceries" is recognised and renamed to the current language (shopCategories.dart). Cashew's
+# translation sheet is gone; the file itself is the source now, and our names are added to it.
+p = os.path.join(d, "category_aliases.json")
+aliases = json.load(open(p, encoding="utf-8"))
+for k in aliases:
     if k in S:
-        aliases[k] = sorted(set(aliases.get(k, [])) | {v.strip().lower() for v in S[k]})
-json.dump(aliases, open(os.path.join(d, "category_aliases.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        aliases[k] = sorted(set(aliases[k]) | {v.strip().lower() for v in S[k]})
+json.dump(aliases, open(p, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print("ok", len(S))

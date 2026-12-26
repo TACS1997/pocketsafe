@@ -1395,9 +1395,9 @@ class AppliedFilterChips extends StatelessWidget {
     if (searchFilters.amountRange != null) {
       out.add(
         AppliedFilterChip(
-          label: convertToMoney(allWallets, searchFilters.amountRange!.start) +
+          label: convertToMoney(mask: false, allWallets, searchFilters.amountRange!.start) +
               " – " +
-              convertToMoney(
+              convertToMoney(mask: false,
                 allWallets,
                 searchFilters.amountRange!.end,
               ),

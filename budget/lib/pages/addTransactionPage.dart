@@ -1626,7 +1626,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                     title: psShare == null ? "ps-share-with".tr() : "ps-share-with-n".tr(namedArgs: {"name": psShare!.$1.name}),
                     description: psShare == null
                         ? "ps-share-with-desc".tr()
-                        : "ps-share-their".tr(namedArgs: {"amount": convertToMoney(Provider.of<AllWallets>(context), psShareCents() / 100)}),
+                        : "ps-share-their".tr(namedArgs: {"amount": convertToMoney(mask: false, Provider.of<AllWallets>(context), psShareCents() / 100)}),
                     icon: Icons.group_add_rounded,
                     onTap: psPickShare,
                   ),
@@ -1994,7 +1994,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                       onPressed: () {
                         ContextMenuController.removeAny();
                         copyToClipboard(
-                          convertToMoney(
+                          convertToMoney(mask: false,
                             Provider.of<AllWallets>(context, listen: false),
                             currencyKey:
                                 Provider.of<AllWallets>(context, listen: false)
@@ -2040,7 +2040,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                                 alignment: AlignmentDirectional.centerEnd,
                                 child: TextFont(
                                   textAlign: TextAlign.end,
-                                  text: convertToMoney(
+                                  text: convertToMoney(mask: false,
                                     Provider.of<AllWallets>(context),
                                     selectedAmount ?? 0,
                                     decimals: getSelectedWallet(listen: true)
@@ -2092,7 +2092,7 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                                       alignment: AlignmentDirectional.centerEnd,
                                       child: TextFont(
                                         textAlign: TextAlign.end,
-                                        text: convertToMoney(
+                                        text: convertToMoney(mask: false,
                                           Provider.of<AllWallets>(context),
                                           (selectedAmount ?? 0) *
                                               (amountRatioToPrimaryCurrencyGivenPk(

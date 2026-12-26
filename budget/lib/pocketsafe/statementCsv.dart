@@ -1,7 +1,8 @@
 import 'package:budget/pocketsafe/statementMatch.dart';
 import 'package:csv/csv.dart';
 
-String _plain(String s) => s.toLowerCase()
+/// Lower case, no accents.
+String statementPlain(String s) => s.toLowerCase()
     .replaceAll(RegExp("[áàâã]"), "a").replaceAll(RegExp("[éê]"), "e").replaceAll("í", "i")
     .replaceAll(RegExp("[óôõ]"), "o").replaceAll("ú", "u").replaceAll("ç", "c").trim();
 
@@ -40,7 +41,7 @@ List<StatementRow>? parseStatementCsv(String text) {
       .toList();
   // The header is the first row with a date-like and an amount-like column name (some banks put a title above it).
   for (var h = 0; h < table.length && h < 15; h++) {
-    final names = table[h].map(_plain).toList();
+    final names = table[h].map(statementPlain).toList();
     int find(List<String> words) => names.indexWhere((n) => words.any((w) => n.contains(w)));
     final date = find(["data", "date"]);
     final amount = find(["montante", "valor", "amount", "importancia", "quantia"]);
@@ -48,6 +49,7 @@ List<StatementRow>? parseStatementCsv(String text) {
     final credit = find(["credito", "credit"]);
     if (date < 0 || (amount < 0 && debit < 0 && credit < 0)) continue;
     final desc = find(["descritivo", "descricao", "description", "movimento", "detalhe"]);
+    final balance = find(["saldo", "balance"]);
     final shop = find(["logista", "lojista", "comerciante", "merchant", "beneficiario"]);
     final rows = <StatementRow>[];
     for (final r in table.skip(h + 1)) {
@@ -62,7 +64,7 @@ List<StatementRow>? parseStatementCsv(String text) {
       if (day == null || cents == null || cents == 0) continue;
       final description = cell(desc).replaceAll(RegExp(r"\s+"), " ");
       final title = (cell(shop).isNotEmpty ? cell(shop) : description).replaceAll(RegExp(r"\s+"), " ");
-      rows.add(StatementRow(day, description.isEmpty ? title : description, title, cents));
+      rows.add(StatementRow(day, description.isEmpty ? title : description, title, cents, cell(balance).isEmpty ? null : csvCents(cell(balance))));
     }
     return rows;
   }
@@ -85,7 +87,7 @@ String cleanStatementTitle(String s, {bool pt = true}) {
 const statementBanks = ["abanca", "novobanco", "novo banco", "caixa geral", "cgd", "millennium", "santander", "bpi",
   "montepio", "activobank", "credito agricola", "bankinter", "revolut", "moey", "ctt", "unicre", "wizink"];
 String? statementBank(String text) {
-  final t = _plain(text);
+  final t = statementPlain(text);
   for (final b in statementBanks) if (t.contains(b)) return b;
   return null;
 }

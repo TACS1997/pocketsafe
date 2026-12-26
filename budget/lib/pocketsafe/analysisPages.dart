@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
-import 'package:budget/functions.dart' show convertToMoney, pushRoute;
+import 'package:budget/functions.dart' show convertToMoney, psMask, psPrivate, pushRoute;
 import 'package:budget/widgets/selectAmount.dart' show removeTrailingZeroes;
 import 'package:budget/pages/objectivesListPage.dart' show getIsDifferenceOnlyLoan;
 import 'package:budget/pocketsafe/analysis.dart';
@@ -28,12 +28,13 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:budget/widgets/navigationFramework.dart' show navigatorKey;
 
-String psMoney(BuildContext context, double v) => convertToMoney(Provider.of<AllWallets>(context, listen: false), v);
+String psMoney(BuildContext context, double v, {bool mask = true}) =>
+    convertToMoney(mask: mask, Provider.of<AllWallets>(context, listen: false), v);
 
 /// For notifications and other places without a widget context.
 String psMoneyNoContext(double v) {
   final c = navigatorKey.currentContext;
-  return c == null ? "€" + v.toStringAsFixed(2) : psMoney(c, v);
+  return c == null ? psPrivate ? psMask : "€" + v.toStringAsFixed(2) : psMoney(c, v);
 }
 
 /// Chart touch tooltips: money with 2 decimals (the library would show the raw number). [title] (x) goes on top
@@ -113,7 +114,7 @@ class NetWorthChart extends StatelessWidget {
                     reservedSize: 52,
                     getTitlesWidget: (v, m) => v == m.min || v == m.max
                         ? SizedBox.shrink()
-                        : Text(NumberFormat.compact().format(v), style: TextStyle(fontSize: 11)))),
+                        : Text(psPrivate ? psMask : NumberFormat.compact().format(v), style: TextStyle(fontSize: 11)))),
             bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                     showTitles: true,
@@ -875,7 +876,7 @@ class _DebtPlannerPageState extends State<DebtPlannerPage> {
                       sideTitles: SideTitles(
                           showTitles: true,
                           reservedSize: 48,
-                          getTitlesWidget: (v, m) => Text(NumberFormat.compact().format(v), style: TextStyle(fontSize: 11)))),
+                          getTitlesWidget: (v, m) => Text(psPrivate ? psMask : NumberFormat.compact().format(v), style: TextStyle(fontSize: 11)))),
                   bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                           showTitles: true,

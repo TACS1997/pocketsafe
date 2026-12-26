@@ -47,8 +47,9 @@ void main() async {
   captureLogs(() async {
     WidgetsFlutterBinding.ensureInitialized();
     // PocketSafe: Cashew's Firebase project (login, shared budgets) is not used; those features stay hidden.
-    await EasyLocalization.ensureInitialized();
     sharedPreferences = await SharedPreferences.getInstance();
+    await dropRemovedLanguage(sharedPreferences);
+    await EasyLocalization.ensureInitialized();
     database = await constructDb('db');
     notificationPayload = await initializeNotifications();
     entireAppLoaded = false;

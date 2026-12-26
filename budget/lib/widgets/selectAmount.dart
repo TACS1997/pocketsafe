@@ -683,7 +683,7 @@ class _SelectAmountState extends State<SelectAmount> {
     amountConverted = widget.convertToMoney == false
         ? removeTrailingZeroes(calculateResult(amountConverted).toString())
             .replaceAll(".", getDecimalSeparator())
-        : convertToMoney(
+        : convertToMoney(mask: false,
             forceAbsoluteZero: false,
             Provider.of<AllWallets>(context),
             calculateResult(amountConverted),

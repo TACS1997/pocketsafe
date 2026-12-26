@@ -21,19 +21,32 @@ object Notify {
     fun money(cents: Long): String = NumberFormat.getCurrencyInstance(Locale.getDefault()).apply {
         currency = Currency.getInstance("EUR") }.format(kotlin.math.abs(cents) / 100.0)
 
-    fun ask(ctx: Context, id: Long, c: Catch) {
+    fun ask(ctx: Context, id: Long, c: Catch) = show(ctx, id,
+        if (c.cents < 0) (if (pt()) "${money(c.cents)} em ${c.merchant}" else "${money(c.cents)} at ${c.merchant}")
+        else (if (pt()) "+${money(c.cents)} de ${c.merchant}" else "+${money(c.cents)} from ${c.merchant}"),
+        if (pt()) "Adicionar ao PocketSafe?" else "Add it to PocketSafe?")
+
+    /** "Direct debit: €45.20 · EDP" / "On 30/12. Add it as scheduled?" */
+    fun askDebit(ctx: Context, id: Long, d: DirectDebit) {
+        val amount = if (d.cents == 0L) "" else money(d.cents) + " · "
+        val day = d.due?.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"))
+        show(ctx, id, (if (pt()) "Débito direto: " else "Direct debit: ") + amount + d.entity,
+            (if (day == null) "" else if (pt()) "No dia $day. " else "On $day. ") +
+                (if (d.cents == 0L) (if (pt()) "Veja o valor no email. " else "See the email for the amount. ") else "") +
+                if (pt()) "Adicionar como agendado?" else "Add it as scheduled?")
+    }
+
+    private fun show(ctx: Context, id: Long, title: String, text: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, if (pt()) "Compras apanhadas" else "Caught purchases", NotificationManager.IMPORTANCE_DEFAULT))
         fun action(a: String) = PendingIntent.getBroadcast(ctx, (id * 3 + a.length).toInt(),
             Intent(ctx, CatchActions::class.java).setAction(a).putExtra("id", id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val open = PendingIntent.getActivity(ctx, id.toInt(), Intent(ctx, MainActivity::class.java).putExtra("caughtEdit", id)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val title = if (c.cents < 0) (if (pt()) "${money(c.cents)} em ${c.merchant}" else "${money(c.cents)} at ${c.merchant}")
-        else (if (pt()) "+${money(c.cents)} de ${c.merchant}" else "+${money(c.cents)} from ${c.merchant}")
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.notification_icon_android2)
             .setContentTitle(title)
-            .setContentText(if (pt()) "Adicionar ao PocketSafe?" else "Add it to PocketSafe?")
+            .setContentText(text)
             .setContentIntent(open).setAutoCancel(true)
             .addAction(0, if (pt()) "Adicionar" else "Add", open)
             .addAction(0, if (pt()) "Ignorar" else "Ignore", action(IGNORE))

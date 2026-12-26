@@ -196,7 +196,7 @@ class _SplitEntryPageState extends State<SplitEntryPage> {
         ),
         SettingsContainer(
           title: "amount".tr(),
-          description: caughtMoney(context, (amount * 100).round()),
+          description: caughtMoney(context, (amount * 100).round(), mask: false),
           icon: Icons.euro_rounded,
           onTap: () async {
             final a = await askAmount(context, "amount".tr(), initial: amount);
@@ -271,7 +271,7 @@ class _SplitEntryPageState extends State<SplitEntryPage> {
                   ),
                 ),
               SizedBox(width: 12),
-              TextFont(text: caughtMoney(context, s[p] ?? 0), fontSize: 16, fontWeight: FontWeight.bold),
+              TextFont(text: caughtMoney(context, s[p] ?? 0, mask: false), fontSize: 16, fontWeight: FontWeight.bold),
             ]),
           ),
         if (paidBy == me)

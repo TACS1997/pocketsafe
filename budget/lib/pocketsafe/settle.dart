@@ -123,7 +123,7 @@ class _PersonPageState extends State<PersonPage> {
     final iban = appStateSettings["psSettleIban"], mbway = appStateSettings["psSettleMbway"];
     final text = (bal.net > 0 ? "ps-settle-msg-they" : "ps-settle-msg-me").tr(namedArgs: {
           "name": widget.person.name,
-          "amount": psMoney(context, bal.net.abs()),
+          "amount": psMoney(context, bal.net.abs(), mask: false),
         }) +
         (bal.net > 0 && (mbway ?? "").toString().isNotEmpty ? "\nMB WAY: $mbway" : "") +
         (bal.net > 0 && (iban ?? "").toString().isNotEmpty ? "\nIBAN: $iban" : "");

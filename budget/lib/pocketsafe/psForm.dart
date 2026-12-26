@@ -87,7 +87,7 @@ class _PsFormPageState extends State<_PsFormPage> {
     if (v == null) return null;
     switch (f.kind) {
       case _Kind.money:
-        return psMoney(context, (v as num).toDouble());
+        return psMoney(context, (v as num).toDouble(), mask: false);
       case _Kind.number:
         return removeTrailingZeroes((v as num).toString()) + (f.suffix ?? "");
       case _Kind.date:

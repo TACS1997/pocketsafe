@@ -162,7 +162,7 @@ Future<Transaction?> processAddTransactionFromParams(
                 // PocketSafe: who it was with first, the date last
                 firstEntry: [
                   if (title != "") title,
-                  convertToMoney(
+                  convertToMoney(mask: false,
                       Provider.of<AllWallets>(context, listen: false), amount,
                       currencyKey:
                           Provider.of<AllWallets>(context, listen: false)
@@ -250,13 +250,14 @@ Future processAddTransactionRouteFromParams(
       context,
       AddTransactionPage(
         routesToPopAfterDelete: RoutesToPopAfterDelete.None,
-        selectedAmount: amount,
+        selectedAmount: amount == 0 ? null : amount,
         selectedCategory: mainAndSubCategory.main,
         selectedSubCategory: mainAndSubCategory.sub,
         selectedWallet: wallet,
         selectedDate: dateCreated,
         selectedTitle: params["title"],
         selectedNotes: params["notes"],
+        selectedType: params["type"] == "upcoming" ? TransactionSpecialType.upcoming : null, // PocketSafe: direct debits
       ),
     );
   });

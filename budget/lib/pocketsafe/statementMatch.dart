@@ -1,79 +1,154 @@
-/// One movement read from the bank statement (native readStatement).
+import 'package:budget/pocketsafe/statementCsv.dart' show cleanStatementTitle, statementPlain;
+
+/// One movement read from the bank statement (native readStatement, or a CSV).
 class StatementRow {
-  StatementRow(this.date, this.description, this.title, this.cents);
+  StatementRow(this.date, this.description, this.title, this.cents, [this.balance]);
   final DateTime date; // day only
   final String description, title;
   final int cents; // < 0 = money out
+  final int? balance; // the account's balance after this line, when the file has it
+  String knownAs = ""; // the name the user gave this shop before
 
   static StatementRow fromNative(Map m) {
     final d = DateTime.utc(1970).add(Duration(days: (m["day"] as num).toInt()));
-    return StatementRow(DateTime(d.year, d.month, d.day), m["description"], m["title"], (m["cents"] as num).toInt());
+    return StatementRow(DateTime(d.year, d.month, d.day), m["description"], m["title"], (m["cents"] as num).toInt(),
+        (m["balance"] as num?)?.toInt());
   }
+
+  /// What an app line checked against this row remembers (setting psStatementLinks), so the next statement knows it.
+  String get link => "${date.year}-${date.month}-${date.day}|$cents";
 }
 
 /// What the app has for a day/amount/title (a Cashew transaction, kept generic so this file is testable).
 class AppEntry<T> {
-  AppEntry(this.item, this.date, this.cents, this.title);
+  AppEntry(this.item, this.date, this.cents, this.title, {this.note = "", this.paid = true, this.link});
   final T item;
   final DateTime date;
   final int cents;
-  final String title;
+  final String title, note;
+  final bool paid; // false = scheduled, not paid yet
+  final String? link; // the statement row it was checked against before
 }
 
-enum RowState { ok, differs, missing }
+/// ok = recorded, the bank adds nothing · news = recorded, the bank knows more · maybe = ask · missing = not in the app
+enum RowState { ok, news, maybe, missing }
+
+/// What the bank's line would change in the app's.
+enum RowNews { amount, date, paid, name, note }
 
 class RowCheck<T> {
-  RowCheck(this.row, this.state, [this.entry]);
+  RowCheck(this.row, this.state, [this.entry, this.news = const {}]);
   final StatementRow row;
   final RowState state;
-  final AppEntry<T>? entry; // the app's version (ok / differs)
+  final AppEntry<T>? entry; // the app's version (all but missing)
+  final Set<RowNews> news;
 }
 
 class StatementCheck<T> {
   StatementCheck(this.rows, this.appOnly);
   final List<RowCheck<T>> rows;
-  final List<AppEntry<T>> appOnly; // in the statement's dates but not on it
+  final List<AppEntry<T>> appOnly; // paid, in the statement's dates but not on it
 }
 
 int _days(DateTime a, DateTime b) =>
     DateTime(a.year, a.month, a.day).difference(DateTime(b.year, b.month, b.day)).inDays.abs();
 
-String _plain(String s) => s.toLowerCase().replaceAll(RegExp(r"[^a-z0-9à-ÿ ]"), " ");
 
-bool _sameShop(String a, String b) {
-  final wa = _plain(a).split(" ").where((w) => w.length >= 3).toSet();
-  final wb = _plain(b).split(" ").where((w) => w.length >= 3).toSet();
-  return wa.intersection(wb).isNotEmpty;
+Set<String> _words(String s) => statementPlain(s).split(RegExp(r"[^a-z0-9]+")).where((w) => w.length >= 3).toSet();
+
+bool _sameShop(StatementRow r, AppEntry e) => _words("${r.title} ${r.knownAs}").intersection(_words(e.title)).isNotEmpty;
+
+/// The bank's name for the line without its codes; a bare "Transferência" says nothing new.
+Set<String> _bankWords(StatementRow r) => _words(cleanStatementTitle(r.title)).difference({"transferencia"});
+
+/// Names that only say which app the notification came from.
+const _appNames = {"", "novobanco", "novo banco", "mb way", "mbway", "revolut", "moey", "google wallet", "caixadirecta", "trade republic"};
+
+/// What [row] knows that [e] doesn't. A day's difference is normal (banks book later) and says nothing.
+Set<RowNews> rowNews(StatementRow row, AppEntry e) {
+  final noName = _appNames.contains(e.title.trim().toLowerCase());
+  return {
+    if (e.cents != row.cents) RowNews.amount,
+    if (_days(e.date, row.date) > 1) RowNews.date,
+    if (!e.paid) RowNews.paid,
+    if (noName && _bankWords(row).difference(_words(e.title)).isNotEmpty) RowNews.name,
+    if (_bankWords(row).difference(_words(e.title + " " + e.note)).isNotEmpty) RowNews.note,
+  };
 }
 
-/// Same amount within 3 days = recorded (ok when within a day, else the date differs);
-/// same shop within 3 days with another amount = amount differs; anything else is missing from the app.
+/// How far an app line is from a statement line: days, plus 4 when the names share no word.
+int _cost(StatementRow r, AppEntry e) => _days(e.date, r.date) + (_sameShop(r, e) ? 0 : 4);
+
+/// The app lines [row] could be (same direction, within 7 days), same amount first, then the closest.
+List<AppEntry<T>> rowCandidates<T>(StatementRow row, Iterable<AppEntry<T>> free) =>
+    free.where((e) => (e.cents < 0) == (row.cents < 0) && _days(e.date, row.date) <= 7).toList()
+      ..sort((a, b) {
+        int rank(AppEntry e) => (e.cents == row.cents ? 0 : 1000) + _cost(row, e);
+        return rank(a) - rank(b);
+      });
+
+/// 1. Lines checked against this same row on an earlier statement. 2. Same amount within 7 days, closest name and
+/// date first over the whole statement. 3. Same shop within 3 days with another amount: asked, never assumed.
+/// Lines already checked against another row are only offered, so a repeated coffee isn't mistaken for last week's.
 StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> app) {
+  if (rows.isEmpty) return StatementCheck([], []);
   final used = <AppEntry<T>>{};
   final result = List<RowCheck<T>?>.filled(rows.length, null);
-  AppEntry<T>? closest(StatementRow r, bool Function(AppEntry<T>) ok) {
-    final c = app.where((e) => !used.contains(e) && _days(e.date, r.date) <= 3 && ok(e)).toList()
-      ..sort((a, b) => _days(a.date, r.date) - _days(b.date, r.date));
-    return c.firstOrNull;
+  void take(int i, AppEntry<T> e, RowState state, Set<RowNews> news) {
+    used.add(e);
+    result[i] = RowCheck(rows[i], state, e, news);
   }
 
   for (var i = 0; i < rows.length; i++) {
-    final e = closest(rows[i], (e) => e.cents == rows[i].cents);
-    if (e == null) continue;
-    used.add(e);
-    result[i] = RowCheck(rows[i], _days(e.date, rows[i].date) <= 1 ? RowState.ok : RowState.differs, e);
+    final same = app.where((e) => !used.contains(e) && e.link == rows[i].link && e.cents == rows[i].cents).toList()
+      ..sort((a, b) => _cost(rows[i], a) - _cost(rows[i], b));
+    if (same.isNotEmpty) take(i, same.first, RowState.ok, {});
   }
+
+  final pairs = [
+    for (var i = 0; i < rows.length; i++)
+      if (result[i] == null)
+        for (final e in app)
+          if (!used.contains(e) && e.link == null && e.cents == rows[i].cents && _days(e.date, rows[i].date) <= 7)
+            (i, e, _cost(rows[i], e)),
+  ]..sort((a, b) => a.$3 != b.$3 ? a.$3 - b.$3 : a.$1 - b.$1);
+  for (final (i, e, cost) in pairs) {
+    if (result[i] != null || used.contains(e)) continue;
+    // No name in common: sure only when it's near and nothing else is as near.
+    final unsure = !_sameShop(rows[i], e) &&
+        (_days(e.date, rows[i].date) > 3 ||
+            pairs.any((p) => p.$1 == i && p.$2 != e && p.$3 == cost && !used.contains(p.$2)));
+    final news = rowNews(rows[i], e);
+    take(i, e, unsure ? RowState.maybe : (news.isEmpty ? RowState.ok : RowState.news), news);
+  }
+
   for (var i = 0; i < rows.length; i++) {
     if (result[i] != null) continue;
-    final e = closest(rows[i], (e) => (e.cents < 0) == (rows[i].cents < 0) && _sameShop(e.title, rows[i].title));
-    if (e != null) used.add(e);
-    result[i] = RowCheck(rows[i], e == null ? RowState.missing : RowState.differs, e);
+    final e = rowCandidates(rows[i], app.where((e) => !used.contains(e)))
+        .where((e) => e.cents == rows[i].cents || (e.link == null && _days(e.date, rows[i].date) <= 3 && _sameShop(rows[i], e)))
+        .firstOrNull;
+    e == null ? result[i] = RowCheck(rows[i], RowState.missing) : take(i, e, RowState.maybe, rowNews(rows[i], e));
   }
-  if (rows.isEmpty) return StatementCheck([], []);
+
   final first = rows.map((r) => r.date).reduce((a, b) => a.isBefore(b) ? a : b);
   final last = rows.map((r) => r.date).reduce((a, b) => a.isAfter(b) ? a : b);
   final appOnly = app
-      .where((e) => !used.contains(e) && !e.date.isBefore(first) && e.date.isBefore(last.add(Duration(days: 1))))
+      .where((e) => !used.contains(e) && e.paid && !e.date.isBefore(first) && e.date.isBefore(DateTime(last.year, last.month, last.day + 1)))
       .toList();
   return StatementCheck(result.cast<RowCheck<T>>(), appOnly);
+}
+
+/// The statement's final balance, or null when the file has none or its lines don't follow from each other
+/// (several accounts in one file). Works for oldest-first and newest-first files.
+int? statementClosing(List<StatementRow> rows) {
+  if (rows.isEmpty || rows.any((r) => r.balance == null)) return null;
+  bool follows(List<StatementRow> l) {
+    for (var i = 1; i < l.length; i++) {
+      if (l[i].balance != l[i - 1].balance! + l[i].cents) return false;
+    }
+    return true;
+  }
+
+  if (follows(rows)) return rows.last.balance;
+  return follows(rows.reversed.toList()) ? rows.first.balance : null;
 }
