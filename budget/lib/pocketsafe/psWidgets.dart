@@ -1,6 +1,7 @@
 // PocketSafe: fills the home-screen info widgets (left to spend, account balances, budget progress).
 import 'dart:async';
 
+import 'package:budget/pocketsafe/budgetCap.dart' show cappedBudget;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/budgetPage.dart' show determineBudgetPolarity;
@@ -41,7 +42,8 @@ Future<(double, double)> _budgetNow(AllWallets aw, Budget b, DateTime now) async
         budget: b,
       )
       .first;
-  return (cats.fold(0.0, (s, c) => s + c.total) * determineBudgetPolarity(b), budgetAmountToPrimaryCurrency(aw, b));
+  final spent = cats.fold(0.0, (s, c) => s + c.total) * determineBudgetPolarity(b);
+  return (spent, cappedBudget(b, budgetAmountToPrimaryCurrency(aw, b), spent, r));
 }
 
 Future psUpdateInfoWidgets() async {

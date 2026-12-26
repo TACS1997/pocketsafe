@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/budgetCap.dart' show startBudgetCap;
 import 'package:budget/pocketsafe/repeatSplits.dart' show runRepeatSplits;
 import 'package:budget/pocketsafe/irs.dart' show psIrsReminder;
 import 'package:budget/pocketsafe/autoSettings.dart' show psRoundUpReminder;
@@ -82,6 +83,7 @@ void initPocketSafeCatching() {
   watchDebtLoans();
   migrateOldSplits();
   startSharingSync();
+  startBudgetCap();
   precacheCategoryIcons();
   Future.delayed(Duration(seconds: 5), () async {
     await refreshRollovers();

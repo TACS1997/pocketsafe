@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/budgetCap.dart';
 import 'package:budget/pocketsafe/people.dart' show SharedBadge;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
@@ -50,7 +51,7 @@ class BudgetContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double budgetAmount = budgetAmountToPrimaryCurrency(
+    double fullAmount = budgetAmountToPrimaryCurrency(
         Provider.of<AllWallets>(context, listen: true), budget);
     DateTime dateForRangeLocal =
         dateForRange == null ? DateTime.now() : dateForRange!;
@@ -79,6 +80,8 @@ class BudgetContainer extends StatelessWidget {
             totalSpent = totalSpent + category.total;
           });
           totalSpent = totalSpent * determineBudgetPolarity(budget);
+          final double budgetAmount = cappedBudget(
+              budget, fullAmount, totalSpent, budgetRange, context: context); // PocketSafe
           return Container(
             // height: height,
             child: ClipRRect(
@@ -435,8 +438,13 @@ class DaySpending extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double budgetAmount = budgetAmountToPrimaryCurrency(
-        Provider.of<AllWallets>(context, listen: true), budget);
+    double budgetAmount = cappedBudget(
+        budget,
+        budgetAmountToPrimaryCurrency(
+            Provider.of<AllWallets>(context, listen: true), budget),
+        totalAmount,
+        budgetRange,
+        context: context); // PocketSafe
     bool isOutOfRange = budgetRange.end.difference(DateTime.now()).inDays < 0 ||
         budgetRange.start.difference(DateTime.now()).inDays > 0;
     Widget textWidget = Padding(
@@ -468,12 +476,23 @@ class DaySpending extends StatelessWidget {
     return Padding(
       padding: large && isOutOfRange ? EdgeInsetsDirectional.zero : padding,
       child: Center(
-        child: large
-            ? textWidget
-            : FittedBox(
-                fit: BoxFit.fitWidth,
-                child: textWidget,
-              ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            large
+                ? textWidget
+                : FittedBox(
+                    fit: BoxFit.fitWidth,
+                    child: textWidget,
+                  ),
+            CapNote(
+              budget: budget,
+              spent: totalAmount,
+              range: budgetRange,
+              color: getColor(context, "black").withAlpha(140),
+            ),
+          ],
+        ),
       ),
     );
   }

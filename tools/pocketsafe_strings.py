@@ -848,6 +848,13 @@ S = {
  "ps-bank-e-code": ("That address no longer works. Choose the bank and log in again.", "Esse endereço já não serve. Escolha o banco e entre outra vez."),
  "ps-bank-e-expired": ("The bank's permission ended. Log in again.", "A autorização do banco acabou. Entre outra vez."),
  "ps-bank-e-other": ("The bank connection failed ({code}). Try again later.", "A ligação ao banco falhou ({code}). Tente mais tarde."),
+ "ps-f-budgetCap": ("Limit budgets to the money you have", "Limitar os orçamentos ao dinheiro que tem"),
+ "ps-f-budgetCap-desc": ("A budget never allows more than the money in your accounts, minus what is still to be paid before your salary", "Um orçamento nunca deixa gastar mais do que o dinheiro das suas contas, menos o que ainda falta pagar até ao salário"),
+ "ps-cap-budget-desc": ("Lowers this budget when the money in your accounts doesn't reach it", "Baixa este orçamento quando o dinheiro das suas contas não chega"),
+ "ps-cap-accounts": ("Accounts that count", "Contas que contam"),
+ "ps-cap-accounts-desc": ("The money in these accounts, minus the payments scheduled before your salary, is the most a budget lets you spend. Leave savings off if you don't want to spend them. The salary day is set in Settings, Budgets.", "O dinheiro destas contas, menos os pagamentos agendados até ao salário, é o máximo que um orçamento deixa gastar. Deixe as poupanças desligadas se não as quiser gastar. O dia do salário define-se em Definições, Orçamentos."),
+ "ps-cap-none": ("None: budgets aren't limited", "Nenhuma: os orçamentos não são limitados"),
+ "ps-cap-note": ("Limited to the money you have. The budget is {amount}.", "Limitado ao dinheiro que tem. O orçamento é de {amount}."),
 }
 
 d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "budget", "assets", "translations", "generated")

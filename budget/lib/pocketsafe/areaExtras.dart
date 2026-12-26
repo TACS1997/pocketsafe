@@ -1,4 +1,5 @@
 // PocketSafe: the new rows each Settings area shows (hidden when switched off in Features).
+import 'package:budget/pocketsafe/budgetCap.dart';
 import 'package:budget/functions.dart' show pushRoute;
 import 'package:budget/pocketsafe/analysisPages.dart' show psBudgetsRows;
 import 'package:budget/pocketsafe/autoSettings.dart';
@@ -45,6 +46,7 @@ List<Widget> psTransactionsAreaExtras(BuildContext context) => [
 List<Widget> psBudgetsAreaExtras(BuildContext context) => [
       SettingsHeader(title: "ps-area-more".tr()),
       ...psBudgetsRows(context),
+      ...budgetCapRows(context),
       psFeatureSwitch("goalMonthly", Icons.savings_rounded),
       psFeatureSwitch("budgetSuggest", Icons.auto_graph_rounded),
     ];

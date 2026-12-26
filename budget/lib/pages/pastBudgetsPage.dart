@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:budget/pocketsafe/budgetCap.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addBudgetPage.dart';
@@ -962,7 +963,7 @@ class PastBudgetContainer extends StatelessWidget {
     Color progressBackgroundColor =
         Theme.of(context).colorScheme.secondaryContainer;
     Color progressOverageColor = Theme.of(context).colorScheme.tertiary;
-    double budgetAmount = budgetAmountToPrimaryCurrency(
+    double fullAmount = budgetAmountToPrimaryCurrency(
         Provider.of<AllWallets>(context, listen: true), budget, at: dateForRange);
     DateTime dateForRangeLocal =
         dateForRange == null ? DateTime.now() : dateForRange!;
@@ -990,6 +991,8 @@ class PastBudgetContainer extends StatelessWidget {
           });
           totalSpent = totalSpent * determineBudgetPolarity(budget);
           totalSpent = absoluteZero(totalSpent);
+          final double budgetAmount = cappedBudget(
+              budget, fullAmount, totalSpent, budgetRange, context: context); // PocketSafe
 
           return Padding(
             padding:

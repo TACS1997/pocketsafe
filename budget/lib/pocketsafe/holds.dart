@@ -2,6 +2,7 @@
 // Stored in the settings (psHolds: {walletPk: [{id, name, amount, created}]}), so backups carry it.
 // The account card shows saldo autorizado (balance − holds not yet taken off; a hold can be marked as already taken off). A new expense in that account that matches a cativo asks to release it
 // (same value) or to take that much from it (smaller value), so one cativo can be used by several transactions.
+import 'package:budget/pocketsafe/budgetCap.dart' show refreshMoneyFree;
 import 'package:budget/database/tables.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/widgets/textWidgets.dart';
@@ -37,7 +38,7 @@ double bookBalance(String walletPk, double balance) => balance + holdCounted(wal
 Future _saveHolds(String walletPk, List<Map<String, dynamic>> list) {
   final m = Map<String, dynamic>.from(appStateSettings["psHolds"] ?? {});
   list.isEmpty ? m.remove(walletPk) : m[walletPk] = list;
-  return updateSettings("psHolds", m, updateGlobalState: true);
+  return updateSettings("psHolds", m, updateGlobalState: true).then((_) => refreshMoneyFree());
 }
 
 Future addHold(String walletPk, String name, double amount, {bool counted = false}) => _saveHolds(walletPk, [

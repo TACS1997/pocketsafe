@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:budget/pocketsafe/budgetCap.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addBudgetPage.dart';
@@ -303,6 +304,7 @@ class _BudgetPageContentState extends State<_BudgetPageContent> {
               return TotalSpent(
                 budget: widget.budget,
                 totalSpent: totalSpent,
+                budgetRange: budgetRange,
               );
             } else {
               return SizedBox.shrink();
@@ -625,25 +627,31 @@ class _BudgetPageContentState extends State<_BudgetPageContent> {
                                         paidOnly: false,
                                       ),
                                       builder: (context, snapshot) {
+                                        final double limit = cappedBudget(
+                                            widget.budget,
+                                            budgetAmount,
+                                            s.totalSpent,
+                                            budgetRange,
+                                            context: context); // PocketSafe
                                         return BudgetTimeline(
                                           dateForRange: dateForRange,
                                           budget: widget.budget,
                                           large: true,
-                                          percent: budgetAmount == 0
+                                          percent: limit == 0
                                               ? 0
                                               : s.totalSpent /
-                                                  budgetAmount *
+                                                  limit *
                                                   100,
                                           yourPercent: 0,
                                           todayPercent: isPastBudget == true
                                               ? -1
                                               : todayPercent,
-                                          ghostPercent: budgetAmount == 0
+                                          ghostPercent: limit == 0
                                               ? 0
                                               : (((snapshot.data ?? 0) *
                                                           determineBudgetPolarity(
                                                               widget.budget)) /
-                                                      budgetAmount) *
+                                                      limit) *
                                                   100,
                                         );
                                       },
@@ -1296,8 +1304,10 @@ class TotalSpent extends StatefulWidget {
     super.key,
     required this.totalSpent,
     required this.budget,
+    required this.budgetRange,
   });
 
+  final DateTimeRange budgetRange;
   final double totalSpent;
   final Budget budget;
 
@@ -1318,8 +1328,13 @@ class _TotalSpentState extends State<TotalSpent> {
 
   @override
   Widget build(BuildContext context) {
-    double budgetAmount = budgetAmountToPrimaryCurrency(
-        Provider.of<AllWallets>(context, listen: true), widget.budget);
+    double budgetAmount = cappedBudget(
+        widget.budget,
+        budgetAmountToPrimaryCurrency(
+            Provider.of<AllWallets>(context, listen: true), widget.budget),
+        widget.totalSpent,
+        widget.budgetRange,
+        context: context); // PocketSafe
 
     return GestureDetector(
       onTap: () {

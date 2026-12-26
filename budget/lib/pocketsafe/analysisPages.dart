@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:budget/pocketsafe/budgetCap.dart' show refreshMoneyFree;
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart' show convertToMoney, psMask, psPrivate, pushRoute;
@@ -923,7 +924,7 @@ List<Widget> psBudgetsRows(BuildContext context) => [
           afterWidget: Icon(Icons.chevron_right_rounded),
           onTap: () => pushRoute(context, DebtPlannerPage()),
         ),
-      if (psOn("leftToSpend"))
+      if (psOn("leftToSpend") || psOn("budgetCap"))
         StatefulBuilder(
           builder: (context, setState) => SettingsContainer(
             icon: Icons.event_available_rounded,
@@ -952,6 +953,7 @@ List<Widget> psBudgetsRows(BuildContext context) => [
               );
               if (picked == null) return;
               await updateSettings("psPayday", picked, updateGlobalState: false);
+              refreshMoneyFree();
               setState(() {});
             },
           ),

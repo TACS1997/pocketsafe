@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/budgetCap.dart';
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/budgetSuggest.dart';
 import 'package:budget/pocketsafe/sharingPage.dart';
@@ -942,6 +943,20 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
                   icon: Icons.redo_rounded,
                   initialValue: widget.budget == null ? psNewRollover : psRolloverOn(widget.budget!.budgetPk),
                   onSwitched: (on) => widget.budget == null ? psNewRollover = on : setPsRollover(widget.budget!, on),
+                ),
+              ),
+            ),
+          // PocketSafe: limited by the money there is
+          if (widget.budget != null && !widget.budget!.income && psOn("budgetCap"))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: SettingsContainerSwitch(
+                  title: "ps-f-budgetCap".tr(),
+                  description: "ps-cap-budget-desc".tr(),
+                  icon: Icons.vertical_align_top_rounded,
+                  initialValue: capOn(widget.budget!.budgetPk),
+                  onSwitched: (on) => setCapOn(widget.budget!.budgetPk, on),
                 ),
               ),
             ),

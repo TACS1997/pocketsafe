@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/budgetCap.dart';
 import 'package:budget/pocketsafe/catching.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/accountsPage.dart';
@@ -161,7 +162,7 @@ class App extends StatelessWidget {
                 child: WatchForDayChange(
                   child: WatchSelectedWalletPk(
                     child: WatchAllWallets(
-                      child: child ?? SizedBox.shrink(),
+                      child: MoneyFree(child: child ?? SizedBox.shrink()), // PocketSafe: budgets limited by it
                     ),
                   ),
                 ),

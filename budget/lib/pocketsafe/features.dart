@@ -23,6 +23,7 @@ const List<(String, IconData)> psFeatureList = [
   ("leftToSpend", Icons.account_balance_wallet_rounded),
   ("goalMonthly", Icons.savings_rounded),
   ("budgetSuggest", Icons.auto_graph_rounded),
+  ("budgetCap", Icons.vertical_align_top_rounded),
   ("billCalendar", Icons.calendar_month_rounded),
   ("unplanned", Icons.help_outline_rounded),
   ("categoryFirst", Icons.category_rounded),

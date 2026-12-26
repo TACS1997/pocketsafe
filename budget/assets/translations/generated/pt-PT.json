@@ -1927,5 +1927,12 @@
   "ps-bank-e-none": "O login funcionou, mas não veio nenhuma conta. Ligue primeiro esta conta na sua aplicação no Enable Banking e depois entre outra vez aqui.",
   "ps-bank-e-code": "Esse endereço já não serve. Escolha o banco e entre outra vez.",
   "ps-bank-e-expired": "A autorização do banco acabou. Entre outra vez.",
-  "ps-bank-e-other": "A ligação ao banco falhou ({code}). Tente mais tarde."
+  "ps-bank-e-other": "A ligação ao banco falhou ({code}). Tente mais tarde.",
+  "ps-f-budgetCap": "Limitar os orçamentos ao dinheiro que tem",
+  "ps-f-budgetCap-desc": "Um orçamento nunca deixa gastar mais do que o dinheiro das suas contas, menos o que ainda falta pagar até ao salário",
+  "ps-cap-budget-desc": "Baixa este orçamento quando o dinheiro das suas contas não chega",
+  "ps-cap-accounts": "Contas que contam",
+  "ps-cap-accounts-desc": "O dinheiro destas contas, menos os pagamentos agendados até ao salário, é o máximo que um orçamento deixa gastar. Deixe as poupanças desligadas se não as quiser gastar. O dia do salário define-se em Definições, Orçamentos.",
+  "ps-cap-none": "Nenhuma: os orçamentos não são limitados",
+  "ps-cap-note": "Limitado ao dinheiro que tem. O orçamento é de {amount}."
 }

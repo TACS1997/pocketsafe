@@ -57,6 +57,16 @@ class InsightsData {
   final Map<Line, Transaction> subscriptionTx;
 }
 
+/// The account's money minus every payment scheduled before payday (income to come isn't counted).
+Future<double> leftUntilPayday(PsData data, TransactionWallet w, DateTime now) async => forecast(
+    (await database.watchTotalOfWalletNoConversion(w.walletPk).first ?? 0) - holdUncounted(w.walletPk),
+    [
+      for (final t in scheduledOf(data, w.walletPk))
+        if (!t.income) Line(t.name, t.amount, t.dateCreated, paid: false, repeatDays: repeatDays(t))
+    ],
+    now,
+    until: beforePayday(appStateSettings["psPayday"] ?? 0, now));
+
 /// Month-to-date vs the same days of last month (or, with [fullLastMonth], last month vs the one before).
 Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
   final now = DateTime.now();
@@ -88,8 +98,7 @@ Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
     final unpaid = scheduledOf(data, w.walletPk);
     forecasts.add(MapEntry(w, forecast(balance, unpaid.map(lineOf), now)));
     if (psOn("leftToSpend"))
-      left[w.walletPk] = forecast(balance, unpaid.where((t) => !t.income).map(lineOf), now,
-          until: beforePayday(appStateSettings["psPayday"] ?? 0, now));
+      left[w.walletPk] = await leftUntilPayday(data, w, now);
   }
 
   final known = all
