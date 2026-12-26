@@ -22,6 +22,7 @@ import 'package:budget/struct/upcomingTransactionsFunctions.dart';
 import 'package:budget/struct/uploadAttachment.dart';
 import 'package:budget/pocketsafe/receipts.dart';
 import 'package:budget/pocketsafe/receiptScan.dart';
+import 'package:budget/pocketsafe/recorded.dart';
 import 'package:budget/pocketsafe/splitPage.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:budget/widgets/navigationFramework.dart';
@@ -2193,7 +2194,11 @@ class _AddTransactionPageState extends State<AddTransactionPage>
               icon: Icon(Icons.document_scanner_rounded),
               onPressed: () async {
                 final ScannedReceipt? r = await scanReceipt(context);
-                if (r == null) return;
+                if (r == null || !context.mounted) return;
+                final recorded = await checkRecorded(context,
+                    cents: (r.amount * 100).round(), date: r.date ?? DateTime.now(), title: r.title ?? "", note: r.note);
+                if (recorded == Recorded.used && context.mounted) popRoute(context); // nothing new to add
+                if (recorded != Recorded.add || !context.mounted) return;
                 setSelectedAmount(r.amount, r.amount.toString());
                 if (r.title != null && (selectedTitle ?? "").isEmpty) setSelectedTitle(r.title!);
                 if (r.date != null) setState(() => selectedDate = r.date!);

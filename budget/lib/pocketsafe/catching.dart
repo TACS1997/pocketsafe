@@ -19,6 +19,7 @@ import 'package:budget/pocketsafe/debts.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:budget/widgets/util/appLinks.dart';
 import 'package:budget/pocketsafe/native.dart';
+import 'package:budget/pocketsafe/recorded.dart';
 import 'package:budget/pocketsafe/statementPage.dart' show openStatementCheck;
 import 'package:budget/pocketsafe/caughtInfo.dart';
 import 'package:budget/pocketsafe/autoFeatures.dart' show psRuleFor;
@@ -168,6 +169,10 @@ Future syncEdit(Caught c) async {
   final BuildContext? context = navigatorKey.currentContext;
   if (context == null) return;
   final params = await caughtParams(c);
+  final recorded = await checkRecorded(context,
+      cents: c.cents, date: DateTime.parse(params["date"]!), title: params["title"]!, note: c.text, charged: !c.isDebit);
+  if (recorded == Recorded.used) await setCaughtState(c.id, "done");
+  if (recorded != Recorded.add) return;
   final Transaction? saved = await addViaPage(context, params);
   if (saved == null) return;
   await setCaughtState(c.id, "done");

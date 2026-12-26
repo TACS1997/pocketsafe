@@ -112,11 +112,21 @@ int _cost(StatementRow r, AppEntry e) => _days(e.date, r.date) + (_sameShop(r, e
 
 /// The app lines [row] could be (same direction, within 7 days), same amount first, then the closest.
 List<AppEntry<T>> rowCandidates<T>(StatementRow row, Iterable<AppEntry<T>> free) =>
-    free.where((e) => (e.cents < 0) == (row.cents < 0) && _days(e.date, row.date) <= 7).toList()
+    free.where((e) => (row.cents == 0 || (e.cents < 0) == (row.cents < 0)) && _days(e.date, row.date) <= 7).toList()
       ..sort((a, b) {
         int rank(AppEntry e) => (e.cents == row.cents ? 0 : 1000) + _cost(row, e);
         return rank(a) - rank(b);
       });
+
+/// The app lines a purchase about to be added could already be: the same amount within 3 days, or the same shop within
+/// a day with another amount (cents 0 = not known). Scheduled ones up to 7 days, they are often paid early or late.
+List<AppEntry<T>> purchaseCandidates<T>(StatementRow row, Iterable<AppEntry<T>> app) =>
+    rowCandidates(row, app.where((e) => e.cents < 0))
+        .where((e) =>
+            _days(e.date, row.date) <= (!e.paid ? 7 : e.cents == row.cents ? 3 : 1) &&
+            (e.cents == row.cents || _sameShop(row, e)))
+        .take(3)
+        .toList();
 
 /// 1. Lines checked against this same row on an earlier statement. 2. Same amount within 7 days, closest name and
 /// date first over the whole statement. 3. Same shop within 3 days with another amount: asked, never assumed.

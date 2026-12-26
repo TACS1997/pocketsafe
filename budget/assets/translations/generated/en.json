@@ -1833,5 +1833,10 @@
   "ps-cover-account-desc": "Turn it off for accounts that are normally below zero, like a credit card",
   "ps-cavy-title": "Share with CavyLife",
   "ps-cavy-desc": "Its shopping list can compare the total with a budget",
-  "ps-cavy-explain": "Choose what the CavyLife app on this phone may read. It only gets the name and what is left, never your transactions or balances, and no other app can read it. The amounts are those from the last time PocketSafe was open."
+  "ps-cavy-explain": "Choose what the CavyLife app on this phone may read. It only gets the name and what is left, never your transactions or balances, and no other app can read it. The amounts are those from the last time PocketSafe was open.",
+  "ps-recorded-title": "Already recorded?",
+  "ps-recorded-body": "{what}\nThe app already has something like it:",
+  "ps-recorded-new": "No, add it as new",
+  "ps-recorded-untitled": "No title",
+  "ps-recorded-used": "Added to the one you had"
 }
