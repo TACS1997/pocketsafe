@@ -20,7 +20,7 @@ import 'package:budget/widgets/dateDivider.dart';
 import 'package:budget/widgets/saveBottomButton.dart';
 import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/openSnackbar.dart';
-import 'package:budget/widgets/openPopup.dart' show RoutesToPopAfterDelete;
+import 'package:budget/widgets/openPopup.dart' show RoutesToPopAfterDelete, openPopup;
 import 'package:budget/widgets/globalSnackbar.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textWidgets.dart';
@@ -38,6 +38,16 @@ import 'package:intl/intl.dart' as intl;
 /// Picks a bank statement PDF, reads it on the phone and opens the check page. Nothing is changed without a tap.
 /// [path]: a file already chosen (opened or shared from the email).
 Future openStatementCheck(BuildContext context, {String? path}) async {
+  final unfinished = await savedStatement();
+  if (unfinished != null) {
+    final bool? resume = await askContinue(context, unfinished);
+    if (resume == null) return;
+    if (resume) {
+      await pushRoute(context, StatementCheckPage.resume(unfinished));
+      return;
+    }
+    // The old one is only replaced when the new one opens: cancelling the file picker loses nothing.
+  }
   path ??= (await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ["pdf", "csv"]))?.files.single.path;
   if (path == null) return;
   if (path.toLowerCase().endsWith(".csv")) {
@@ -79,6 +89,64 @@ Future openStatementCheck(BuildContext context, {String? path}) async {
       period: read["from"] == null || read["to"] == null ? null : (statementDay(read["from"]), statementDay(read["to"]))));
 }
 
+/// The check left in the middle (its own key on this phone, not in the settings: those are saved whole on every change).
+const _savedKey = "psStatementOpen";
+
+Future<Map<String, dynamic>?> savedStatement() async {
+  try {
+    final Map<String, dynamic>? saved = jsonDecode(sharedPreferences.getString(_savedKey) ?? "null");
+    // from the database: the provider's list is still empty when a shared file starts the app
+    final wallet = saved == null ? null : await database.getWalletInstanceOrNull(saved["walletPk"]);
+    return wallet == null ? null : (saved!..["account"] = wallet.name);
+  } catch (e) {
+    return null;
+  }
+}
+
+/// true = continue the unfinished check, false = start a new one, null = neither.
+Future<bool?> askContinue(BuildContext context, Map<String, dynamic> saved) async {
+  final format = intl.DateFormat.MMMd(context.locale.toString());
+  while (true) {
+    final bool? resume = await openBottomSheet(
+      context,
+      PopupFramework(
+        title: "ps-statement-unfinished".tr(),
+        subtitle: "ps-statement-unfinished-desc".tr(namedArgs: {
+          "account": saved["account"],
+          "from": format.format(DateTime.parse(saved["from"])),
+          "to": format.format(DateTime.parse(saved["to"])),
+          "n": saved["left"].toString(),
+        }),
+        child: Column(children: [
+          SettingsContainer(
+            title: "ps-statement-continue".tr(),
+            icon: Icons.play_arrow_rounded,
+            onTap: () => Navigator.pop(context, true),
+          ),
+          SettingsContainer(
+            title: "ps-statement-start-new".tr(),
+            icon: Icons.note_add_rounded,
+            onTap: () => Navigator.pop(context, false),
+          ),
+        ]),
+      ),
+    );
+    final touched = (saved["rows"] as List).any((r) => ["pk", "skip", "note"].any((k) => r[k] != null));
+    if (resume != false || !touched) return resume;
+    final sure = await openPopup(
+      context,
+      title: "ps-statement-start-new-q".tr(),
+      description: "ps-statement-start-new-desc".tr(),
+      icon: Icons.warning_amber_rounded,
+      onCancel: () => Navigator.pop(context, false),
+      onCancelLabel: "cancel".tr(),
+      onSubmit: () => Navigator.pop(context, true),
+      onSubmitLabel: "ps-statement-start-new".tr(),
+    );
+    if (sure == true) return false;
+  }
+}
+
 /// Which account the statement is from, asked once, before anything is compared or added. The one chosen last time
 /// for this kind of file (or whose name has the bank's name) comes first and is marked.
 Future<String?> pickStatementWallet(BuildContext context, String key, String? bank) async {
@@ -109,7 +177,16 @@ Future<String?> pickStatementWallet(BuildContext context, String key, String? ba
 }
 
 class StatementCheckPage extends StatefulWidget {
-  const StatementCheckPage({required this.rows, required this.addsUp, required this.walletPk, this.period, super.key});
+  const StatementCheckPage({required this.rows, required this.addsUp, required this.walletPk, this.period, super.key}) : saved = null;
+
+  /// The check left in the middle, as [_StatementCheckPageState.save] wrote it.
+  StatementCheckPage.resume(Map<String, dynamic> this.saved, {super.key})
+      : rows = [for (final r in saved["rows"]) StatementRow.fromNative(r)],
+        addsUp = saved["addsUp"],
+        walletPk = saved["walletPk"],
+        period = (DateTime.parse(saved["from"]), DateTime.parse(saved["to"]));
+
+  final Map<String, dynamic>? saved;
   final (DateTime, DateTime)? period; // the days printed on the statement
   final List<StatementRow> rows;
   final bool addsUp;
@@ -134,6 +211,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   final Map<StatementRow, String> bankNote = {}; // the bank's text as changed by the user, for the note
   final Map<String, Transaction?> opened = {}; // app-only lines edited from here (null = deleted)
   final Set<String> taken = {}; // app lines matched to a row
+  final Map<StatementRow, String> matched = {}; // row → the app line you chose, corrected or added for it
   int? appBalance;
   late final (DateTime, DateTime) period = widget.period ?? statementPeriod(widget.rows);
   String tab = "review"; // review | new | ok | app
@@ -153,6 +231,69 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     load();
   }
 
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    save(); // every answer goes through here, so leaving at any moment loses nothing
+  }
+
+  /// Keeps the check for the next time, until every line of the statement is settled.
+  void save() {
+    final rows = check?.rows;
+    if (rows == null) return;
+    final left = rows.where((r) => r.state != RowState.ok && !done.containsKey(r.row)).length;
+    if (left == 0) {
+      sharedPreferences.remove(_savedKey);
+      return;
+    }
+    sharedPreferences.setString(_savedKey, jsonEncode({
+      "walletPk": walletPk,
+      "addsUp": widget.addsUp,
+      "from": period.$1.toIso8601String(),
+      "to": period.$2.toIso8601String(),
+      "left": left,
+      "tab": tab,
+      "sortBy": sortBy,
+      "rows": [
+        for (final r in widget.rows)
+          {
+            ...r.toMap(),
+            if (matched[r] != null) "pk": matched[r],
+            if (done[r] != null) "done": done[r],
+            if (skip[r]?.isNotEmpty == true) "skip": [for (final n in skip[r]!) n.name],
+            if (bankNote[r] != null) "note": bankNote[r],
+          }
+      ],
+    }));
+  }
+
+  /// Puts back the answers of a check left in the middle. Returns the rows that need no matching; one whose app line
+  /// was deleted since is compared again.
+  Future<Map<StatementRow, RowCheck<Transaction>>> restore(Map links) async {
+    final saved = (widget.saved?["rows"] ?? []) as List;
+    final pks = [for (final m in saved) if (m["pk"] != null) m["pk"] as String];
+    // by key, not by account: a line can be added to another one
+    final lines = {
+      for (final t in await (database.select(database.transactions)..where((t) => t.transactionPk.isIn(pks))).get()) t.transactionPk: t
+    };
+    final fixed = <StatementRow, RowCheck<Transaction>>{};
+    for (final (i, m) in saved.indexed) {
+      final row = widget.rows[i];
+      if (m["skip"] != null) skip[row] = {for (final n in m["skip"]) RowNews.values.byName(n)};
+      if (m["note"] != null) bankNote[row] = m["note"];
+      final t = lines[m["pk"]];
+      if (t == null) continue;
+      matched[row] = t.transactionPk;
+      taken.add(t.transactionPk);
+      suggested[row] = t.subCategoryFk ?? t.categoryFk;
+      if (m["done"] != null) done[row] = m["done"];
+      final e = entryOf(t, links);
+      final news = m["done"] != null ? <RowNews>{} : rowNews(row, e);
+      fixed[row] = RowCheck(row, news.isEmpty ? RowState.ok : RowState.news, e, news);
+    }
+    return fixed;
+  }
+
   /// Every line of the account, scheduled ones too (Cashew's getAllTransactionsFromWallet leaves those out).
   Future<List<Transaction>> allLines() => (database.select(database.transactions)..where((t) => t.walletFk.equals(walletPk))).get();
 
@@ -168,9 +309,13 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
         if (t.paid || (scheduled.contains(t.type) && !t.skipPaid)) entryOf(t, links)
     ];
     for (final r in widget.rows) r.knownAs = psLearned("psCatchNames")[caughtKey(r.title)] ?? "";
-    final c = checkStatement(widget.rows, app, period: period);
+    final fixed = await restore(links);
+    app.removeWhere((e) => taken.contains(e.item.transactionPk));
+    final fresh = checkStatement([for (final r in widget.rows) if (!fixed.containsKey(r)) r], app, period: period);
+    final found = {...fixed, for (final r in fresh.rows) r.row: r};
+    final c = StatementCheck([for (final r in widget.rows) found[r]!], fresh.appOnly);
     taken.addAll([for (final r in c.rows) if (r.entry != null && r.state != RowState.maybe) r.entry!.item.transactionPk]);
-    await link({for (final r in c.rows) if (r.state == RowState.ok) r.entry!.item.transactionPk: r.row});
+    await link({for (final r in c.rows) if (r.state == RowState.ok && !done.containsKey(r.row)) r.entry!.item.transactionPk: r.row});
     await refreshBalance();
     for (final r in c.rows) {
       if (r.state != RowState.missing && r.state != RowState.maybe) continue;
@@ -186,6 +331,8 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
       tab = states.contains(RowState.news) || states.contains(RowState.maybe)
           ? "review"
           : states.contains(RowState.missing) ? "new" : c.appOnly.isNotEmpty ? "app" : "ok";
+      tab = widget.saved?["tab"] ?? tab;
+      sortBy = widget.saved?["sortBy"] ?? sortBy;
     });
     if (newMode == "open") run(() => addAll(ask: false));
   }
@@ -239,14 +386,21 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
 
   Future finish(RowCheck<Transaction> r, String key) async {
     await link({r.entry!.item.transactionPk: r.row});
+    settle(r.row, r.entry!.item.transactionPk, key);
     await refreshBalance();
-    if (mounted) setState(() => done[r.row] = key);
+  }
+
+  void settle(StatementRow row, String pk, String key) {
+    matched[row] = pk;
+    done[row] = key;
+    mounted ? setState(() {}) : save(); // closed meanwhile: the line was changed all the same
   }
 
   /// "It's this one": the row becomes one with news (or is done, when the bank adds nothing).
   Future choose(StatementRow row, AppEntry<Transaction> e) async {
     final news = rowNews(row, e);
     taken.add(e.item.transactionPk);
+    matched[row] = e.item.transactionPk;
     final r = RowCheck(row, news.isEmpty ? RowState.ok : RowState.news, e, news);
     setState(() => now[row] = r);
     if (news.isEmpty) await finish(r, "ps-statement-kept");
@@ -325,8 +479,8 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     suggested[r] = t.subCategoryFk ?? t.categoryFk;
     // Saved in another account: not this statement's line to compare next time.
     if (t.walletFk == walletPk) await link({t.transactionPk: r});
+    settle(r, t.transactionPk, "ps-statement-was-added");
     await refreshBalance();
-    if (mounted) setState(() => done[r] = "ps-statement-was-added");
   }
 
   List<StatementRow> get waiting => [

@@ -17,6 +17,15 @@ class StatementRow {
         (m["balance"] as num?)?.toInt());
   }
 
+  /// As [fromNative] reads it.
+  Map<String, dynamic> toMap() => {
+        "day": DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(1970)).inDays,
+        "description": description,
+        "title": title,
+        "cents": cents,
+        "balance": balance,
+      };
+
   /// What an app line checked against this row remembers (setting psStatementLinks), so the next statement knows it.
   String get link => "${date.year}-${date.month}-${date.day}|$cents";
 }
@@ -113,7 +122,7 @@ List<AppEntry<T>> rowCandidates<T>(StatementRow row, Iterable<AppEntry<T>> free)
 /// date first over the whole statement. 3. Same shop within 3 days with another amount: asked, never assumed.
 /// Lines already checked against another row are only offered, so a repeated coffee isn't mistaken for last week's.
 StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> app, {(DateTime, DateTime)? period}) {
-  if (rows.isEmpty) return StatementCheck([], []);
+  if (rows.isEmpty && period == null) return StatementCheck([], []);
   final (start, end) = period ?? statementPeriod(rows);
   bool inPeriod(DateTime d) => !d.isBefore(start) && d.isBefore(DateTime(end.year, end.month, end.day + 1));
   final used = <AppEntry<T>>{};

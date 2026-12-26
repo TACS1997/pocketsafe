@@ -1816,5 +1816,11 @@
   "ps-pie-out": "Saídas",
   "ps-pie-in": "Entradas",
   "ps-clear-filters": "Limpar os filtros ao abrir a app",
-  "ps-clear-filters-desc": "As transações, a pesquisa e «Todas as despesas» começam sem filtros"
+  "ps-clear-filters-desc": "As transações, a pesquisa e «Todas as despesas» começam sem filtros",
+  "ps-statement-unfinished": "Verificação por acabar",
+  "ps-statement-unfinished-desc": "{account}, de {from} a {to}. Movimentos por tratar: {n}",
+  "ps-statement-continue": "Continuar onde fiquei",
+  "ps-statement-start-new": "Começar uma nova",
+  "ps-statement-start-new-q": "Começar uma nova verificação?",
+  "ps-statement-start-new-desc": "A verificação anterior e as respostas que deu serão perdidas. As transações que já adicionou ou corrigiu ficam na app."
 }

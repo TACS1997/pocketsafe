@@ -1816,5 +1816,11 @@
   "ps-pie-out": "Outgoing",
   "ps-pie-in": "Incoming",
   "ps-clear-filters": "Clear filters when the app starts",
-  "ps-clear-filters-desc": "Transactions, search and all spending start with no filters"
+  "ps-clear-filters-desc": "Transactions, search and all spending start with no filters",
+  "ps-statement-unfinished": "Unfinished statement check",
+  "ps-statement-unfinished-desc": "{account}, {from} to {to}. Lines left: {n}",
+  "ps-statement-continue": "Continue where I left off",
+  "ps-statement-start-new": "Start a new one",
+  "ps-statement-start-new-q": "Start a new check?",
+  "ps-statement-start-new-desc": "The previous check and your answers in it will be lost. The transactions you already added or corrected stay in the app."
 }

@@ -161,6 +161,55 @@ void main() {
     await close(t);
   });
 
+  testWidgets("left in the middle, it continues where it was or starts over after a warning", (t) async {
+    Future<void> leave() async {
+      navigatorKey.currentState!.pop();
+      await t.pumpAndSettle();
+    }
+
+    Future<void> reopen() async {
+      openStatementCheck(navigatorKey.currentContext!, path: "none.csv");
+      await t.pumpAndSettle();
+    }
+
+    await start(t);
+    // the amount in the app is kept (it isn't the bank's), and one detail of the other line is unticked
+    await tapText(t, "-€1.10");
+    await tapText(t, "It's this one");
+    expect((await named("Cafe Central")).amount, -1.10);
+    await tapText(t, "Nov 6");
+    await leave();
+
+    await reopen();
+    expect(find.textContaining("Lines left: 2"), findsOneWidget);
+    await tapText(t, "Start a new one");
+    expect(find.textContaining("will be lost"), findsOneWidget);
+    await tapText(t, "Cancel"); // back to the choice
+    await tapText(t, "Continue where I left off");
+    expect(find.text("Review 1"), findsOneWidget); // the coffee isn't asked again
+    expect(find.text("New 1"), findsOneWidget);
+    expect(find.text("Right 2"), findsOneWidget);
+    expect(find.text("App only 2"), findsOneWidget);
+    await tapText(t, "Update");
+    expect((await named("EDP Comercial")).dateCreated.day, 6); // still unticked
+
+    // a line deleted meanwhile is compared again
+    final coffee = await named("Cafe Central");
+    await leave();
+    await (database.delete(database.transactions)..where((x) => x.transactionPk.equals(coffee.transactionPk))).go();
+    await reopen();
+    await tapText(t, "Continue where I left off");
+    expect(find.text("Review 0"), findsOneWidget);
+    expect(find.text("New 2"), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets("a finished check isn't offered again", (t) async {
+    await start(t, rows: [StatementRow(d(3), "Compra Continente", "Continente", -1240, 98760)]);
+    expect(sharedPreferences.getString("psStatementOpen"), null);
+    await close(t);
+  });
+
   testWidgets("privacy mode hides the amounts", (t) async {
     await start(t, private: true);
     expect(find.textContaining("€"), findsNothing);
