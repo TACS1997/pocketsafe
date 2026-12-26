@@ -4,6 +4,7 @@ import android.content.Context
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
 import java.time.LocalDate
 
@@ -11,7 +12,35 @@ import java.time.LocalDate
 
 fun statementLines(ctx: Context, file: File): List<String> {
     PDFBoxResourceLoader.init(ctx.applicationContext)
-    return PDDocument.load(file).use { PDFTextStripper().apply { sortByPosition = true }.getText(it) }.lines()
+    val glyphs = mutableListOf<Glyph>()
+    PDDocument.load(file).use {
+        object : PDFTextStripper() {
+            override fun writeString(text: String, positions: List<TextPosition>) = positions.forEach { t ->
+                if (t.dir == 0f) glyphs += Glyph(currentPageNo, t.xDirAdj, t.yDirAdj, t.widthDirAdj, t.widthOfSpace, t.unicode)
+            }
+        }.getText(it)
+    }
+    return glyphLines(glyphs)
+}
+
+/** A letter of the PDF: page, left edge, baseline, width, and how wide a space is in its font. */
+data class Glyph(val page: Int, val x: Float, val y: Float, val width: Float, val space: Float, val text: String)
+
+/** The letters as lines of text: same baseline, left to right. PdfBox's own sorting goes by letter height, which some
+ *  statements declare taller than the line spacing: it then shuffles neighbouring lines together. */
+fun glyphLines(glyphs: List<Glyph>): List<String> {
+    val lines = mutableListOf<MutableList<Glyph>>()
+    for (g in glyphs.filter { it.text.isNotBlank() }.sortedWith(compareBy({ it.page }, { it.y }))) {
+        val line = lines.lastOrNull()
+        if (line != null && line[0].page == g.page && g.y - line[0].y < 2f) line += g else lines += mutableListOf(g)
+    }
+    return lines.map { line ->
+        val sorted = line.sortedBy { it.x }
+        sorted.withIndex().joinToString("") { (i, g) ->
+            val gap = if (i == 0) 0f else g.x - (sorted[i - 1].x + sorted[i - 1].width)
+            if (gap > g.space * 0.3f) " " + g.text else g.text
+        }
+    }
 }
 
 /** "1.234,56", "-12,40", "12,40-" → cents with sign; a decimal mark is the separator followed by exactly 1–2 digits. */
@@ -31,9 +60,11 @@ data class Row(val date: Long, val description: String, val cents: Long, val sec
 
 /**
  * [checked]: the rows add up to the totals printed on the statement (nothing missed or misread).
+ * [from], [to]: the days it covers as printed (a month, but not always from the 1st), epoch days.
  * [opening]: the balance before the first row, when the statement prints it (sets an empty account's starting balance).
  */
-data class Statement(val bank: String, val rows: List<Row>, val checked: Boolean, val opening: Long? = null)
+data class Statement(val bank: String, val rows: List<Row>, val checked: Boolean, val opening: Long? = null,
+    val from: Long? = null, val to: Long? = null)
 
 /** "07.11.26" or "07/11/2026" or "2026-11-07" → epoch day; null if not a date. */
 fun parseDate(s: String, dayFirst: Boolean = true): Long? = runCatching {
@@ -47,7 +78,7 @@ fun parseDate(s: String, dayFirst: Boolean = true): Long? = runCatching {
     if (!dayFirst) a = b.also { b = a }
     LocalDate.of(y, b, a).toEpochDay()
 }.getOrNull()
-private val SECTION = Regex("""^CONTA (.+?) nº [\d ]+ de \d""")
+private val SECTION = Regex("""^CONTA (.+?) nº [\d ]+ de (\d\d\.\d\d\.\d{4})(?: a (\d\d\.\d\d\.\d{4}))?""")
 private val OPENING = Regex("""^\d\d\.\d\d\.\d\d SALDO ANTERIOR (-?[\d.]+,\d\d)""")
 private val ROW = Regex("""^(\d\d\.\d\d\.\d\d) (\d\d\.\d\d\.\d\d) (.+?) (-?[\d.]+,\d\d) (-?[\d.]+,\d\d-?)$""")
 private val TOTAL = Regex("""^TOTAL (-?[\d.]+,\d\d) (-?[\d.]+,\d\d)$""")
@@ -67,11 +98,15 @@ fun parseNovoBanco(lines: List<String>): Statement? {
     var debit = 0L; var credit = 0L
     var checked = true
     var opening: Long? = null
+    var from: Long? = null; var to: Long? = null
     var last = -1      // index in rows of the movement whose description may continue
     var extra = 0      // continuation lines added to it
     for (raw in lines) {
         val l = raw.trim().replace(Regex("\\s+"), " ")
-        SECTION.find(l)?.let { section = it.groupValues[1]; last = -1; return@let }
+        SECTION.find(l)?.let {
+            section = it.groupValues[1]; last = -1
+            from = parseDate(it.groupValues[2]); to = parseDate(it.groupValues[3])
+        }
         if (section == null) continue
         OPENING.find(l)?.let { balance = statementAmount(it.groupValues[1])!!; debit = 0; credit = 0; last = -1 }?.let { continue }
         val r = ROW.find(l)
@@ -98,7 +133,7 @@ fun parseNovoBanco(lines: List<String>): Statement? {
             extra++
         } else last = -1
     }
-    return Statement("Novo Banco", rows, checked, opening)
+    return Statement("Novo Banco", rows, checked, opening, from, to)
 }
 // Bank wording around the shop name (Portuguese statements and notifications).
 private val NOISE = listOf(

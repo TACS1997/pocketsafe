@@ -777,8 +777,8 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                     entity: widget.objective!.income == false && !psIsPersonDebt(widget.objective!.objectivePk)),
               ),
             ),
-          // PocketSafe: count down what's left instead of up what's paid
-          if (widget.objective != null && widget.objective!.type == ObjectiveType.loan && !getIsDifferenceOnlyLoan(widget.objective!))
+          // PocketSafe: the amount counts down (what's left) instead of up
+          if (widget.objective != null && !getIsDifferenceOnlyLoan(widget.objective!))
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),

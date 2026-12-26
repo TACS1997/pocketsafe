@@ -1795,7 +1795,7 @@
   "ps-statement-app-only-desc": "In the app but not on the bank's statement. Tap one to fix its date, amount or account, or to delete it.",
   "ps-statement-nothing": "Nothing here.",
   "ps-loan-countdown": "Count down",
-  "ps-loan-countdown-desc": "Shows what's left: the amount, percentage and bar go down to zero",
+  "ps-loan-countdown-desc": "The amount shows what's left and goes down to zero",
   "ps-statement-tab-review": "Review {n}",
   "ps-statement-tab-new": "New {n}",
   "ps-statement-tab-ok": "Right {n}",
@@ -1810,5 +1810,9 @@
   "ps-statement-note": "Note",
   "ps-statement-paid": "paid",
   "ps-statement-note-edit": "Change the text",
-  "ps-statement-next": "May come on the next statement"
+  "ps-statement-next": "May come on the next statement",
+  "ps-pie-expense": "Expenses",
+  "ps-pie-income": "Income",
+  "ps-pie-out": "Outgoing",
+  "ps-pie-in": "Incoming"
 }

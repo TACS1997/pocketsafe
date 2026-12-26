@@ -2,7 +2,8 @@
 import 'package:budget/database/initializeDefaultDatabase.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/addObjectivePage.dart';
-import 'package:budget/pages/creditDebtTransactionsPage.dart' show AddLoanPopup;
+import 'package:budget/pages/creditDebtTransactionsPage.dart' show AddLoanPopup, CreditDebtTransactions;
+import 'package:budget/pages/homePage/homePagePieChart.dart';
 import 'package:budget/pocketsafe/people.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
@@ -214,15 +215,48 @@ void main() {
     await close(t);
   });
 
-  testWidgets("a loan set to count down starts full and shows what's left", (t) async {
+  testWidgets("a loan or goal set to count down shows what's left, whatever the general setting", (t) async {
     final o = await openSaved(t, kind: "loan", linked: "e");
+    appStateSettings["showTotalSpentForObjective"] = true;
     await tapText(t, "Count down");
-    expect(psCountsDown(o.objectivePk), true);
     expect(psShowTotal(o), false);
-    expect([for (final done in [0.0, 0.25, 1.0, 1.2]) psShownProgress(o, done)], [1.0, 0.75, 0.0, 0.0]);
     await tapText(t, "Count down");
-    expect(psCountsDown(o.objectivePk), false);
-    expect(psShownProgress(o, 0.25), 0.25);
+    expect(psShowTotal(o), true);
+    final goal = o.copyWith(objectivePk: "goal", type: ObjectiveType.goal, amount: 100);
+    await close(t);
+    await start(t, AddObjectivePage(routesToPopAfterDelete: RoutesToPopAfterDelete.None, objective: goal));
+    await tapText(t, "Count down");
+    expect(psShowTotal(goal), false);
+    expect(psShowTotal(o), true);
+    await close(t);
+  });
+
+  testWidgets("only long-term ones: opens there, split into loans, debts to people and lent", (t) async {
+    final bank = await openSaved(t, kind: "loan", linked: "e");
+    await close(t);
+    Future add(String pk, String name, {bool income = false}) => database.createOrUpdateObjective(
+        bank.copyWith(objectivePk: pk, name: name, income: income));
+    await add("bank", "Car");
+    await add("person", "From a friend");
+    await add("lent", "To a friend", income: true);
+    appStateSettings["psLoanKind"] = {"bank": "loan", "person": "debt"};
+    await start(t, CreditDebtTransactions(isCredit: null));
+    await t.runAsync(() => Future.delayed(Duration(milliseconds: 300))); // the tab is picked after a read
+    await t.pumpAndSettle();
+    // "Lent" is also the tab above and the label on its card
+    double y(String text) => t.getTopLeft(text == "Lent" ? find.text(text).at(1) : find.text(text).last).dy;
+    final order = ["Loans", "Car", "Debts to people", "From a friend", "Lent", "To a friend"].map(y).toList();
+    expect(order, [...order]..sort());
+    await close(t);
+  });
+
+  testWidgets("the home circles say which is which", (t) async {
+    await newDatabase();
+    await start(t, Scaffold(body: SingleChildScrollView(child: HomePagePieChart())));
+    expect(find.text("Expenses"), findsOneWidget);
+    await t.drag(find.text("Expenses"), Offset(-500, 0));
+    await t.pumpAndSettle();
+    expect(find.text("Income"), findsOneWidget);
     await close(t);
   });
 }

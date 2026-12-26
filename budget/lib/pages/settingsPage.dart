@@ -107,11 +107,14 @@ class MoreActionsPageState extends State<MoreActionsPage> {
         horizontalPaddingConstrained: true,
         actions: [
           // PocketSafe: share the app with friends
-          Builder(
-            builder: (c) => IconButton(
-              tooltip: "ps-share-app".tr(),
-              icon: Icon(Icons.share_rounded),
-              onPressed: () async => shareToClipboard(await shareAppText(), context: c),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 12),
+            child: Builder(
+              builder: (c) => IconButton(
+                tooltip: "ps-share-app".tr(),
+                icon: Icon(Icons.share_rounded),
+                onPressed: () async => shareToClipboard(await shareAppText(), context: c),
+              ),
             ),
           ),
           CustomPopupMenuButton(

@@ -88,20 +88,6 @@ class _EditAssociatedTitlesPageState extends State<EditAssociatedTitlesPage> {
             keepOutFirst: true,
             items: [
               DropdownItemMenu(
-                id: "add-title",
-                label: "add-title".tr(),
-                icon: appStateSettings["outlinedIcons"]
-                    ? Icons.add_outlined
-                    : Icons.add_rounded,
-                action: () {
-                  openBottomSheet(
-                    context,
-                    popupWithKeyboard: true,
-                    AddAssociatedTitlePage(),
-                  );
-                },
-              ),
-              DropdownItemMenu(
                 id: "ps-entity-codes",
                 label: "ps-entity-codes".tr(),
                 icon: Icons.cleaning_services_rounded,

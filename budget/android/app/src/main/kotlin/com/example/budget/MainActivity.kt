@@ -42,7 +42,7 @@ class MainActivity : FlutterFragmentActivity() {
                     // PDF text extraction is slow: off the UI thread, answer back on it
                     val out = runCatching {
                         parseNovoBanco(statementLines(this, java.io.File(call.argument<String>("path")!!)))?.let { st ->
-                            mapOf("bank" to st.bank, "checked" to st.checked, "opening" to st.opening,
+                            mapOf("bank" to st.bank, "checked" to st.checked, "opening" to st.opening, "from" to st.from, "to" to st.to,
                                 "rows" to st.rows.map { mapOf("day" to it.date, "description" to it.description,
                                     "title" to merchantOf(it.description), "cents" to it.cents, "balance" to it.balance) })
                         }

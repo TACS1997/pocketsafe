@@ -1,5 +1,8 @@
 import 'package:budget/pocketsafe/statementCsv.dart' show cleanStatementTitle, statementPlain;
 
+/// The native side's days (counted from 1970).
+DateTime statementDay(num day) => DateTime(1970, 1, 1 + day.toInt());
+
 /// One movement read from the bank statement (native readStatement, or a CSV).
 class StatementRow {
   StatementRow(this.date, this.description, this.title, this.cents, [this.balance]);
@@ -10,8 +13,7 @@ class StatementRow {
   String knownAs = ""; // the name the user gave this shop before
 
   static StatementRow fromNative(Map m) {
-    final d = DateTime.utc(1970).add(Duration(days: (m["day"] as num).toInt()));
-    return StatementRow(DateTime(d.year, d.month, d.day), m["description"], m["title"], (m["cents"] as num).toInt(),
+    return StatementRow(statementDay(m["day"]), m["description"], m["title"], (m["cents"] as num).toInt(),
         (m["balance"] as num?)?.toInt());
   }
 
@@ -32,7 +34,8 @@ class AppEntry<T> {
 
 /// The days a statement is about. A month's statement covers the whole month (its first and last days may have had no
 /// movements), but can carry a line or two valued a few days into the next month, or left from the one before.
-/// A file over several months, or of a month not over yet, covers just its own dates.
+/// A file over several months, or of a month not over yet, covers just its own dates. (Only for files that don't print
+/// their dates: some banks' months go from the 7th to the 7th.)
 (DateTime, DateTime) statementPeriod(List<StatementRow> rows, {DateTime? today}) {
   final days = [for (final r in rows) DateTime(r.date.year, r.date.month, r.date.day)]..sort();
   final first = days.first, last = days.last;
@@ -109,9 +112,9 @@ List<AppEntry<T>> rowCandidates<T>(StatementRow row, Iterable<AppEntry<T>> free)
 /// 1. Lines checked against this same row on an earlier statement. 2. Same amount within 7 days, closest name and
 /// date first over the whole statement. 3. Same shop within 3 days with another amount: asked, never assumed.
 /// Lines already checked against another row are only offered, so a repeated coffee isn't mistaken for last week's.
-StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> app, {DateTime? today}) {
+StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> app, {(DateTime, DateTime)? period}) {
   if (rows.isEmpty) return StatementCheck([], []);
-  final (start, end) = statementPeriod(rows, today: today);
+  final (start, end) = period ?? statementPeriod(rows);
   bool inPeriod(DateTime d) => !d.isBefore(start) && d.isBefore(DateTime(end.year, end.month, end.day + 1));
   final used = <AppEntry<T>>{};
   final result = List<RowCheck<T>?>.filled(rows.length, null);
@@ -153,7 +156,8 @@ StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> a
   }
 
   final appOnly = app
-      .where((e) => !used.contains(e) && e.paid && inPeriod(e.date) && inPeriod(linkDay(e.link) ?? e.date)) // not on another statement
+      .where((e) => !used.contains(e) && e.paid && inPeriod(e.date) &&
+          (e.link == null || rows.any((r) => r.link == e.link))) // not checked on another statement
       .toList();
   return StatementCheck(result.cast<RowCheck<T>>(), appOnly);
 }

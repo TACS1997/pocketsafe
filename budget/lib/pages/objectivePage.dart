@@ -1,4 +1,4 @@
-import 'package:budget/pocketsafe/people.dart' show psCountsDown, psShowTotal, psShownProgress;
+import 'package:budget/pocketsafe/people.dart' show psCountsDown, psShowTotal;
 import 'package:budget/pocketsafe/splitSync.dart' show SplitLinesList;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -302,7 +302,7 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
                                         aspectRatio: 1,
                                         child: AnimatedCircularProgress(
                                           percent: clampDouble(
-                                              psShownProgress(widget.objective, percentageTowardsGoal), 0, 1),
+                                              percentageTowardsGoal, 0, 1),
                                           backgroundColor: Theme.of(context)
                                               .colorScheme
                                               .secondaryContainer,
@@ -354,7 +354,7 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
                                   getIsDifferenceOnlyLoan(widget.objective)
                                       ? SizedBox.shrink()
                                       : CountNumber(
-                                          count: psShownProgress(widget.objective, percentageTowardsGoal) * 100,
+                                          count: percentageTowardsGoal * 100,
                                           duration:
                                               Duration(milliseconds: 1000),
                                           initialCount: (0),
@@ -363,7 +363,7 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
                                               text: convertToPercent(
                                                 value,
                                                 finalNumber:
-                                                    psShownProgress(widget.objective, percentageTowardsGoal) * 100,
+                                                    percentageTowardsGoal * 100,
                                                 useLessThanZero: true,
                                               ),
                                               fontSize: 28,

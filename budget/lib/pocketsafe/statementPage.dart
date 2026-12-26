@@ -72,7 +72,11 @@ Future openStatementCheck(BuildContext context, {String? path}) async {
   final rows = (read["rows"] as List).map((r) => StatementRow.fromNative(r as Map)).toList();
   final String? walletPk = await pickStatementWallet(context, "pdf:novobanco", "novobanco");
   if (walletPk == null) return;
-  await pushRoute(context, StatementCheckPage(rows: rows, addsUp: read["checked"] == true, walletPk: walletPk));
+  await pushRoute(context, StatementCheckPage(
+      rows: rows,
+      addsUp: read["checked"] == true,
+      walletPk: walletPk,
+      period: read["from"] == null || read["to"] == null ? null : (statementDay(read["from"]), statementDay(read["to"]))));
 }
 
 /// Which account the statement is from, asked once, before anything is compared or added. The one chosen last time
@@ -105,7 +109,8 @@ Future<String?> pickStatementWallet(BuildContext context, String key, String? ba
 }
 
 class StatementCheckPage extends StatefulWidget {
-  const StatementCheckPage({required this.rows, required this.addsUp, required this.walletPk, super.key});
+  const StatementCheckPage({required this.rows, required this.addsUp, required this.walletPk, this.period, super.key});
+  final (DateTime, DateTime)? period; // the days printed on the statement
   final List<StatementRow> rows;
   final bool addsUp;
   final String walletPk; // every comparison and every line added uses this account
@@ -130,7 +135,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   final Map<String, Transaction?> opened = {}; // app-only lines edited from here (null = deleted)
   final Set<String> taken = {}; // app lines matched to a row
   int? appBalance;
-  late final (DateTime, DateTime) period = statementPeriod(widget.rows);
+  late final (DateTime, DateTime) period = widget.period ?? statementPeriod(widget.rows);
   String tab = "review"; // review | new | ok | app
   final Map<StatementRow, String> suggested = {}; // category each missing line would get
   bool busy = false;
@@ -163,7 +168,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
         if (t.paid || (scheduled.contains(t.type) && !t.skipPaid)) entryOf(t, links)
     ];
     for (final r in widget.rows) r.knownAs = psLearned("psCatchNames")[caughtKey(r.title)] ?? "";
-    final c = checkStatement(widget.rows, app);
+    final c = checkStatement(widget.rows, app, period: period);
     taken.addAll([for (final r in c.rows) if (r.entry != null && r.state != RowState.maybe) r.entry!.item.transactionPk]);
     await link({for (final r in c.rows) if (r.state == RowState.ok) r.entry!.item.transactionPk: r.row});
     await refreshBalance();

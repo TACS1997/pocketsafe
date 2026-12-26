@@ -391,12 +391,25 @@ class _PieChartHomeAndCategorySummaryState
 
                 return Column(
                   children: [
+                    // PocketSafe: there are two circles, say which one this is
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(top: 13, start: 45, end: 45),
+                      child: TextFont(
+                        text: (appStateSettings["pieChartIncomeAndExpenseOnly"] == true
+                                ? (widget.isIncome ? "ps-pie-income" : "ps-pie-expense")
+                                : (widget.isIncome ? "ps-pie-in" : "ps-pie-out"))
+                            .tr(),
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
                         Padding(
                           padding: EdgeInsetsDirectional.only(
-                              start: 10, end: 10, bottom: 15, top: 30),
+                              start: 10, end: 10, bottom: 15, top: 15),
                           child: LayoutBuilder(
                             builder: (_, boxConstraints) {
                               bool showTopCategoriesLegend =

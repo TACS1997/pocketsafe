@@ -27,7 +27,7 @@ void main() {
     expect(r.rows[2].entry!.item, "c");
     expect(r.rows[2].news, {RowNews.date});
     expect(r.appOnly.map((e) => e.item).toList(), ["d", "e"]); // the whole month is compared once it's over
-    expect(checkStatement(rows, app, today: d(15)).appOnly.map((e) => e.item).toList(), ["d"]);
+    expect(checkStatement(rows, app, period: (d(1), d(15))).appOnly.map((e) => e.item).toList(), ["d"]);
   });
 
   test("a scheduled direct debit is found and paid, not added twice", () {

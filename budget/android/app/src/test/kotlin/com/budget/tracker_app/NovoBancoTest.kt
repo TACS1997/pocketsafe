@@ -2,6 +2,7 @@ package com.budget.tracker_app
 
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.text.PDFTextStripper
+import org.apache.pdfbox.text.TextPosition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -29,6 +30,13 @@ class NovoBancoTest {
         assertEquals(15000L, s.opening) // not the empty savings section's 0,00
     }
 
+    /** Letters declared taller than the line spacing (real statements): baselines still tell the lines apart. */
+    @Test fun closeLinesAreNotShuffled() {
+        fun word(text: String, x: Float, y: Float) = text.mapIndexed { i, c -> Glyph(1, x + i * 5, y, 5f, 4f, c.toString()) }
+        assertEquals(listOf("Lidl 1,10", "Leiria 2,20"),
+            glyphLines(word("2,20", 60f, 108.4f) + word("Lidl", 0f, 100f) + word("Leiria", 0f, 108f) + word("1,10", 60f, 100f)))
+    }
+
     @Test fun wrongTotalIsNotChecked() {
         val bad = fixture.map { if (it.startsWith("TOTAL 61,60")) "TOTAL 62,60 20,00" else it }
         assertTrue(!parseNovoBanco(bad)!!.checked)
@@ -36,13 +44,24 @@ class NovoBancoTest {
 
     @Test fun otherTextIsNotNovoBanco() = assertNull(parseNovoBanco(listOf("Some other bank", "TOTAL 1,00 2,00")))
 
-    /** The owner's real statement (samples/ is only on the owner's PC, never in git). */
-    @Test fun realSampleAddsUp() {
-        val pdf = File("../../../samples").listFiles()?.firstOrNull { it.name.endsWith(".pdf") }
-        assumeTrue(pdf != null)
-        val text = PDDocument.load(pdf).use { PDFTextStripper().apply { sortByPosition = true }.getText(it) }
-        val s = parseNovoBanco(text.lines())!!
-        assertTrue(s.checked)
-        assertEquals(-69698L + 49696L, s.rows.sumOf { it.cents })
+    /** The owner's real statements (outside the repo, only on the owner's PC, never in git). */
+    @Test fun realStatementsAddUp() {
+        val pdfs = File("../../../../../Files").listFiles().orEmpty().filter { it.extension == "pdf" }
+        assumeTrue(pdfs.isNotEmpty())
+        for (pdf in pdfs) {
+            val glyphs = mutableListOf<Glyph>()
+            PDDocument.load(pdf).use {
+                object : PDFTextStripper() { // as statementLines, with the desktop PdfBox
+                    override fun writeString(text: String, positions: List<TextPosition>) = positions.forEach { t ->
+                        if (t.dir == 0f) glyphs += Glyph(currentPageNo, t.xDirAdj, t.yDirAdj, t.widthDirAdj, t.widthOfSpace, t.unicode)
+                    }
+                }.getText(it)
+            }
+            val s = parseNovoBanco(glyphLines(glyphs))!!
+            System.getenv("PS_DUMP")?.let { File(it).writeText(glyphLines(glyphs).joinToString("\n") + "\n=====\n$s".replace("Row(", "\nRow(")) }
+            assertTrue(s.rows.isNotEmpty())
+            assertTrue(s.checked)
+            assertTrue(s.from != null && s.to != null)
+        }
     }
 }

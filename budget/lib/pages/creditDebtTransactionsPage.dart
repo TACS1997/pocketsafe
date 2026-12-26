@@ -51,13 +51,13 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
   late TabController _tabController = TabController(
     length: 2,
     vsync: this,
-    initialIndex: appStateSettings["loansLastPage"] == 1 ? 1 : 0,
   );
 
   late bool? isCredit = widget.isCredit;
   String? searchValue;
   FocusNode _searchFocusNode = FocusNode();
   int? numberLongTerm;
+  bool tabPicked = false;
   GlobalKey<PageFrameworkState> pageState = GlobalKey();
 
   void scrollToTop() {
@@ -66,21 +66,23 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
 
   @override
   void initState() {
-    _tabController.addListener(onTabController);
     super.initState();
+    pickTab();
   }
 
-  void onTabController() {
-    updateSettings(
-      "loansLastPage",
-      _tabController.index == 1 ? 1 : 0,
-      updateGlobalState: false,
-    );
+  /// PocketSafe: opens on the first tab that has something in it.
+  Future<void> pickTab() async {
+    final [oneTime, longTerm] = await Future.wait<List>([
+      database.watchAllCreditDebtTransactions(isCredit, null).first,
+      database.watchAllObjectives(objectiveType: ObjectiveType.loan, hideArchived: true, isIncome: isCredit).first,
+    ]);
+    if (!mounted) return;
+    if (oneTime.isEmpty && longTerm.isNotEmpty) _tabController.index = 1;
+    setState(() => tabPicked = true);
   }
 
   @override
   void dispose() {
-    _tabController.removeListener(onTabController);
     _tabController.dispose();
     // PageFramework takes care of the dispose lifecycle
     // _scrollController.dispose();
@@ -169,7 +171,7 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
   Widget build(BuildContext context) {
     List<Widget> longTermLoansList = [
       // PocketSafe: what I owe splits into loans (a bank) and debts (to one of my people)
-      if (isCredit == false) ...[
+      if (isCredit != true) ...[
         ObjectiveList(
           showExamplesIfEmpty: false,
           objectiveType: ObjectiveType.loan,
@@ -188,6 +190,16 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
           psWithPerson: true,
           psHeader: "ps-loans-people".tr(),
         ),
+        // "All" also has what I lent, apart from what I owe
+        if (isCredit == null)
+          ObjectiveList(
+            showExamplesIfEmpty: false,
+            objectiveType: ObjectiveType.loan,
+            showAddButton: false,
+            searchFor: searchValue,
+            isIncome: true,
+            psHeader: "lent".tr(),
+          ),
       ] else
         ObjectiveList(
           showExamplesIfEmpty: false,
@@ -419,7 +431,7 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
               title: isCredit == true ? "lent".tr() : isCredit == false ? "ps-debts-title".tr() : "loans".tr(),
               dragDownToDismiss: true,
               bodyBuilder: (scrollController, scrollPhysics, sliverAppBar) {
-                if (allLoanObjectivesSnapshot.hasData == false)
+                if (allLoanObjectivesSnapshot.hasData == false || !tabPicked)
                   return SizedBox.shrink();
                 if ((allLoanObjectivesSnapshot.data?.length ?? 0) <= 0) {
                   numberLongTerm = 0;
