@@ -709,7 +709,7 @@ S = {
  "ps-statement-nothing": ("Nothing here.", "Não há nada aqui."),
  "one-time": ("One Time", "Uma vez"),
  "one-time-loan-description-1": ("Paid or collected only once", "Pago ou recebido apenas uma vez"),
- "pie-chart": ("Pie Chart", "Gráfico circular"),
+ "pie-chart": ("Pie Chart", "Gráfico de pizza"),
  "ps-pie-expense": ("Expenses", "Despesas"),
  "ps-pie-income": ("Income", "Receitas"),
  "ps-pie-out": ("Outgoing", "Saídas"),
