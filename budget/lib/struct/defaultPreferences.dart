@@ -215,6 +215,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     //Show all categories or only income/expense
     "showAllCategoriesWhenSelecting": true,
     // Search filters strings
+    "psClearFiltersOnStart": true, // PocketSafe
     "searchTransactionsSetFiltersString": null,
     "allSpendingSetFiltersString": null,
     "transactionsListPageSetFiltersString": null,

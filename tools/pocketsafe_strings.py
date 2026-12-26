@@ -714,6 +714,8 @@ S = {
  "ps-pie-income": ("Income", "Receitas"),
  "ps-pie-out": ("Outgoing", "Saídas"),
  "ps-pie-in": ("Incoming", "Entradas"),
+ "ps-clear-filters": ("Clear filters when the app starts", "Limpar os filtros ao abrir a app"),
+ "ps-clear-filters-desc": ("Transactions, search and all spending start with no filters", "As transações, a pesquisa e «Todas as despesas» começam sem filtros"),
  "ps-loan-countdown": ("Count down", "Contagem decrescente"),
  "ps-loan-countdown-desc": ("The amount shows what's left and goes down to zero", "O valor mostra quanto falta e desce até zero"),
  "ps-statement-tab-review": ("Review {n}", "Rever {n}"),

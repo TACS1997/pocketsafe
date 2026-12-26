@@ -1814,5 +1814,7 @@
   "ps-pie-expense": "Expenses",
   "ps-pie-income": "Income",
   "ps-pie-out": "Outgoing",
-  "ps-pie-in": "Incoming"
+  "ps-pie-in": "Incoming",
+  "ps-clear-filters": "Clear filters when the app starts",
+  "ps-clear-filters-desc": "Transactions, search and all spending start with no filters"
 }

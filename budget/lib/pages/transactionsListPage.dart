@@ -344,6 +344,14 @@ class TransactionsSettings extends StatelessWidget {
         NetSpendingDayTotalSetting(),
         ShowTransactionsMonthlySpendingSummarySettingToggle(),
         ShowTransactionsBalanceTransferTabSettingToggle(),
+        // PocketSafe
+        SettingsContainerSwitch(
+          title: "ps-clear-filters".tr(),
+          description: "ps-clear-filters-desc".tr(),
+          onSwitched: (value) => updateSettings("psClearFiltersOnStart", value, updateGlobalState: false),
+          initialValue: appStateSettings["psClearFiltersOnStart"] == true,
+          icon: appStateSettings["outlinedIcons"] ? Icons.filter_alt_off_outlined : Icons.filter_alt_off_rounded,
+        ),
       ],
     );
   }

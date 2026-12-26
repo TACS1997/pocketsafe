@@ -1814,5 +1814,7 @@
   "ps-pie-expense": "Despesas",
   "ps-pie-income": "Receitas",
   "ps-pie-out": "Saídas",
-  "ps-pie-in": "Entradas"
+  "ps-pie-in": "Entradas",
+  "ps-clear-filters": "Limpar os filtros ao abrir a app",
+  "ps-clear-filters-desc": "As transações, a pesquisa e «Todas as despesas» começam sem filtros"
 }

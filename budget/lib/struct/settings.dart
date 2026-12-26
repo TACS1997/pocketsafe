@@ -29,6 +29,14 @@ String databaseCorruptedError = "";
 bool isDatabaseImportedOnThisSession = false;
 PackageInfo? packageInfoGlobal;
 
+/// PocketSafe: the filters left on in Transactions, Search and All spending don't outlive the app, unless turned off.
+void clearFiltersOnStart(Map<String, dynamic> settings) {
+  if (settings["psClearFiltersOnStart"] == false) return;
+  settings["transactionsListPageSetFiltersString"] = null;
+  settings["searchTransactionsSetFiltersString"] = null;
+  settings["allSpendingSetFiltersString"] = null;
+}
+
 Future<bool> initializeSettings() async {
   packageInfoGlobal = await PackageInfo.fromPlatform();
 
@@ -77,6 +85,8 @@ Future<bool> initializeSettings() async {
 
   // PocketSafe: a language that was removed (only English and Portuguese are left)
   if (userSettings["locale"] != "System" && !supportedLocales.containsKey(userSettings["locale"])) userSettings["locale"] = "System";
+
+  clearFiltersOnStart(userSettings);
 
   appStateSettings = userSettings;
   print(
