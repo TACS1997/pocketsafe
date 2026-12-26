@@ -1190,6 +1190,14 @@ class FinanceDatabase extends _$FinanceDatabase {
           // The column already existed
         }
 
+        try {
+          // PocketSafe: each account's lines without reading the whole table
+          await customStatement(
+              "CREATE INDEX IF NOT EXISTS ps_tx_wallet ON transactions (wallet_fk, date_created)");
+        } catch (e) {
+          print("PocketSafe index failed: $e"); // only slower without it
+        }
+
         if (details.hadUpgrade && details.versionBefore != null) {
           print(
               "Migration Version Before: " + details.versionBefore.toString());
@@ -7446,16 +7454,20 @@ class FinanceDatabase extends _$FinanceDatabase {
   // when a change is made we can listen to it, debounce and sync after debounce timer
   // this is handled in navigationFramework
   Stream<dynamic> watchAllForAutoSync() {
-    StreamGroup streamGroup = StreamGroup<dynamic>();
-    streamGroup.add(select(transactions).watch());
-    streamGroup.add(select(categories).watch());
-    streamGroup.add(select(wallets).watch());
-    streamGroup.add(select(budgets).watch());
-    streamGroup.add(select(categoryBudgetLimits).watch());
-    streamGroup.add(select(associatedTitles).watch());
-    streamGroup.add(select(objectives).watch());
-    streamGroup.add(select(scannerTemplates).watch());
-    return streamGroup.stream;
+    // PocketSafe: only the signal, without reading every table again on each change
+    return StreamGroup.merge<dynamic>([
+      Stream.value(null), // once at the start, as before
+      tableUpdates(TableUpdateQuery.onAllTables([
+        transactions,
+        categories,
+        wallets,
+        budgets,
+        categoryBudgetLimits,
+        associatedTitles,
+        objectives,
+        scannerTemplates,
+      ])),
+    ]);
   }
 
   // transactions not belonging to a category should be deleted

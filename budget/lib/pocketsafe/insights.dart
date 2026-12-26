@@ -97,7 +97,9 @@ Future<InsightsData> loadInsights({bool fullLastMonth = false}) async {
       .map((t) => t.name.trim().toLowerCase())
       .toSet();
   final ignored = Set<String>.from(appStateSettings["psSubsIgnored"] ?? []);
-  final subs = findSubscriptions(spend.where((t) => t.type == null).map(lineOf), now, known)
+  // paid in the past 45 days and in the two months before that: older lines can't change the answer
+  final recent = now.subtract(Duration(days: 150));
+  final subs = findSubscriptions(spend.where((t) => t.type == null && t.dateCreated.isAfter(recent)).map(lineOf), now, known)
       .where((l) => !ignored.contains(l.title.trim().toLowerCase()))
       .toList();
   return InsightsData(forecasts, changes, subs, txOf, leftToSpend: left);

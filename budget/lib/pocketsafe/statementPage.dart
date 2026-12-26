@@ -7,7 +7,7 @@ import 'package:budget/pocketsafe/caughtInfo.dart' show tidyShop, caughtKey;
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/addTransactionPage.dart' show AddTransactionPage;
 import 'package:budget/pocketsafe/catchingPage.dart';
-import 'package:drift/drift.dart' show StringExpressionOperators;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, StringExpressionOperators;
 import 'package:budget/struct/upcomingTransactionsFunctions.dart' show markAsPaid;
 import 'package:budget/pocketsafe/native.dart';
 import 'package:budget/pocketsafe/statementMatch.dart';
@@ -354,11 +354,18 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   Future refreshBalance() async {
     final end = DateTime(period.$2.year, period.$2.month, period.$2.day + 1);
     final links = psLearned("psStatementLinks");
-    final sum = (await allLines())
-        .where((t) => t.paid &&
-            (taken.contains(t.transactionPk) ||
-                (t.dateCreated.isBefore(end) && linkDay(links[t.transactionPk])?.isBefore(end) != false)))
-        .fold(0.0, (s, t) => s + t.amount);
+    final tx = database.transactions;
+    // runs after every answer, so it reads only the three columns it needs
+    final lines = await (database.selectOnly(tx)
+          ..addColumns([tx.transactionPk, tx.dateCreated, tx.amount])
+          ..where(tx.walletFk.equals(walletPk) & tx.paid.equals(true)))
+        .get();
+    double sum = 0;
+    for (final l in lines) {
+      final pk = l.read(tx.transactionPk)!;
+      if (taken.contains(pk) || (l.read(tx.dateCreated)!.isBefore(end) && linkDay(links[pk])?.isBefore(end) != false))
+        sum += l.read(tx.amount)!;
+    }
     if (mounted) setState(() => appBalance = (sum * 100).round());
   }
 

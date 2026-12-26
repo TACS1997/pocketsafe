@@ -15,10 +15,8 @@ Future<FinanceDatabase> constructDb(String dbName,
     // for your app.
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, dbName + '.sqlite'));
-    // return NativeDatabase(file);
-    QueryExecutor foregroundExecutor = NativeDatabase(file);
-    QueryExecutor backgroundExecutor = NativeDatabase.createInBackground(file);
-    return MultiExecutor(read: foregroundExecutor, write: backgroundExecutor);
+    // PocketSafe: reads in the background too; on the UI thread the big ones froze the screen
+    return NativeDatabase.createInBackground(file);
   });
   return FinanceDatabase(db);
 }
