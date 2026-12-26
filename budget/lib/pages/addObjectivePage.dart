@@ -1,7 +1,7 @@
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/autoFeatures.dart' show psRoundUpGoals, psRoundUps, psSetRoundUpGoal;
 import 'package:budget/pocketsafe/autoSettings.dart' show RoundUpGoalRow;
-import 'package:budget/pocketsafe/people.dart' show LoanPersonSetting, LoanKindSetting, setPsLoanKind, psIsPersonDebt;
+import 'package:budget/pocketsafe/people.dart' show psCountsDown, setPsCountsDown, LoanPersonSetting, LoanKindSetting, setPsLoanKind, psIsPersonDebt;
 import 'package:budget/pocketsafe/sharingPage.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/widgets/settingsContainers.dart';
@@ -775,6 +775,20 @@ class _AddObjectivePageState extends State<AddObjectivePage>
                     objectivePk: widget.objective!.objectivePk,
                     // a debt of type Loan is with an entity (bank, lender) instead of a person
                     entity: widget.objective!.income == false && !psIsPersonDebt(widget.objective!.objectivePk)),
+              ),
+            ),
+          // PocketSafe: count down what's left instead of up what's paid
+          if (widget.objective != null && widget.objective!.type == ObjectiveType.loan && !getIsDifferenceOnlyLoan(widget.objective!))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 20),
+                child: SettingsContainerSwitch(
+                  title: "ps-loan-countdown".tr(),
+                  description: "ps-loan-countdown-desc".tr(),
+                  icon: Icons.trending_down_rounded,
+                  initialValue: psCountsDown(widget.objective!.objectivePk),
+                  onSwitched: (on) => setPsCountsDown(widget.objective!.objectivePk, on),
+                ),
               ),
             ),
           // PocketSafe: what I owe → which section of Debts (Loans or Debts to people)

@@ -18,6 +18,7 @@ import 'package:budget/pocketsafe/debts.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:budget/widgets/util/appLinks.dart';
 import 'package:budget/pocketsafe/native.dart';
+import 'package:budget/pocketsafe/statementPage.dart' show openStatementCheck;
 import 'package:budget/pocketsafe/caughtInfo.dart';
 import 'package:budget/pocketsafe/autoFeatures.dart' show psRuleFor;
 import 'package:budget/database/tables.dart';
@@ -139,6 +140,9 @@ Future syncCaught() async {
     final int? editId = await takeCaughtEdit();
     final Caught? edit = all.where((c) => c.id == editId).firstOrNull;
     if (edit != null) syncEdit(edit); // not awaited: the page stays open without holding up the next sync
+    // A statement opened or shared from the email, or "Add" on "Your statement arrived" ("" = choose the file)
+    final String? statement = await pocketSafeChannel.invokeMethod<String>("takeStatement");
+    if (statement != null) openStatementCheck(context, path: statement.isEmpty ? null : statement);
   } finally {
     _syncing = false;
   }

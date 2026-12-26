@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/people.dart' show psShownProgress;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/objectivesListPage.dart';
@@ -254,9 +255,9 @@ class ObjectivePercentTag extends StatelessWidget {
               defaultColor: Theme.of(context).colorScheme.primary),
           name: objective.name +
               ": " +
-              convertToPercent(percentageTowardsGoal * 100,
+              convertToPercent(psShownProgress(objective, percentageTowardsGoal) * 100,
                   numberDecimals: 0, useLessThanZero: true),
-          progress: percentageTowardsGoal,
+          progress: psShownProgress(objective, percentageTowardsGoal),
         );
       },
     );

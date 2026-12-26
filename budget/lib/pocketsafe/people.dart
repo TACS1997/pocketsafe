@@ -352,6 +352,21 @@ bool psIsPersonDebt(String objectivePk) {
   return k == null ? (loanPerson(objectivePk) != null && !loanPerson(objectivePk)!.entity) : k == "debt";
 }
 
+/// A loan can count down instead of up (psLoanCountdown {pk: true}, chosen on its page): the amount is what's left, and
+/// the percentage and the bar start full and reach zero when it's paid.
+bool psCountsDown(String objectivePk) => (appStateSettings["psLoanCountdown"] ?? {})[objectivePk] == true;
+
+Future setPsCountsDown(String objectivePk, bool on) async {
+  final m = Map<String, dynamic>.from(appStateSettings["psLoanCountdown"] ?? {});
+  on ? m[objectivePk] = true : m.remove(objectivePk);
+  await updateSettings("psLoanCountdown", m, updateGlobalState: true);
+}
+
+bool psShowTotal(Objective o) => !psCountsDown(o.objectivePk) && appStateSettings["showTotalSpentForObjective"] == true;
+
+/// The part (0 to 1) shown for a goal or loan whose real progress is [done].
+double psShownProgress(Objective o, double done) => psCountsDown(o.objectivePk) ? (1 - done).clamp(0.0, 1.0).toDouble() : done;
+
 /// What a loan card says it is.
 String psLoanLabel(Objective o) =>
     (o.income ? "lent" : psIsPersonDebt(o.objectivePk) ? "borrowed" : "loan").tr();

@@ -26,7 +26,8 @@ void main() {
     expect(r.rows[1].news, {RowNews.amount, RowNews.note});
     expect(r.rows[2].entry!.item, "c");
     expect(r.rows[2].news, {RowNews.date});
-    expect(r.appOnly.map((e) => e.item).toList(), ["d"]);
+    expect(r.appOnly.map((e) => e.item).toList(), ["d", "e"]); // the whole month is compared once it's over
+    expect(checkStatement(rows, app, today: d(15)).appOnly.map((e) => e.item).toList(), ["d"]);
   });
 
   test("a scheduled direct debit is found and paid, not added twice", () {
@@ -60,6 +61,29 @@ void main() {
     expect(checkStatement([coffee], [checked]).rows.single.state, RowState.ok);
     final next = checkStatement([StatementRow(d(4), "Cafe Central", "Cafe Central", -110)], [checked]);
     expect(next.rows.single.state, RowState.maybe);
+  });
+
+  test("a month's statement: its month, even with lines valued a day or two outside it", () {
+    StatementRow r(int m, int day) => StatementRow(DateTime(2026, m, day), "", "a", -100);
+    final today = DateTime(2026, 12, 4);
+    final november = (DateTime(2026, 11, 1), DateTime(2026, 11, 30));
+    expect(statementPeriod([r(11, 3), r(11, 27)], today: today), november);
+    expect(statementPeriod([r(10, 31), r(11, 3), r(12, 1)], today: today), november);
+    expect(statementPeriod([r(12, 1), r(12, 3)], today: today), (DateTime(2026, 12, 1), DateTime(2026, 12, 3))); // not over yet
+    expect(statementPeriod([r(9, 10), r(11, 12)], today: today), (DateTime(2026, 9, 10), DateTime(2026, 11, 12)));
+  });
+
+  test("lines dated in the next month: the same shop is matched, another name is asked, the rest is left alone", () {
+    final next = DateTime(2026, 12, 1);
+    final rows = [StatementRow(d(15), "Lidl", "Lidl", -500), StatementRow(d(29), "Galp", "Galp", -4000), StatementRow(d(30), "Padaria", "Padaria", -300)];
+    final r = checkStatement(rows, [
+      AppEntry("galp", next, -4000, "Galp"),
+      AppEntry("other", next, -300, "Pequeno-almoço"),
+      AppEntry("december", DateTime(2026, 12, 3), -999, "Cinema"),
+      AppEntry("october", DateTime(2026, 11, 1), -120, "Café", link: "2026-10-31|-120"), // checked on the statement before
+    ]);
+    expect(r.rows.map((x) => x.state).toList(), [RowState.missing, RowState.news, RowState.maybe]);
+    expect(r.appOnly, isEmpty);
   });
 
   test("closing balance, either order, null when lines don't follow", () {

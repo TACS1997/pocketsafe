@@ -40,15 +40,15 @@ void main() {
   Future<Transaction> named(String name) async =>
       (await database.select(database.transactions).get()).singleWhere((t) => t.name == name);
 
-  final rows = [
-    StatementRow(d(3), "Compra Continente", "Continente", -1240, 98760),
-    StatementRow(d(9), "Cobranca SDD EDP Comercial", "EDP Comercial", -4520, 94240),
-    StatementRow(d(10), "Compra Cafe Central", "Cafe Central", -120, 94120),
-    StatementRow(d(12), "Compra Lidl", "Lidl", -2318, 91802),
-  ];
-
-  Future<void> start(WidgetTester t) async {
+  Future<void> start(WidgetTester t, {bool private = false, String bankText = "Compra Cafe Central", DateTime? coffeeDay, List<StatementRow>? rows}) async {
+    rows ??= [
+      StatementRow(d(3), "Compra Continente", "Continente", -1240, 98760),
+      StatementRow(d(9), "Cobranca SDD EDP Comercial", "EDP Comercial", -4520, 94240),
+      StatementRow(d(10), bankText, bankText == "Compra Cafe Central" ? "Cafe Central" : "Cafe Bica Dupla", -120, 94120),
+      StatementRow(d(12), "Compra Lidl", "Lidl", -2318, 91802),
+    ];
     appStateSettings = await getDefaultPreferences();
+    appStateSettings["psPrivacy"] = private;
     database = FinanceDatabase(NativeDatabase.memory());
     await database.createOrUpdateWallet(defaultWallet());
     await database.createOrUpdateCategory(insert: true, TransactionCategory(categoryPk: "1", name: "Bills", iconName: "groceries.png", dateCreated: DateTime(2026), order: 0, income: false));
@@ -56,7 +56,7 @@ void main() {
     await addLine("Start", 100000, d(1));
     await addLine("Continente", -1240, d(3).add(Duration(hours: 9)));
     await addLine("EDP Comercial", -4520, d(6), paid: false, note: "contract 1");
-    await addLine("Cafe Central", -110, d(9));
+    await addLine("Cafe Central", -110, coffeeDay ?? d(9));
     await addLine("Cinema", -700, d(8));
     rootBundle.clear();
     t.view.physicalSize = const Size(1080, 2340);
@@ -73,7 +73,7 @@ void main() {
           builder: (_, child) => WatchSelectedWalletPk(child: WatchAllWallets(child: child!)),
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StatementCheckPage(rows: rows, addsUp: true, walletPk: "0"))),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StatementCheckPage(rows: rows!, addsUp: true, walletPk: "0"))),
               child: Text("open"),
             ),
           ),
@@ -100,32 +100,51 @@ void main() {
 
   testWidgets("each kind of line is shown, and can be settled", (t) async {
     await start(t);
-    expect(find.text("To do 3"), findsOneWidget);
-    expect(find.text("Checked 1"), findsOneWidget);
-    expect(find.text("Only in the app 1"), findsOneWidget);
+    expect(find.text("Review 2"), findsOneWidget);
+    expect(find.text("New 1"), findsOneWidget);
+    expect(find.text("Right 1"), findsOneWidget);
+    expect(find.text("App only 2"), findsOneWidget); // Start and Cinema
+    // the balances at the end of the month: 1000 - 12.40 - 1.10 - 7
+    expect(find.text("Bank, Nov 30"), findsOneWidget);
+    expect(find.text("€918.02"), findsOneWidget);
+    expect(find.text("€979.50"), findsOneWidget);
 
-    // scheduled direct debit: paid, on the bank's day, own name and note kept
-    await tapText(t, "EDP Comercial");
+    // other amount: "It's this one" takes the bank's amount and the header follows
+    await t.tap(find.text("It's this one"));
+    await t.pumpAndSettle();
+    expect((await named("Cafe Central")).amount, -1.20);
+    expect(find.text("€979.40"), findsOneWidget);
+
+    // scheduled direct debit: paid, own date kept because its cell was tapped, own note kept
+    await tapText(t, "Nov 6");
     await tapText(t, "Update");
     final edp = await named("EDP Comercial");
-    expect((edp.paid, edp.dateCreated.day, edp.categoryFk), (true, 9, categoryPk));
+    expect((edp.paid, edp.dateCreated.day, edp.categoryFk), (true, 6, categoryPk));
     expect(edp.note, startsWith("contract 1"));
+    expect(find.text("€934.20"), findsOneWidget);
 
-    // other amount: asked, then the bank's amount is taken
-    await tapText(t, "Cafe Central");
-    await tapText(t, "It's this one");
-    await tapText(t, "Update");
-    expect((await named("Cafe Central")).amount, -1.20);
-
-    expect(find.text("To do 1"), findsOneWidget);
-    expect(find.text("Checked 3"), findsOneWidget);
+    expect(find.text("Review 0"), findsOneWidget);
+    expect(find.text("Right 3"), findsOneWidget);
+    await tapText(t, "New 1");
+    expect(find.text("Lidl"), findsOneWidget);
     expect((await database.select(database.transactions).get()).length, 5); // nothing doubled
+    await close(t);
+  });
+
+  testWidgets("the bank's text can be changed before it goes in the note", (t) async {
+    await start(t, bankText: "Compra Bica Dupla");
+    await t.tap(find.byIcon(Icons.edit_rounded).first);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), "Two coffees");
+    await tapText(t, "Save");
+    await t.tap(find.text("It's this one"));
+    await t.pumpAndSettle();
+    expect((await named("Cafe Central")).note, "Two coffees");
     await close(t);
   });
 
   testWidgets("keeping mine changes nothing and is remembered", (t) async {
     await start(t);
-    await tapText(t, "EDP Comercial");
     await tapText(t, "Keep mine");
     final edp = await named("EDP Comercial");
     expect((edp.paid, edp.dateCreated.day, edp.note), (false, 6, "contract 1"));
@@ -133,13 +152,18 @@ void main() {
     await close(t);
   });
 
+  testWidgets("a payment dated the next month but matched counts in the month's balance", (t) async {
+    await start(t, coffeeDay: DateTime(2026, 12, 1), rows: [
+      StatementRow(d(12), "Compra Lidl", "Lidl", -2318, 1000),
+      StatementRow(d(30), "Compra Cafe Central", "Cafe Central", -110, 890),
+    ]);
+    expect(find.text("€979.50"), findsOneWidget);
+    await close(t);
+  });
+
   testWidgets("privacy mode hides the amounts", (t) async {
-    await start(t);
-    expect(find.textContaining("12.40"), findsNothing); // checked line, not under To do
-    expect(find.textContaining("23.18"), findsWidgets);
-    appStateSettings["psPrivacy"] = true;
-    await tapText(t, "Checked 1");
-    expect(find.textContaining("12.40"), findsNothing);
+    await start(t, private: true);
+    expect(find.textContaining("€"), findsNothing);
     expect(find.text(psMask), findsWidgets);
     await close(t);
   });

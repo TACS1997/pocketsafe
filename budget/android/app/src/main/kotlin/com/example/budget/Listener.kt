@@ -26,6 +26,16 @@ class PaymentListener : NotificationListenerService() {
             // The subject is the notification's text; the big text repeats it with the start of the email.
             val subject = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
             val body = if (text.startsWith(subject)) text else "$subject\n$text"
+            statementEmail(body)?.let { month ->
+                CatchStore.mark(this, "heard:$pkg")
+                // Mail apps post the same email again and again: once per sender and month.
+                val key = "statement:$title:$month"
+                if (sbn.postTime - CatchStore.markOf(this, key) > 20 * 86_400_000L) {
+                    CatchStore.mark(this, key)
+                    Notify.askStatement(this, month, pkg)
+                }
+                return
+            }
             val d = directDebit(title, body, java.time.LocalDate.now()) ?: return
             CatchStore.mark(this, "heard:$pkg")
             val id = CatchStore.addDebit(this, pkg, "$title\n$body", d, sbn.postTime) ?: return

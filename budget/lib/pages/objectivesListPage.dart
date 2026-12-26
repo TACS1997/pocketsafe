@@ -1,6 +1,6 @@
 import 'package:budget/pocketsafe/features.dart' show psOn;
 import 'package:budget/pocketsafe/analysis.dart' show perMonthNeeded, monthsUntil;
-import 'package:budget/pocketsafe/people.dart' show SharedBadge, psIsPersonDebt, psLoanLabel;
+import 'package:budget/pocketsafe/people.dart' show SharedBadge, psIsPersonDebt, psLoanLabel, psShowTotal, psShownProgress;
 import 'package:budget/pocketsafe/negativeRed.dart';
 import 'package:budget/pocketsafe/cardColours.dart';
 import 'package:budget/colors.dart';
@@ -629,8 +629,7 @@ class ObjectiveContainer extends StatelessWidget {
                                 String amountSpentLabel =
                                     getObjectiveAmountSpentLabel(
                                   context: context,
-                                  showTotalSpent: appStateSettings[
-                                      "showTotalSpentForObjective"],
+                                  showTotalSpent: psShowTotal(objective),
                                   objectiveAmount: objectiveAmount,
                                   totalAmount: totalAmount,
                                   objective: objective,
@@ -661,6 +660,7 @@ class ObjectiveContainer extends StatelessWidget {
                                           bottom: 2),
                                       child: TextFont(
                                         text: objectiveRemainingAmountText(
+                                          showTotalSpent: psShowTotal(objective),
                                           objectiveAmount: objectiveAmount,
                                           totalAmount: totalAmount,
                                           context: context,
@@ -710,7 +710,7 @@ class ObjectiveContainer extends StatelessWidget {
                                       Theme.of(context).colorScheme.primary,
                                 ),
                                 ghostPercent: 0,
-                                percent: percentageTowardsGoal * 100,
+                                percent: psShownProgress(objective, percentageTowardsGoal) * 100,
                                 todayPercent: -1,
                                 showToday: false,
                                 yourPercent: 0,

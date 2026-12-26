@@ -30,6 +30,25 @@ class AppEntry<T> {
   final String? link; // the statement row it was checked against before
 }
 
+/// The days a statement is about. A month's statement covers the whole month (its first and last days may have had no
+/// movements), but can carry a line or two valued a few days into the next month, or left from the one before.
+/// A file over several months, or of a month not over yet, covers just its own dates.
+(DateTime, DateTime) statementPeriod(List<StatementRow> rows, {DateTime? today}) {
+  final days = [for (final r in rows) DateTime(r.date.year, r.date.month, r.date.day)]..sort();
+  final first = days.first, last = days.last;
+  var from = DateTime(first.year, first.month), to = DateTime(last.year, last.month);
+  if (from != to && last.day <= 5) to = DateTime(to.year, to.month - 1);
+  if (from != to && first.day >= 26) from = DateTime(from.year, from.month + 1);
+  final end = DateTime(to.year, to.month + 1, 0);
+  return from == to && end.isBefore(today ?? DateTime.now()) ? (from, end) : (first, last);
+}
+
+/// The day of the statement row an app line was checked against before ([AppEntry.link]).
+DateTime? linkDay(String? link) {
+  final d = link?.split("|").first.split("-").map(int.tryParse).toList();
+  return d == null || d.length != 3 || d.contains(null) ? null : DateTime(d[0]!, d[1]!, d[2]!);
+}
+
 /// ok = recorded, the bank adds nothing · news = recorded, the bank knows more · maybe = ask · missing = not in the app
 enum RowState { ok, news, maybe, missing }
 
@@ -47,7 +66,7 @@ class RowCheck<T> {
 class StatementCheck<T> {
   StatementCheck(this.rows, this.appOnly);
   final List<RowCheck<T>> rows;
-  final List<AppEntry<T>> appOnly; // paid, in the statement's dates but not on it
+  final List<AppEntry<T>> appOnly; // paid, in the statement's period but not on it
 }
 
 int _days(DateTime a, DateTime b) =>
@@ -90,8 +109,10 @@ List<AppEntry<T>> rowCandidates<T>(StatementRow row, Iterable<AppEntry<T>> free)
 /// 1. Lines checked against this same row on an earlier statement. 2. Same amount within 7 days, closest name and
 /// date first over the whole statement. 3. Same shop within 3 days with another amount: asked, never assumed.
 /// Lines already checked against another row are only offered, so a repeated coffee isn't mistaken for last week's.
-StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> app) {
+StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> app, {DateTime? today}) {
   if (rows.isEmpty) return StatementCheck([], []);
+  final (start, end) = statementPeriod(rows, today: today);
+  bool inPeriod(DateTime d) => !d.isBefore(start) && d.isBefore(DateTime(end.year, end.month, end.day + 1));
   final used = <AppEntry<T>>{};
   final result = List<RowCheck<T>?>.filled(rows.length, null);
   void take(int i, AppEntry<T> e, RowState state, Set<RowNews> news) {
@@ -117,6 +138,7 @@ StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> a
     // No name in common: sure only when it's near and nothing else is as near.
     final unsure = !_sameShop(rows[i], e) &&
         (_days(e.date, rows[i].date) > 3 ||
+            !inPeriod(e.date) || // another month's, unless the name says it's the same
             pairs.any((p) => p.$1 == i && p.$2 != e && p.$3 == cost && !used.contains(p.$2)));
     final news = rowNews(rows[i], e);
     take(i, e, unsure ? RowState.maybe : (news.isEmpty ? RowState.ok : RowState.news), news);
@@ -130,10 +152,8 @@ StatementCheck<T> checkStatement<T>(List<StatementRow> rows, List<AppEntry<T>> a
     e == null ? result[i] = RowCheck(rows[i], RowState.missing) : take(i, e, RowState.maybe, rowNews(rows[i], e));
   }
 
-  final first = rows.map((r) => r.date).reduce((a, b) => a.isBefore(b) ? a : b);
-  final last = rows.map((r) => r.date).reduce((a, b) => a.isAfter(b) ? a : b);
   final appOnly = app
-      .where((e) => !used.contains(e) && e.paid && !e.date.isBefore(first) && e.date.isBefore(DateTime(last.year, last.month, last.day + 1)))
+      .where((e) => !used.contains(e) && e.paid && inPeriod(e.date) && inPeriod(linkDay(e.link) ?? e.date)) // not on another statement
       .toList();
   return StatementCheck(result.cast<RowCheck<T>>(), appOnly);
 }

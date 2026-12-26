@@ -24,6 +24,17 @@ class DirectDebitTest {
     @Test fun amountOnlyInTheEmail() = assertEquals(DirectDebit("Água", 0, LocalDate.of(2026, 12, 31)),
         directDebit("Água", "Débito directo agendado para 31-12-2026", today))
 
+    /** The first text is the start of the owner's real email. */
+    @Test fun statementEmails() {
+        assertEquals(12, statementEmail("Extrato\nCaro Cliente,\n\nEnviamos-lhe o extrato 12/2026 da sua conta do mês dezembro em formato digital."))
+        assertEquals(12, statementEmail("Extrato digital\nCaro Cliente, Enviamos-lhe o extrato 12/20… da sua conta do mês dezembro"))
+        assertEquals(3, statementEmail("O extrato da sua conta de março já está disponível"))
+        assertEquals(0, statementEmail("Já tem o seu extrato bancário da conta 123"))
+        assertNull(statementEmail("Via Verde: extrato mensal de dezembro"))
+        assertNull(statementEmail("A sua conta foi criada"))
+        assertNull(directDebit("novobanco", "Enviamos-lhe o extrato 12/2026 da sua conta do mês dezembro em formato digital.", today))
+    }
+
     @Test fun otherEmails() {
         assertNull(directDebit("Loja", "A sua encomenda de 45,20 € foi enviada", today))
         assertNull(directDebit("EDP", "Adira ao débito direto e ganhe 10 €", today))

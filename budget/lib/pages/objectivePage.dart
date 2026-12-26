@@ -1,3 +1,4 @@
+import 'package:budget/pocketsafe/people.dart' show psCountsDown, psShowTotal, psShownProgress;
 import 'package:budget/pocketsafe/splitSync.dart' show SplitLinesList;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -77,17 +78,17 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
   final ConfettiController confettiController = ConfettiController();
   bool hasPlayedConfetti = false;
 
-  bool showTotalSpent = appStateSettings["showTotalSpentForObjective"];
+  bool get countsDown => psCountsDown(widget.objective.objectivePk);
+  bool get showTotalSpent => psShowTotal(widget.objective);
 
-  _swapTotalSpentDisplay() {
-    setState(() {
-      showTotalSpent = !showTotalSpent;
-    });
-    updateSettings(
+  _swapTotalSpentDisplay() async {
+    if (countsDown) return; // always what's left
+    await updateSettings(
       "showTotalSpentForObjective",
-      showTotalSpent,
+      !showTotalSpent,
       updateGlobalState: true,
     );
+    if (mounted) setState(() {});
   }
 
   @override
@@ -301,7 +302,7 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
                                         aspectRatio: 1,
                                         child: AnimatedCircularProgress(
                                           percent: clampDouble(
-                                              percentageTowardsGoal, 0, 1),
+                                              psShownProgress(widget.objective, percentageTowardsGoal), 0, 1),
                                           backgroundColor: Theme.of(context)
                                               .colorScheme
                                               .secondaryContainer,
@@ -353,7 +354,7 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
                                   getIsDifferenceOnlyLoan(widget.objective)
                                       ? SizedBox.shrink()
                                       : CountNumber(
-                                          count: percentageTowardsGoal * 100,
+                                          count: psShownProgress(widget.objective, percentageTowardsGoal) * 100,
                                           duration:
                                               Duration(milliseconds: 1000),
                                           initialCount: (0),
@@ -362,7 +363,7 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
                                               text: convertToPercent(
                                                 value,
                                                 finalNumber:
-                                                    percentageTowardsGoal * 100,
+                                                    psShownProgress(widget.objective, percentageTowardsGoal) * 100,
                                                 useLessThanZero: true,
                                               ),
                                               fontSize: 28,
@@ -451,6 +452,7 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
                                                         child: TextFont(
                                                           text:
                                                               objectiveRemainingAmountText(
+                                                            showTotalSpent: showTotalSpent,
                                                             objectiveAmount:
                                                                 objectiveAmount,
                                                             totalAmount:
@@ -671,13 +673,14 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
 }
 
 String objectiveRemainingAmountText({
+  required bool showTotalSpent,
   required double objectiveAmount,
   required double totalAmount,
   required BuildContext context,
 }) {
   String result = '';
 
-  if (appStateSettings["showTotalSpentForObjective"] == false) {
+  if (!showTotalSpent) {
     if (totalAmount > objectiveAmount) {
       result = " " + "over".tr() + " ";
     } else {

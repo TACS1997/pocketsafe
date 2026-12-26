@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:budget/colors.dart';
-import 'package:budget/pocketsafe/people.dart' show psIsPersonDebt;
+import 'package:budget/pocketsafe/people.dart' show psIsPersonDebt, psShowTotal;
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addObjectivePage.dart';
@@ -275,8 +275,7 @@ class _EditObjectivesPageState extends State<EditObjectivesPage> {
                                   builder: (double objectiveAmount,
                                       double totalAmount,
                                       double percentageTowardsGoal) {
-                                    bool showTotalSpent = appStateSettings[
-                                        "showTotalSpentForObjective"];
+                                    bool showTotalSpent = psShowTotal(objective);
                                     String amountSpentLabel =
                                         getObjectiveAmountSpentLabel(
                                       objective: objective,
@@ -287,6 +286,7 @@ class _EditObjectivesPageState extends State<EditObjectivesPage> {
                                     );
                                     String amountRemainingLabel =
                                         objectiveRemainingAmountText(
+                                      showTotalSpent: showTotalSpent,
                                       objectiveAmount: objectiveAmount,
                                       totalAmount: totalAmount,
                                       context: context,

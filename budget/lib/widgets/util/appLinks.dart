@@ -286,6 +286,8 @@ Future processMessageToParse(
 Future executeAppLink(BuildContext? context, Uri uri,
     {Function(dynamic)? onDebug}) async {
   if (appStateSettings["hasOnboarded"] != true) return;
+  // PocketSafe: a file opened with the app (a statement), not one of these links
+  if (uri.scheme == "content" || uri.scheme == "file") return;
   if (!appLinksThrottler.canProceed()) return;
 
   String endPoint = getApiEndpoint(uri);

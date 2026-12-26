@@ -36,9 +36,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 
 /// Picks a bank statement PDF, reads it on the phone and opens the check page. Nothing is changed without a tap.
-Future openStatementCheck(BuildContext context) async {
-  final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ["pdf", "csv"]);
-  final String? path = picked?.files.single.path;
+/// [path]: a file already chosen (opened or shared from the email).
+Future openStatementCheck(BuildContext context, {String? path}) async {
+  path ??= (await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ["pdf", "csv"]))?.files.single.path;
   if (path == null) return;
   if (path.toLowerCase().endsWith(".csv")) {
     // Bank CSV exports: UTF-8, or Windows-1252 from older bank sites
@@ -126,20 +126,19 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   final Map<StatementRow, RowCheck<Transaction>> now = {}; // rows answered under "Is it this one?"
   final Map<StatementRow, String> done = {}; // row → the ✓ text's key
   final Map<StatementRow, Set<RowNews>> skip = {}; // bank details unticked by the user
-  final Set<StatementRow> createNew = {}; // "Is it this one?" answered with Create new
+  final Map<StatementRow, String> bankNote = {}; // the bank's text as changed by the user, for the note
   final Map<String, Transaction?> opened = {}; // app-only lines edited from here (null = deleted)
   final Set<String> taken = {}; // app lines matched to a row
   int? appBalance;
-  String filter = "todo"; // todo | app | ok | all
-  Object? openLine; // the line whose actions are open: a StatementRow, or an app-only line's pk
+  late final (DateTime, DateTime) period = statementPeriod(widget.rows);
+  String tab = "review"; // review | new | ok | app
   final Map<StatementRow, String> suggested = {}; // category each missing line would get
   bool busy = false;
 
   RowCheck<Transaction> current(RowCheck<Transaction> r) => now[r.row] ?? r;
-  /// To be created: not in the app, answered with Create new, or its only guess was used for another row.
+  /// To be created: not in the app, or its only guess was used for another row.
   bool isMissing(RowCheck<Transaction> original) =>
       original.state == RowState.missing ||
-      createNew.contains(original.row) ||
       (original.state == RowState.maybe && now[original.row] == null && taken.contains(original.entry!.item.transactionPk));
   String get newMode => appStateSettings["psStatementNew"] ?? "button";
 
@@ -178,8 +177,10 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     if (!mounted) return;
     setState(() {
       check = c;
-      if (c.rows.every((r) => r.state == RowState.ok)) filter = "all";
-      openLine = (c.rows.where((r) => r.state != RowState.ok).toList()..sort((a, b) => b.row.date.compareTo(a.row.date))).firstOrNull?.row;
+      final states = {for (final r in c.rows) r.state};
+      tab = states.contains(RowState.news) || states.contains(RowState.maybe)
+          ? "review"
+          : states.contains(RowState.missing) ? "new" : c.appOnly.isNotEmpty ? "app" : "ok";
     });
     if (newMode == "open") run(() => addAll(ask: false));
   }
@@ -196,13 +197,16 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
     await updateSettings("psStatementLinks", links, updateGlobalState: false);
   }
 
-  /// The account's balance in the app at the end of the statement's last day.
+  /// The account's balance in the app at the end of the statement: its lines up to then, plus the ones matched to it
+  /// that you dated a little later, minus the ones already found on the next statement.
   Future refreshBalance() async {
-    if (statementClosing(widget.rows) == null) return;
-    final last = widget.rows.map((r) => r.date).reduce((a, b) => a.isAfter(b) ? a : b);
-    final end = DateTime(last.year, last.month, last.day + 1);
-    final all = await allLines();
-    final sum = all.where((t) => t.paid && t.dateCreated.isBefore(end)).fold(0.0, (s, t) => s + t.amount);
+    final end = DateTime(period.$2.year, period.$2.month, period.$2.day + 1);
+    final links = psLearned("psStatementLinks");
+    final sum = (await allLines())
+        .where((t) => t.paid &&
+            (taken.contains(t.transactionPk) ||
+                (t.dateCreated.isBefore(end) && linkDay(links[t.transactionPk])?.isBefore(end) != false)))
+        .fold(0.0, (s, t) => s + t.amount);
     if (mounted) setState(() => appBalance = (sum * 100).round());
   }
 
@@ -210,10 +214,11 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   Future update(RowCheck<Transaction> r) async {
     final news = r.news.difference(skip[r.row] ?? {});
     final pk = r.entry!.item.transactionPk;
+    taken.add(pk);
     if (news.contains(RowNews.paid)) await markAsPaid(transaction: r.entry!.item); // also creates the next repeat
     final t = await database.getTransactionFromPk(pk);
     final d = r.row.date;
-    final note = [if (t.note.trim().isNotEmpty) t.note, r.row.description].join("\n");
+    final note = [if (t.note.trim().isNotEmpty) t.note, noteOf(r.row)].join("\n");
     await database.createOrUpdateTransaction(t.copyWith(
       amount: news.contains(RowNews.amount) ? r.row.cents / 100 : null,
       dateCreated: news.contains(RowNews.date)
@@ -311,6 +316,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   }
 
   Future added(StatementRow r, Transaction t) async {
+    taken.add(t.transactionPk);
     suggested[r] = t.subCategoryFk ?? t.categoryFk;
     // Saved in another account: not this statement's line to compare next time.
     if (t.walletFk == walletPk) await link({t.transactionPk: r});
@@ -370,147 +376,166 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   String appLine(AppEntry<Transaction> e) =>
       caughtMoney(context, e.cents) + ", " + day(e.date) + (e.paid ? "" : ", " + "ps-statement-scheduled".tr());
 
-  String newsText(RowCheck<Transaction> r, RowNews n) => switch (n) {
-        RowNews.amount => "ps-statement-news-amount".tr(namedArgs: {"from": caughtMoney(context, r.entry!.cents), "to": caughtMoney(context, r.row.cents)}),
-        RowNews.date => "ps-statement-news-date".tr(namedArgs: {"from": day(r.entry!.date), "to": day(r.row.date)}),
-        RowNews.paid => "ps-statement-news-paid".tr(),
-        RowNews.name => "ps-statement-news-name".tr(namedArgs: {"name": shownTitle(r.row)}),
-        RowNews.note => "ps-statement-news-note".tr(namedArgs: {"text": r.row.description}),
-      };
+  /// The bank's text that would go in the note, as you left it.
+  String noteOf(StatementRow r) => bankNote[r] ?? r.description;
 
-  /// One line of the list, as on a bank statement: category, name with what's left to do under it, amount.
-  /// A tap opens [open] (what can be done) under the line; without it there's nothing to do.
-  Widget line(Object key, {required String title, required String status, required int cents, String? categoryPk, bool ok = false, List<Widget>? open}) {
+  Future editNote(StatementRow r) async {
+    final text = TextEditingController(text: noteOf(r));
+    final bool? save = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text("ps-statement-note-edit".tr()),
+        content: TextField(controller: text, autofocus: true, minLines: 1, maxLines: 5),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text("cancel".tr())),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text("save".tr())),
+        ],
+      ),
+    );
+    if (save != true || !mounted) return;
+    setState(() {
+      final off = {...?skip[r]};
+      // emptied: nothing to add to the note
+      text.text.trim().isEmpty ? off.add(RowNews.note) : off.remove(RowNews.note);
+      if (text.text.trim().isNotEmpty) bankNote[r] = text.text.trim();
+      skip[r] = off;
+    });
+  }
+
+  Widget icon(String? categoryPk) => categoryPk != null
+      ? CategoryIcon(categoryPk: categoryPk, size: 24, sizePadding: 18, borderRadius: 14, margin: EdgeInsetsDirectional.zero, canEditByLongPress: false)
+      : Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(14)),
+          child: Icon(Icons.question_mark_rounded, size: 20, color: Theme.of(context).colorScheme.onSecondaryContainer),
+        );
+
+  /// A line with nothing to compare: new, checked, or only in the app.
+  Widget line(Object key,
+      {required String title, required String text, required int cents, String? categoryPk, bool ok = false, IconData? action, VoidCallback? onTap}) {
     final scheme = Theme.of(context).colorScheme;
-    final expanded = open != null && openLine == key;
     return Padding(
       key: ObjectKey(key),
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 2),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
       child: Tappable(
         borderRadius: 16,
-        color: expanded ? scheme.secondaryContainer.withOpacity(0.45) : Colors.transparent,
-        onTap: open == null ? null : () => setState(() => openLine = expanded ? null : key),
+        color: Colors.transparent,
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              if (categoryPk != null)
-                CategoryIcon(categoryPk: categoryPk, size: 24, sizePadding: 18, borderRadius: 14, margin: EdgeInsetsDirectional.zero, canEditByLongPress: false)
-              else
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(14)),
-                  child: Icon(Icons.question_mark_rounded, size: 20, color: scheme.onSecondaryContainer),
-                ),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  TextFont(text: title, fontSize: 16, fontWeight: FontWeight.bold, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  SizedBox(height: 1),
-                  Row(children: [
-                    if (ok) Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 4),
-                      child: Icon(Icons.check_circle_rounded, size: 15, color: scheme.primary),
-                    ),
-                    Expanded(child: TextFont(text: status, fontSize: 13, maxLines: 2, textColor: ok ? getColor(context, "textLight") : scheme.primary)),
-                  ]),
-                ]),
-              ),
-              SizedBox(width: 10),
-              TextFont(
-                text: caughtMoney(context, cents),
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                textColor: cents > 0 ? getColor(context, "incomeAmount") : getColor(context, "black"),
-              ),
-              if (open != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 4),
-                  child: Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20, color: getColor(context, "textLight")),
-                ),
-            ]),
-            AnimatedSize(
-              duration: MediaQuery.of(context).disableAnimations ? Duration.zero : Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: !expanded
-                  ? SizedBox(width: double.infinity)
-                  : Padding(
-                      padding: const EdgeInsetsDirectional.only(top: 10),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: open),
-                    ),
+          child: Row(children: [
+            icon(categoryPk),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                TextFont(text: title, fontSize: 16, fontWeight: FontWeight.bold, marquee: true),
+                if (text != "") TextFont(text: text, fontSize: 13, textColor: getColor(context, "textLight"), marquee: true),
+              ]),
             ),
+            SizedBox(width: 10),
+            TextFont(
+              text: caughtMoney(context, cents),
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              textColor: cents > 0 ? getColor(context, "incomeAmount") : getColor(context, "black"),
+            ),
+            if (ok || action != null) SizedBox(width: 8),
+            if (ok)
+              Icon(Icons.check_circle_rounded, size: 20, color: scheme.primary)
+            else if (action != null)
+              Icon(action, size: 24, color: scheme.primary),
           ]),
         ),
       ),
     );
   }
 
-  Widget detail(String text) => Padding(
-        padding: const EdgeInsetsDirectional.only(bottom: 8),
-        child: TextFont(text: text, fontSize: 14, maxLines: 6),
-      );
-
-  Widget buttons(List<Widget> list) => Wrap(spacing: 8, runSpacing: 4, children: list);
-
-  Widget rowWidget(RowCheck<Transaction> original) {
-    final r = current(original);
-    final row = r.row;
-    final t = r.entry?.item;
-    final appCategory = t == null ? null : t.subCategoryFk ?? t.categoryFk;
-    final appTitle = (r.entry?.title ?? "").isEmpty ? shownTitle(row) : r.entry!.title;
-    if (original.state == RowState.ok || done[row] != null) {
-      final created = isMissing(original);
-      return line(row,
-          title: created ? shownTitle(row) : appTitle,
-          status: (done[row] ?? "ps-statement-kept").tr(),
-          cents: row.cents,
-          categoryPk: created ? suggested[row] : appCategory,
-          ok: true);
-    }
-    if (isMissing(original))
-      return line(row, title: shownTitle(row), status: "ps-statement-missing".tr(), cents: row.cents, categoryPk: suggested[row], open: [
-        detail(row.description),
-        buttons([
-          FilledButton(onPressed: () => run(() => add(row)), child: Text("add".tr())),
-          if (original.state == RowState.maybe)
-            TextButton(onPressed: () => run(() => pickOther(r)), child: Text("ps-statement-other".tr())),
-        ]),
-      ]);
-    if (r.state == RowState.maybe)
-      return line(row,
-          title: shownTitle(row),
-          status: "ps-statement-guess".tr(namedArgs: {"name": appTitle, "amount": caughtMoney(context, r.entry!.cents)}),
-          cents: row.cents,
-          categoryPk: appCategory,
-          open: [
-            detail("ps-statement-bank".tr() + ": " + shownTitle(row) + ", " + caughtMoney(context, row.cents) + ", " + day(row.date) + "\n" +
-                "ps-statement-app".tr() + ": " + appTitle + ", " + appLine(r.entry!)),
-            buttons([
-              FilledButton(onPressed: () => run(() => choose(row, r.entry!)), child: Text("ps-statement-this".tr())),
-              TextButton(onPressed: () => run(() => pickOther(r)), child: Text("ps-statement-other".tr())),
-              TextButton(onPressed: () => setState(() => createNew.add(row)), child: Text("ps-statement-create".tr())),
-            ]),
-          ]);
-    final off = skip[row] ?? {};
-    return line(row,
-        title: appTitle,
-        status: (r.news.contains(RowNews.paid) ? "ps-statement-status-paid" : "ps-statement-news").tr(),
-        cents: row.cents,
-        categoryPk: appCategory,
-        open: [
-          Wrap(spacing: 8, children: [
-            for (final n in r.news)
-              FilterChip(
-                label: Text(newsText(r, n), maxLines: 2, overflow: TextOverflow.ellipsis),
-                selected: !off.contains(n),
-                onSelected: (on) => setState(() => skip[row] = on ? off.difference({n}) : {...off, n}),
+  /// One detail, bank and app side by side. When they differ, the tinted one is what the line will keep: tap to change.
+  Widget compare(RowCheck<Transaction> r, String label, String bank, String app, RowNews detail, {VoidCallback? onEdit}) {
+    final scheme = Theme.of(context).colorScheme;
+    final differs = r.news.contains(detail);
+    final off = skip[r.row] ?? {};
+    Widget cell(String text, bool isBank) {
+      final chosen = differs && off.contains(detail) != isBank;
+      return Expanded(
+        child: Semantics(
+          button: differs,
+          selected: chosen,
+          child: Tappable(
+            borderRadius: 10,
+            color: chosen ? scheme.secondaryContainer : Colors.transparent,
+            onTap: !differs ? null : () => setState(() => skip[r.row] = isBank ? off.difference({detail}) : {...off, detail}),
+            child: Container(
+              constraints: BoxConstraints(minHeight: differs ? 44 : 32),
+              alignment: AlignmentDirectional.centerStart,
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+              child: TextFont(
+                text: text == "" ? "–" : text,
+                fontSize: 15,
+                fontWeight: chosen ? FontWeight.bold : FontWeight.normal,
+                textColor: chosen ? scheme.onSecondaryContainer : getColor(context, differs ? "textLight" : "black"),
+                marquee: true,
               ),
-          ]),
-          SizedBox(height: 4),
-          buttons([
-            FilledButton(onPressed: off.length == r.news.length ? null : () => run(() => update(r)), child: Text("ps-statement-update".tr())),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(vertical: 2),
+      child: Row(children: [
+        SizedBox(width: 54, child: TextFont(text: label, fontSize: 13, textColor: getColor(context, "textLight"))),
+        cell(bank, true),
+        if (onEdit != null)
+          IconButton(tooltip: "ps-statement-note-edit".tr(), icon: Icon(Icons.edit_rounded, size: 18), onPressed: onEdit),
+        SizedBox(width: 6),
+        cell(app, false),
+      ]),
+    );
+  }
+
+  /// A line of the statement next to the app's: what the bank says, what you have, and which one stays.
+  Widget card(RowCheck<Transaction> r) {
+    final row = r.row;
+    final e = r.entry!;
+    final guess = r.state == RowState.maybe;
+    final off = skip[row] ?? {};
+    final bankTitle = shownTitle(row);
+    Widget head(String text) => Expanded(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 10),
+            child: TextFont(text: text, fontSize: 13, textColor: getColor(context, "textLight")),
+          ),
+        );
+    return Padding(
+      key: ObjectKey(row),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          icon(e.item.subCategoryFk ?? e.item.categoryFk),
+          SizedBox(width: 12),
+          Expanded(child: TextFont(text: guess || e.title.isEmpty ? bankTitle : e.title, fontSize: 17, fontWeight: FontWeight.bold, marquee: true)),
+        ]),
+        SizedBox(height: 6),
+        Row(children: [SizedBox(width: 54), head("ps-statement-bank".tr()), SizedBox(width: 6), head("ps-statement-app".tr())]),
+        compare(r, "ps-statement-amount".tr(), caughtMoney(context, row.cents), caughtMoney(context, e.cents), RowNews.amount),
+        compare(r, "ps-statement-date".tr(), day(row.date), day(e.date), RowNews.date),
+        if (!e.paid) compare(r, "ps-statement-status".tr(), "ps-statement-paid".tr(), "ps-statement-scheduled".tr(), RowNews.paid),
+        if (guess || r.news.contains(RowNews.name)) compare(r, "ps-statement-name".tr(), bankTitle, e.title, RowNews.name),
+        if (r.news.contains(RowNews.note))
+          compare(r, "ps-statement-note".tr(), noteOf(row), e.note.replaceAll("\n", " "), RowNews.note, onEdit: () => editNote(row)),
+        SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          FilledButton(
+            onPressed: !guess && off.containsAll(r.news) ? null : () => run(() => update(r)),
+            child: Text((guess ? "ps-statement-this" : "ps-statement-update").tr()),
+          ),
+          if (guess) ...[
+            TextButton(onPressed: () => run(() => pickOther(r)), child: Text("ps-statement-other".tr())),
+            TextButton(onPressed: () => run(() => add(row)), child: Text("ps-statement-create".tr())),
+          ] else
             TextButton(
               onPressed: () => run(() {
                 skip[row] = {...r.news};
@@ -518,52 +543,131 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
               }),
               child: Text("ps-statement-keep".tr()),
             ),
-          ]),
-        ]);
+        ]),
+        Divider(height: 20, color: getColor(context, "dividerColor")),
+      ]),
+    );
+  }
+
+  Widget rowWidget(RowCheck<Transaction> original) {
+    final r = current(original);
+    final row = r.row;
+    final finished = original.state == RowState.ok || done.containsKey(row);
+    if (!finished && !isMissing(original)) return card(r);
+    final t = finished && done[row] != "ps-statement-was-added" ? r.entry?.item : null; // else it's a new line
+    return line(row,
+        title: t == null || t.name.isEmpty ? shownTitle(row) : t.name,
+        text: finished ? (done[row] ?? "ps-statement-kept").tr() : row.description,
+        cents: row.cents,
+        categoryPk: t == null ? suggested[row] : t.subCategoryFk ?? t.categoryFk,
+        ok: finished,
+        action: Icons.add_circle_outline_rounded,
+        onTap: finished ? null : () => run(() => add(row)));
   }
 
   Widget appOnlyWidget(AppEntry<Transaction> e) {
     final pk = e.item.transactionPk;
     final gone = opened.containsKey(pk) && opened[pk] == null;
     final shown = opened[pk] == null ? e : entryOf(opened[pk]!, const {});
+    // Paid in the month's last days: the bank often books it in the next month.
+    final late = period.$2.difference(shown.date).inDays < 3 && period.$2.difference(period.$1).inDays > 20;
     return line(pk,
         title: shown.title.isEmpty ? "ps-statement-no-name".tr() : shown.title,
-        status: (gone ? "ps-statement-removed" : "ps-statement-app-only").tr(),
+        text: gone ? "ps-statement-removed".tr() : late ? "ps-statement-next".tr() : "",
         cents: shown.cents,
         categoryPk: shown.item.subCategoryFk ?? shown.item.categoryFk,
         ok: gone,
-        open: gone
-            ? null
-            : [
-                detail("ps-statement-app-only-desc".tr()),
-                buttons([FilledButton.tonal(onPressed: () => run(() => openAppOnly(e)), child: Text("ps-statement-open".tr()))]),
-              ]);
+        action: Icons.chevron_right_rounded,
+        onTap: gone ? null : () => run(() => openAppOnly(e)));
   }
 
-  /// The difference to the bank, big; or how many are checked, when the file has no balance.
-  Widget header(int checked) {
+  /// The account at the end of the statement: the bank's balance and the app's, which follows every change made here.
+  Widget header(bool allDone) {
     final bank = statementClosing(widget.rows);
-    final known = bank != null && appBalance != null;
-    final diff = known ? bank - appBalance! : 0;
-    final summary = "ps-statement-summary".tr(namedArgs: {"rows": widget.rows.length.toString(), "ok": checked.toString()});
+    final app = appBalance;
+    final diff = bank == null || app == null ? null : bank - app;
+    final scheme = Theme.of(context).colorScheme;
+    Widget side(String who, String amount) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            TextFont(
+              text: "ps-statement-at".tr(namedArgs: {"who": who.tr(), "day": day(period.$2)}),
+              fontSize: 13,
+              textColor: scheme.onSecondaryContainer,
+              marquee: true,
+            ),
+            TextFont(text: amount, fontSize: 24, fontWeight: FontWeight.bold, textColor: scheme.onSecondaryContainer, marquee: true),
+          ]),
+        );
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (known) ...[
-          TextFont(text: "ps-statement-balance-diff".tr(), fontSize: 14, textColor: getColor(context, "textLight")),
-          Row(children: [
-            Expanded(child: TextFont(text: caughtMoney(context, diff.abs()), fontSize: 34, fontWeight: FontWeight.bold, maxLines: 1, autoSizeText: true)),
-            SizedBox(width: 12),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              TextFont(text: "ps-statement-bank".tr() + " " + caughtMoney(context, bank), fontSize: 14),
-              TextFont(text: "ps-statement-app".tr() + " " + caughtMoney(context, appBalance!), fontSize: 14),
+        Container(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(18)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              side("ps-statement-bank", bank == null ? "–" : caughtMoney(context, bank)),
+              SizedBox(width: 12),
+              side("ps-statement-app", app == null ? "–" : caughtMoney(context, app)),
             ]),
+            if (check != null) ...[
+              SizedBox(height: 8),
+              TextFont(
+                text: bank == null
+                    ? "ps-statement-bank".tr() + ": " + "ps-statement-no-balance".tr()
+                    : diff == 0
+                        ? "ps-statement-balance-ok".tr()
+                        : "ps-statement-diff".tr(namedArgs: {"amount": caughtMoney(context, (diff ?? 0).abs())}),
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                textColor: scheme.onSecondaryContainer,
+              ),
+            ],
           ]),
-          SizedBox(height: 4),
-          TextFont(text: (diff == 0 ? "ps-statement-balance-ok" : "ps-statement-balance-off").tr(), fontSize: 13, maxLines: 4),
-          SizedBox(height: 4),
-        ],
-        if (!known || !widget.addsUp) TextFont(text: summary + (widget.addsUp ? "" : "\n" + "ps-statement-not-checked".tr()), fontSize: known ? 13 : 16, maxLines: 5),
+        ),
+        for (final note in [
+          if (allDone && diff != null && diff != 0) "ps-statement-balance-off",
+          if (!widget.addsUp) "ps-statement-not-checked",
+        ])
+          Padding(padding: const EdgeInsetsDirectional.only(top: 8), child: TextFont(text: note.tr(), fontSize: 13, maxLines: 4)),
+      ]),
+    );
+  }
+
+  Widget tabs(Map<String, int> counts) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      child: Row(children: [
+        for (final e in counts.entries)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: tab == e.key,
+              child: Tappable(
+                color: Colors.transparent,
+                borderRadius: 10,
+                onTap: () => setState(() => tab = e.key),
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(width: 3, color: tab == e.key ? scheme.primary : Colors.transparent)),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: TextFont(
+                      text: "ps-statement-tab-${e.key}".tr(namedArgs: {"n": e.value.toString()}),
+                      fontSize: 15,
+                      fontWeight: tab == e.key ? FontWeight.bold : FontWeight.normal,
+                      textColor: tab == e.key ? scheme.primary : getColor(context, "textLight"),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ]),
     );
   }
@@ -572,16 +676,21 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
   Widget build(BuildContext context) {
     final rows = check?.rows ?? <RowCheck<Transaction>>[];
     bool settled(RowCheck<Transaction> r) => r.state == RowState.ok || done.containsKey(r.row);
+    bool review(RowCheck<Transaction> r) => r.state == RowState.news || r.state == RowState.maybe;
     final appOnly = [for (final e in check?.appOnly ?? <AppEntry<Transaction>>[]) if (!taken.contains(e.item.transactionPk)) e];
-    final checked = rows.where(settled).length;
     final newsLeft = rows.where((r) => !settled(r) && r.state == RowState.news).toList();
-    final counts = {"todo": rows.length - checked, "app": appOnly.length, "ok": checked, "all": rows.length + appOnly.length};
-    // "To do" keeps the ones done on this visit, with their ✓, so the list doesn't move under your finger.
+    final counts = {
+      "review": rows.where((r) => review(r) && !settled(r)).length,
+      "new": rows.where((r) => r.state == RowState.missing && !settled(r)).length,
+      "ok": rows.where(settled).length,
+      "app": appOnly.length,
+    };
+    // Review and New keep the ones done on this visit, with their ✓, so the list doesn't move under your finger.
     final List<(DateTime, String, int, Widget Function())> shown = [
       for (final r in rows)
-        if (filter == "all" || (filter == "todo" && r.state != RowState.ok) || (filter == "ok" && settled(r)))
+        if (tab == "review" ? review(r) : tab == "new" ? r.state == RowState.missing : tab == "ok" && settled(r))
           (r.row.date, r.row.title.toLowerCase(), r.row.cents, () => rowWidget(r)),
-      if (filter == "all" || filter == "app")
+      if (tab == "app")
         for (final e in appOnly) (DateTime(e.date.year, e.date.month, e.date.day), e.title.toLowerCase(), e.cents, () => appOnlyWidget(e)),
     ]..sort((a, b) => sortBy == "title" ? a.$2.compareTo(b.$2) : sortBy == "amount" ? a.$3.compareTo(b.$3) : b.$1.compareTo(a.$1));
     return PageFramework(
@@ -613,7 +722,7 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
           ],
         ),
       ],
-      staticOverlay: waiting.length < 2
+      staticOverlay: tab != "new" || waiting.length < 2
           ? null
           : Align(
               alignment: AlignmentDirectional.bottomCenter,
@@ -624,22 +733,9 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
               ),
             ),
       listWidgets: [
-        header(checked),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 4),
-          child: Row(spacing: 8, children: [
-            for (final f in ["todo", "app", "ok", "all"])
-              if (f != "app" || appOnly.isNotEmpty)
-                ChoiceChip(
-                  showCheckmark: false,
-                  label: Text("ps-statement-filter-$f".tr(namedArgs: {"n": counts[f].toString()})),
-                  selected: filter == f,
-                  onSelected: (_) => setState(() => filter = f),
-                ),
-          ]),
-        ),
-        if (filter == "todo" && newsLeft.length > 1)
+        header(counts["review"] == 0 && counts["new"] == 0),
+        tabs(counts),
+        if (tab == "review" && newsLeft.length > 1)
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: Padding(
@@ -657,13 +753,19 @@ class _StatementCheckPageState extends State<StatementCheckPage> {
               ),
             ),
           ),
+        if (tab == "app" && shown.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 18, end: 18, top: 12),
+            child: TextFont(text: "ps-statement-app-only-desc".tr(), fontSize: 13, maxLines: 4),
+          ),
         if (check != null && shown.isEmpty)
           Padding(
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 40),
             child: TextFont(text: "ps-statement-nothing".tr(), fontSize: 16, textAlign: TextAlign.center, maxLines: 3),
           ),
         for (var i = 0; i < shown.length; i++) ...[
-          if (sortBy == "date" && (i == 0 || shown[i - 1].$1 != shown[i].$1))
+          // the cards under Review show their date themselves
+          if (tab != "review" && sortBy == "date" && (i == 0 || shown[i - 1].$1 != shown[i].$1))
             Padding(padding: const EdgeInsetsDirectional.only(top: 10), child: DateDivider(date: shown[i].$1)),
           shown[i].$4(),
         ],

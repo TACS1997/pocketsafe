@@ -22,10 +22,13 @@ object Bridge {
 
 class MainActivity : FlutterFragmentActivity() {
     private var editId: Long? = null
+    private var statement: Intent? = null // asks for the statement check: a file opened/shared, or "Add" on its notification
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
         editId = intent?.getLongExtra("caughtEdit", -1)?.takeIf { it > 0 }?.also { Notify.cancel(this, it) }
+        // Reopened from the recent apps list, Android hands over the same old intent again.
+        statement = intent?.takeIf { isStatement(it) && it.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
         val ch = MethodChannel(engine.dartExecutor.binaryMessenger, "pocketsafe/native")
         Bridge.channel = ch
         // Android (Xiaomi above all) may have dropped the notification reader while the app was closed: ask for it back.
@@ -70,6 +73,14 @@ class MainActivity : FlutterFragmentActivity() {
                     .onFailure { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
                     result.success(null) }
                 "takeEdit" -> { result.success(editId); editId = null }
+                "takeStatement" -> { val s = statement; statement = null
+                    if (s != null) Notify.cancelStatement(this)
+                    if (s == null) result.success(null)
+                    else Thread {
+                        // copied while Android still lets us read it; "" (choose the file) when there's none or it can't be read
+                        val path = runCatching { fileOf(s)?.let { copyStatement(it) } }.getOrNull() ?: ""
+                        runOnUiThread { result.success(path) }
+                    }.start() }
                 "is64" -> result.success(android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty())
                 "installApk" -> result.success(install(call.argument<String>("path")!!))
                 else -> result.notImplemented()
@@ -80,6 +91,23 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getLongExtra("caughtEdit", -1).takeIf { it > 0 }?.let { editId = it; Notify.cancel(this, it); Bridge.changed() }
+        if (isStatement(intent)) { statement = intent; Bridge.changed() }
+    }
+
+    private fun isStatement(i: Intent) = i.action == Notify.STATEMENT || fileOf(i) != null
+
+    /** The file another app opened with PocketSafe or shared to it. */
+    @Suppress("DEPRECATION")
+    private fun fileOf(i: Intent): Uri? = when (i.action) {
+        Intent.ACTION_VIEW -> i.data
+        Intent.ACTION_SEND -> i.getParcelableExtra(Intent.EXTRA_STREAM)
+        else -> null
+    }?.takeIf { it.scheme == "content" }
+
+    private fun copyStatement(uri: Uri): String {
+        val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        val pdf = bytes.size > 4 && String(bytes, 0, 4, Charsets.US_ASCII) == "%PDF"
+        return File(cacheDir, if (pdf) "statement.pdf" else "statement.csv").apply { writeBytes(bytes) }.path
     }
 
     override fun onDestroy() { Bridge.channel = null; super.onDestroy() }

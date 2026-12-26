@@ -213,4 +213,16 @@ void main() {
     expect(loanPerson(o.objectivePk), null);
     await close(t);
   });
+
+  testWidgets("a loan set to count down starts full and shows what's left", (t) async {
+    final o = await openSaved(t, kind: "loan", linked: "e");
+    await tapText(t, "Count down");
+    expect(psCountsDown(o.objectivePk), true);
+    expect(psShowTotal(o), false);
+    expect([for (final done in [0.0, 0.25, 1.0, 1.2]) psShownProgress(o, done)], [1.0, 0.75, 0.0, 0.0]);
+    await tapText(t, "Count down");
+    expect(psCountsDown(o.objectivePk), false);
+    expect(psShownProgress(o, 0.25), 0.25);
+    await close(t);
+  });
 }

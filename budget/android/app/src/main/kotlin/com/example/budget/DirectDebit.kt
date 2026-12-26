@@ -2,7 +2,7 @@ package com.budget.tracker_app
 
 import java.time.LocalDate
 
-// PocketSafe: "your direct debit will be charged" emails, read from the mail app's notification (sender, subject and
+// PocketSafe: "your statement arrived" and "your direct debit will be charged" emails, read from the mail app's notification (sender, subject and
 // the start of the text). Any other email is ignored and never stored.
 
 val MAIL_APPS = setOf("com.google.android.gm", "com.microsoft.office.outlook", "com.samsung.android.email.provider")
@@ -46,4 +46,19 @@ fun directDebit(sender: String, text: String, today: LocalDate): DirectDebit? {
     if (cents == 0L && due == null) return null // says "direct debit" but announces nothing
     val entity = ENTITY.find(text)?.groupValues?.get(1)?.trim() ?: sender.trim()
     return DirectDebit(entity.take(60), -cents, due)
+}
+
+private const val MONTH_WORDS = "janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro"
+private val STATEMENT_NUMBER = Regex("""\bextrac?to\b.{0,30}?\b(0?[1-9]|1[0-2])/20\d\d\b""")
+private val STATEMENT_WORD = Regex("""\bextrac?to\b.{0,60}?\b($MONTH_WORDS)\b""")
+private val STATEMENT_KIND = Regex("""\bextrac?to (digital|integrado|combinado|mensal|bancario|de conta|da sua conta)\b""")
+
+/** The month (1 to 12, or 0 when it isn't said) of the bank statement an email brings ("Enviamos-lhe o extrato 12/2026
+ *  da sua conta do mês dezembro em formato digital"), or null when it isn't one. */
+fun statementEmail(text: String): Int? {
+    val n = norm(text)
+    STATEMENT_NUMBER.find(n)?.let { return it.groupValues[1].toInt() }
+    if (!Regex("""\bconta\b""").containsMatchIn(n)) return null // Via Verde, cards and shops send "extratos" too
+    STATEMENT_WORD.find(n)?.let { return MONTH_WORDS.split('|').indexOf(it.groupValues[1]) + 1 }
+    return if (STATEMENT_KIND.containsMatchIn(n)) 0 else null
 }
