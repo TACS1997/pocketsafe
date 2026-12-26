@@ -136,6 +136,8 @@
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/net_worth_plus_widget" />
         </receiver>
+        <!-- PocketSafe: what is left in the chosen budgets, for CavyLife only (checked in the code) -->
+        <provider android:name="ShareProvider" android:authorities="com.pocketsafe.share" android:exported="true" />
         <!-- PocketSafe: info widgets and quick-settings tile -->
         <receiver android:name="LeftToSpendWidgetProvider" android:exported="true" android:label="@string/ps_widget_left">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

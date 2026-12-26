@@ -3,6 +3,10 @@
 import json, os
 
 S = {
+ "ps-cavy-title": ("Share with CavyLife", "Partilhar com o CavyLife"),
+ "ps-cavy-desc": ("Its shopping list can compare the total with a budget", "A lista de compras dele pode comparar o total com um orçamento"),
+ "ps-cavy-explain": ("Choose what the CavyLife app on this phone may read. It only gets the name and what is left, never your transactions or balances, and no other app can read it. The amounts are those from the last time PocketSafe was open.",
+                     "Escolha o que a app CavyLife neste telemóvel pode ler. Só recebe o nome e quanto sobra, nunca as transações nem os saldos, e mais nenhuma app o pode ler. Os valores são os da última vez que o PocketSafe esteve aberto."),
  "ps-catch-title": ("Purchase catching", "Apanhar compras"),
  "ps-catch-sub": ("Adds what you pay with the phone or card, after you confirm", "Adiciona o que paga com o telemóvel ou cartão, depois de confirmar"),
  "ps-catch-explain": ("When you pay with Google Wallet, MB WAY, Revolut or your card, the payment notification is read on the phone and PocketSafe asks \"Add it?\". Nothing is added until you tap Add or Edit, and nothing leaves the phone.",

@@ -7,6 +7,7 @@ import 'package:budget/pages/budgetPage.dart' show determineBudgetPolarity;
 import 'package:budget/pocketsafe/holds.dart' show holdUncounted;
 import 'package:budget/pocketsafe/insights.dart' show loadInsights;
 import 'package:budget/pocketsafe/insightsLogic.dart' show beforePayday;
+import 'package:budget/pocketsafe/shareCavy.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -22,6 +23,25 @@ void psWidgetsChanged() {
   if (getPlatform(ignoreEmulation: true) != PlatformOS.isAndroid) return;
   _debounce?.cancel();
   _debounce = Timer(Duration(seconds: 4), () => psUpdateInfoWidgets());
+}
+
+/// Spent and total of a budget's current period, in the main currency.
+Future<(double, double)> _budgetNow(AllWallets aw, Budget b, DateTime now) async {
+  final r = getBudgetDate(b, now);
+  final cats = await database
+      .watchTotalSpentInEachCategoryInTimeRangeFromCategories(
+        allWallets: aw,
+        start: r.start,
+        end: r.end,
+        categoryFks: b.categoryFks,
+        categoryFksExclude: b.categoryFksExclude,
+        budgetTransactionFilters: b.budgetTransactionFilters,
+        memberTransactionFilters: b.memberTransactionFilters,
+        onlyShowTransactionsBelongingToBudgetPk: b.sharedKey != null || b.addedTransactionsOnly == true ? b.budgetPk : null,
+        budget: b,
+      )
+      .first;
+  return (cats.fold(0.0, (s, c) => s + c.total) * determineBudgetPolarity(b), budgetAmountToPrimaryCurrency(aw, b));
 }
 
 Future psUpdateInfoWidgets() async {
@@ -63,27 +83,26 @@ Future psUpdateInfoWidgets() async {
     final budgets = await database.getAllPinnedBudgets().$2;
     final bl = <String>[];
     for (final b in budgets.take(4)) {
-      final r = getBudgetDate(b, now);
-      final cats = await database
-          .watchTotalSpentInEachCategoryInTimeRangeFromCategories(
-            allWallets: aw,
-            start: r.start,
-            end: r.end,
-            categoryFks: b.categoryFks,
-            categoryFksExclude: b.categoryFksExclude,
-            budgetTransactionFilters: b.budgetTransactionFilters,
-            memberTransactionFilters: b.memberTransactionFilters,
-            onlyShowTransactionsBelongingToBudgetPk: b.sharedKey != null || b.addedTransactionsOnly == true ? b.budgetPk : null,
-            budget: b,
-          )
-          .first;
-      final spent = cats.fold(0.0, (s, c) => s + c.total) * determineBudgetPolarity(b);
-      final amount = budgetAmountToPrimaryCurrency(aw, b);
+      final (spent, amount) = await _budgetNow(aw, b, now);
       bl.add("${b.name}: ${money(spent)} / ${money(amount)}" + (amount > 0 ? " (${(spent / amount * 100).round()}%)" : ""));
     }
     await save("psBudgetTitle", "ps-widget-budgets".tr());
     await save("psBudgetBig", bl.isEmpty ? "" : bl.first.split(": ").last);
     await save("psBudgetLines", bl.isEmpty ? "ps-widget-no-budgets".tr() : bl.join("\n"));
+
+    // what CavyLife may read (Settings → Share with CavyLife)
+    final shared = sharedWithCavy();
+    final share = <String, (String, double, String)>{};
+    if (left != null && shared.contains("left")) share["left"] = ("ps-f-leftToSpend".tr(), left, sel!.key.currency ?? "");
+    if (shared.any((id) => id != "left")) {
+      final main = aw.indexedByPk[appStateSettings["selectedWalletPk"]]?.currency ?? "";
+      for (final b in await database.getAllBudgets()) {
+        if (!shared.contains(b.budgetPk) || !shareableBudget(b)) continue;
+        final (spent, amount) = await _budgetNow(aw, b, now);
+        share[b.budgetPk] = (b.name, amount - spent, main);
+      }
+    }
+    await save("psShareCavy", shareJson(shared, share, now));
 
     for (final p in ["LeftToSpend", "Balances", "Budget"])
       await HomeWidget.updateWidget(qualifiedAndroidName: 'com.budget.tracker_app.${p}WidgetProvider');

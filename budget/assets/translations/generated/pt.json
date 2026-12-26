@@ -1830,5 +1830,8 @@
   "ps-cover-notify": "Também como notificação do telemóvel",
   "ps-cover-notify-desc": "Quando o dinheiro deixa de chegar sem a app estar no ecrã",
   "ps-cover-account": "Avisar se não chegar para um pagamento agendado",
-  "ps-cover-account-desc": "Desligue nas contas que costumam estar abaixo de zero, como um cartão de crédito"
+  "ps-cover-account-desc": "Desligue nas contas que costumam estar abaixo de zero, como um cartão de crédito",
+  "ps-cavy-title": "Partilhar com o CavyLife",
+  "ps-cavy-desc": "A lista de compras dele pode comparar o total com um orçamento",
+  "ps-cavy-explain": "Escolha o que a app CavyLife neste telemóvel pode ler. Só recebe o nome e quanto sobra, nunca as transações nem os saldos, e mais nenhuma app o pode ler. Os valores são os da última vez que o PocketSafe esteve aberto."
 }

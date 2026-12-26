@@ -1,6 +1,7 @@
 import 'package:budget/pocketsafe/settingsSearch.dart';
 import 'package:budget/widgets/textInput.dart';
 import 'package:budget/pocketsafe/areaExtras.dart';
+import 'package:budget/pocketsafe/shareCavy.dart';
 import 'package:budget/pocketsafe/features.dart';
 import 'package:budget/pocketsafe/people.dart' as ps show PeoplePage;
 import 'package:budget/pocketsafe/updater.dart';
@@ -598,6 +599,13 @@ class _SettingsPageContentState extends State<SettingsPageContent> {
               SettingsContainerOpenPage(openPage: SharingPage(), title: "ps-share-title".tr(), icon: Icons.people_alt_rounded),
               SettingsContainerOpenPage(openPage: ps.PeoplePage(), title: "ps-people".tr(), icon: Icons.people_rounded),
               ...psSharingAreaExtras(context),
+              if (getPlatform(ignoreEmulation: true) == PlatformOS.isAndroid)
+                SettingsContainerOpenPage(
+                  openPage: ShareCavyPage(),
+                  title: "ps-cavy-title".tr(),
+                  description: "ps-cavy-desc".tr(),
+                  icon: Icons.shopping_cart_rounded,
+                ),
             ]),
         area("backups", Icons.cloud_sync_rounded, (context) => [
               SettingsHeader(title: "backups".tr()),
